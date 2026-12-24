@@ -1,0 +1,49 @@
+:host {
+  display: block;
+  padding-top: 12px;
+}
+
+/* Vier Reiter; so breit wie ihr Name, damit „Hintergrund“ auch bei 320 px ganz dasteht */
+.tabs {
+  grid-template-columns: repeat(4, auto);
+}
+
+.tab {
+  padding: 4px 2px;
+}
+
+.typ-vorschlag {
+  margin: 8px 0;
+  color: var(--text-leise);
+  font-size: 0.875rem;
+}
+
+/* Wie in der Typwahl der Destillier-Ansicht */
+.schon-verknuepft {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--linie-klee);
+  border-radius: 4px;
+  background: var(--karte-kommentar);
+}
+
+.text-link {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--akzent-schrift);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.text-link:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.naechster-einwurf {
+  min-height: 44px;
+}

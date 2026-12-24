@@ -30,6 +30,11 @@ export const RUNDGANG_VERMERKE = [
   'gutgesagt-rundgang-fangkorb-gesehen',
   'gutgesagt-rundgang-fortschritt-gesehen',
   'gutgesagt-rundgang-moderation-gesehen',
+  // Die kleinen Angebote „Kurzer Rundgang?“ (rundgang-angebot-logik.ts) lägen sonst über den Knöpfen
+  'gutgesagt-angebot-suche-angeboten',
+  'gutgesagt-angebot-mitschreiben-angeboten',
+  'gutgesagt-angebot-fundstueck-angeboten',
+  'gutgesagt-angebot-level-angeboten',
 ];
 
 export const test = basis.extend<{ bild: Bild; bremseMerken: void; rundgaengeGesehen: void }>({
@@ -89,13 +94,23 @@ export function lauf(): string {
   return new Date().toISOString().slice(11, 19).replace(/:/g, '');
 }
 
+/**
+ * Ein Formular ueber „Direkt verfassen“ auf der Fund-Seite oeffnen. /contribute ist deren alte
+ * Adresse. Nur „Antwort“ steht offen da, der Rest hinter „Weitere Formen“.
+ */
+export async function direktVerfassen(page: Page, typ: 'commentary' | 'generictext' | 'post'): Promise<void> {
+  await page.goto('/contribute');
+  if (typ !== 'commentary') await page.locator('[data-testid="fund-weitere"] > summary').click();
+  await page.getByTestId(`fund-${typ}`).click();
+}
+
 /** Einen Einwurf ueber das Formular einwerfen; die ID kommt aus der Antwort des Servers. */
 export async function einwurfAnlegen(page: Page, hinweis: string, link: string): Promise<Einwurf> {
   await page.goto('/einwerfen');
   await page.locator('#einwurf-link').fill(link);
   await page.locator('#einwurf-hinweis').fill(hinweis);
   // Ohne Gold oder Mist ist Ablegen gesperrt
-  await page.locator('.art-gold').click();
+  await page.locator('button.art-gold').click();
   const einwerfen = async () => {
     const antwort = page.waitForResponse((r) => r.url().includes('/api/v1/rawinput/addRawInput') && r.request().method() === 'POST');
     await page.locator('.einwerfen-knopf').click();
@@ -107,14 +122,14 @@ export async function einwurfAnlegen(page: Page, hinweis: string, link: string):
     antwort = await einwerfen();
   }
   const angelegt = await antwort.json();
-  await expect(page.locator('.einwurf-rueckmeldung .erfolg')).toBeVisible();
+  await expect(page.locator('.einwurf-rueckmeldung.erfolg-karte')).toBeVisible();
   expect(angelegt.id, `Einwurf "${hinweis}" angelegt`).toBeTruthy();
   return { id: angelegt.id, hinweis, link };
 }
 
 /** Die Knoepfe unter dem gespeicherten Beitrag, in Reihenfolge. */
 export async function ergebnisKnoepfe(page: Page): Promise<string[]> {
-  return (await page.locator('.gespeichert-knoepfe > *').allTextContents()).map((k) => k.trim());
+  return (await page.locator('.fund-moment-knoepfe > *, .gespeichert-knoepfe > *').allTextContents()).map((k) => k.trim());
 }
 
 /** Stufe und verknuepfte Beitraege eines Einwurfs, direkt vom Server. */
@@ -129,10 +144,7 @@ export async function ausfuellen(page: Page, titel: string, text: string): Promi
   await page.locator('textarea#text').fill(text);
 }
 
-/**
- * Wie das Schliessen der Tastatur am Handy: Solange ein Textfeld den Fokus hat,
- * blendet sich die Speicher-Leiste aus.
- */
+/** Wie das Schliessen der Tastatur am Handy. */
 export async function tastaturSchliessen(page: Page): Promise<void> {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 }
@@ -157,7 +169,8 @@ export async function speichernUndErgebnis(page: Page): Promise<string> {
  * Schritt nicht zaehlt.
  */
 export async function aufErgebnisWarten(page: Page, seit: number): Promise<string> {
-  const ergebnis = page.locator('.gespeichert-satz');
+  // Aus einem Fund steht statt des Satzes die Karte „Aus dem Fund ist ein Beitrag geworden.“
+  const ergebnis = page.locator('.gespeichert-satz, .fund-moment-titel').first();
   const trotzdem = page.getByRole('button', { name: 'Trotzdem speichern' });
   const fehler = page.locator('.leiste-fehler:visible, .speicher-fehler:visible');
   // Eine sichtbare Fehlermeldung allein entscheidet nichts: Sie kann noch vom vorigen
@@ -203,4 +216,40 @@ export async function zurueck(page: Page, wie: 'system' | 'pfeil'): Promise<URL>
   }
   await expect(page).not.toHaveURL(vorher);
   return new URL(page.url());
+}
+
+/** Reiter und Adresse je Typ, ausgeschrieben für scripts/tests/test_e2e_selektoren.py. */
+const FORMULARE = {
+  commentary: { reiter: 'Antwort', adresse: /\/workflow\/add-commentary\?/ },
+  generictext: { reiter: 'Hintergrund', adresse: /\/workflow\/add-generictext\?/ },
+  post: { reiter: 'Post', adresse: /\/workflow\/add-post\?/ },
+};
+
+/**
+ * Nach „Antwort schreiben“ am Satz ins Formular eines Typs: über die Typwahl, mit dem Schalter
+ * formular_reiter direkt über den Reiter. ``typwahl`` läuft nur, wenn es die Typwahl gibt.
+ */
+export async function zumFormular(
+  page: Page,
+  typ: 'commentary' | 'generictext' | 'post',
+  typwahl: () => Promise<void> = async () => {},
+): Promise<void> {
+  const wahl = page.locator('section.typwahl');
+  const reiter = page.locator('app-formular-reiter');
+  await expect(wahl.or(reiter)).toBeVisible();
+  if (await wahl.isVisible()) {
+    await page.locator(`mat-radio-button.typ-${typ} label`).first().click();
+    await typwahl();
+    await page.locator('.formular-oeffnen').click();
+  } else {
+    await reiter.getByRole('tab', { name: FORMULARE[typ].reiter, exact: true }).click();
+  }
+  await page.waitForURL(FORMULARE[typ].adresse);
+}
+
+/** Die Destillier-Ansicht zeigt die Typwahl; mit dem Schalter formular_reiter steht dort nur der Satz. */
+export async function typwahlStattSatz(page: Page): Promise<boolean> {
+  const wahl = page.locator('section.typwahl');
+  await expect(wahl.or(page.locator('#satz'))).toBeVisible();
+  return wahl.isVisible();
 }

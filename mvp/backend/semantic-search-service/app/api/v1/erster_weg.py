@@ -11,7 +11,7 @@ Erster Weg je Kampagnenwort und Tag (services/erster_weg_service.py).
 - ``GET /api/v1/erste-wege`` (nur Admins): Summen der letzten 30 Tage je Wort und
   Schritt, unter 5 ohne Zahl; Schalter aus ist ``{"aktiv": false, "zeilen": []}``.
 
-Schalter ``k_erster_weg``.
+Fest eingebaut seit dem 23.12.2026; Not-Aus ``SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV=false``.
 """
 
 import asyncio
@@ -32,7 +32,7 @@ from services.erster_weg_service import (
     get_erster_weg_service,
     schritt_pruefen,
 )
-from services.schalter_service import schalter_wirksam
+from services.schalter_service import notaus_wirksam, schalter_wirksam
 from utils.rate_limiter import RateLimiter
 
 logger = get_logger(__name__)
@@ -41,7 +41,7 @@ logger = get_logger(__name__)
 def _wirksam(settings: Settings) -> bool:
     """Nur zusammen mit den Ankuenften: Der DSE-Satz zum ersten Weg steht im Satz der
     Ankuenfte und baut auf ihm auf."""
-    return schalter_wirksam("k_ankuenfte", settings) and schalter_wirksam(
+    return schalter_wirksam("k_ankuenfte", settings) and notaus_wirksam(
         "k_erster_weg", settings
     )
 
@@ -73,7 +73,7 @@ async def erster_weg(
     dienst: ErsterWegService = Depends(get_erster_weg_service),
 ) -> ErsterWegResponse:
     """
-    Einen ersten Schritt zaehlen. Ohne Schalter ``k_erster_weg`` (oder ``k_ankuenfte``), mit einem Wort ausserhalb
+    Einen ersten Schritt zaehlen. Mit einem Wort ausserhalb
     der Positivliste oder einem unbekannten Schritt 200 und nichts gezaehlt; ueber der
     Drosselung 429. Geloggt wird nichts zur Person, nicht das Wort und nicht der Schritt.
     """

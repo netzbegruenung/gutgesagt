@@ -21,7 +21,7 @@ Den zufaelligen Ranglistennamen wuerfelt das erste Ja (domain/rangliste.py,
 
 Solange weniger als zehn mitspielen, zeigt der Schalter ``rangliste_fortschritt`` allen
 Angemeldeten den Fortschritt dorthin (domain/rangliste.py, ``fortschritt``): die Zahl
-erst ab sechs, keine Namen. Gezaehlt wird wie fuer die Liste: wer mitspielt, die
+erst ab fuenf, keine Namen. Gezaehlt wird wie fuer die Liste: wer mitspielt, die
 Voraussetzungen erfuellt und Saisonpunkte sammelt (derselbe Cache); die Zahl liegt
 ``CACHE_SEKUNDEN`` im Arbeitsspeicher. Wer selbst mitspielt, bekommt die Zahl aus
 seiner Liste. Scheitert die Zaehlung, fehlt nur der Fortschritt.

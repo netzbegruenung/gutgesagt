@@ -42,8 +42,9 @@ NUR_FRONTEND_TESTS_PFADE = (FE + "/tsconfig.spec.json",)
 REGELN = [
     ("scripts/", ALLES),
     (".woodpecker/", ALLES),
-    # Playwright gegen den Dev-Stack, eigenes package.json; weder Karma noch Build lesen es
-    (FE + "/e2e/", []),
+    # Playwright gegen den Dev-Stack, eigenes package.json; weder Karma noch Build lesen es, aber
+    # scripts/tests/test_e2e_selektoren.py
+    (FE + "/e2e/", ["unit"]),
     (FE + "/", FRONTEND),
     (PY + "/requirements.txt", PYTHON_MIT_DIENSTEN),
     (PY + "/app/repositories/", PYTHON_MIT_DIENSTEN),

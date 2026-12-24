@@ -71,11 +71,7 @@
 
 .sortierrunde-text {
   margin: 0 0 var(--spacing-xs, 4px);
-  padding-left: 12px;
-  border-left: 3px solid var(--akzent-tanne);
   font-size: 18px;
-  font-style: italic;
-  overflow-wrap: anywhere;
 }
 
 .sortierrunde-antworten {

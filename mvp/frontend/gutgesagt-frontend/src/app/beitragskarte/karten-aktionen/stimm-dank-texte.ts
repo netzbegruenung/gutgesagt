@@ -38,10 +38,10 @@ export const DANK_UNTER_DEN_ERSTEN: StimmDank = {
 };
 
 /** Ab der Schwelle: kurz. */
-export const DANK_ZAEHLT: StimmDank = { icon: '👍', text: 'Danke! Deine Stimme zählt.' };
+export const DANK_ZAEHLT: StimmDank = { icon: 'daumen', text: 'Danke! Deine Stimme zählt.' };
 
 /** Ohne Angabe zur Güte (etwa eine ältere Antwort): ohne Aussage über die Güte. */
-export const DANK_SCHLICHT: StimmDank = { icon: '👍', text: 'Danke für deine Stimme!' };
+export const DANK_SCHLICHT: StimmDank = { icon: 'daumen', text: 'Danke für deine Stimme!' };
 
 /** Am eigenen Beitrag: Die eigene Stimme zählt nie in die Güte (guete_service.py). */
 export const DANK_EIGENER_BEITRAG: StimmDank = { icon: '✔️', text: 'Gespeichert. Eigene Stimmen zählen nicht.' };

@@ -72,6 +72,7 @@ from typing import Any, Dict, List, Optional
 from core.logging import get_logger
 from domain.interfaces.konten_im_realm import MAIL_GUELTIG_SEKUNDEN, INieBenutzteKonten
 from domain.models.content_status import FELD_GELOESCHT_AM
+from domain.themen_stimmen import THEMEN_STIMME_TAGE
 from repositories.ankunft_repository import AnkunftRepository
 from repositories.content_report_repository import ContentReportRepository
 from repositories.interfaces.moderation_repository import IModerationRepository
@@ -85,6 +86,7 @@ from repositories.team_repository import TeamRepository
 from services.ankunft_service import ANKUNFT_TAGE
 from services.erster_weg_service import ERSTER_WEG_TAGE
 from services.vorgaenge_service import VORGAENGE_TAGE
+from services.uebung_einreichung_service import ABGELEHNT_TAGE
 from services.aufrufe_service import AUFRUFE_TAGE
 from services.moderation_service import ModerationService
 from utils.utc_tag import heute_utc, sekunden_bis_mitternacht, wochenbeginn
@@ -110,6 +112,10 @@ VERDICHTEN_NACHHOLEN_SEKUNDEN = 60 * 60
 # nach dem ersten Lauf eingeht, behielte ihr Pseudonym sonst bis zur naechsten Mitternacht.
 NACHZUEGLER_SEKUNDEN = 5 * 60
 TAG_SEKUNDEN = 24 * 60 * 60
+
+
+# Zaehler der geuebten Haeppchen je Tag, wie die uebrigen Tageszaehler.
+HAEPPCHEN_TAGE_TAGE = 365
 
 
 def _grenze(heute: date, tage: int) -> datetime:
@@ -146,7 +152,14 @@ class LoeschfristenService:
         team_duelle: Optional[Any] = None,
         loeschantraege: Optional[Any] = None,
         vorgaenge: Optional[Any] = None,
+        uebung_einreichungen: Optional[Any] = None,
+        themen_stimmen: Optional[Any] = None,
+        haeppchen_tage: Optional[Any] = None,
     ):
+        # Themenwahlen je Konto nach THEMEN_STIMME_TAGE (Jura 23.12.)
+        self._themen_stimmen = themen_stimmen
+        # Abgelehnte Uebungs-Einreichungen nach ABGELEHNT_TAGE
+        self._uebung_einreichungen = uebung_einreichungen
         self._meldungen = meldungen
         self._einwuerfe = einwuerfe
         self._beitraege = beitraege
@@ -174,6 +187,8 @@ class LoeschfristenService:
         self._loeschantraege = loeschantraege
         # Vorgangszaehler (angefangen/abgeschlossen je Tag) nach VORGAENGE_TAGE
         self._vorgaenge = vorgaenge
+        # Geuebte Haeppchen je Tag (haeppchen_tage) nach HAEPPCHEN_TAGE_TAGE
+        self._haeppchen_tage = haeppchen_tage
         # True, wenn der letzte Lauf Suchereignisse nicht verdichten konnte.
         self.verdichten_offen = False
 
@@ -205,6 +220,18 @@ class LoeschfristenService:
             _grenze(heute, SPERRE_NACH_AUFHEBUNG_TAGE),
             "lifted Sperren",
         )
+        if self._uebung_einreichungen is not None:
+            await self._frist_anwenden(
+                self._uebung_einreichungen.abgelehnte_loeschen_vor,
+                _grenze(heute, ABGELEHNT_TAGE),
+                "rejected Uebung submissions",
+            )
+        if self._themen_stimmen is not None:
+            await self._frist_anwenden(
+                self._themen_stimmen.loeschen_vor,
+                _grenze(heute, THEMEN_STIMME_TAGE),
+                "Themen votes",
+            )
         if self._loeschauftraege is not None:
             await self._frist_anwenden(
                 self._loeschauftraege.erledigte_loeschen_vor,
@@ -236,6 +263,12 @@ class LoeschfristenService:
                 self._erster_weg.loeschen_vor,
                 _grenze(heute, ERSTER_WEG_TAGE),
                 "Erster Weg per Kampagnenwort and day",
+            )
+        if self._haeppchen_tage is not None:
+            await self._frist_anwenden(
+                self._haeppchen_tage.tage_loeschen_vor,
+                _grenze(heute, HAEPPCHEN_TAGE_TAGE),
+                "practised Kontern-Haeppchen per day",
             )
         if self._vorgaenge is not None:
             await self._frist_anwenden(

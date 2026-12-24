@@ -69,6 +69,8 @@ class Meilensteindaten:
     kommentare_zu_aussagen: int = 0
     # Eigene Stimmen zu fremden Beitraegen (dieselbe Zaehlung wie fuer die Punkte).
     bewertungen: int = 0
+    # Von der Redaktion freigegebene eigene Uebungen (Schalter uebung_einreichen)
+    uebungen_freigegeben: int = 0
 
 
 @dataclass(frozen=True)
@@ -156,6 +158,19 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
         bild=_bild("sprechblase.svg"),
         art=WEG,
         feld="kommentare_zu_aussagen",
+        schwelle=1,
+    ),
+    Meilensteinart(
+        kennung="uebung-1",
+        name="Erste Übung",
+        untertitel="Vorgemacht",
+        beschreibung=(
+            "Die Redaktion hat deine erste Übung freigegeben. Bald üben andere "
+            "mit deinen Worten."
+        ),
+        bild=_bild("buecher.svg"),
+        art=UNTERSTUETZUNG,
+        feld="uebungen_freigegeben",
         schwelle=1,
     ),
     Meilensteinart(

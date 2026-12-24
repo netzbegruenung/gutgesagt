@@ -18,6 +18,7 @@ import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { entwurfHolen } from '../einwilligung/entwurf-vor-einwilligung';
 import { ThemenService } from '../services/themen.service';
 import { FunktionenService } from '../services/funktionen.service';
+import { FormularStandService } from '../beitragsformular/reiter/formular-stand.service';
 import { signal } from '@angular/core';
 import { STARTSEITE_ERKLAERUNG, STARTSEITE_KNOPF, STARTSEITE_ZURUECK_KNOPF } from '../shared/satz-feed-texte';
 
@@ -923,7 +924,7 @@ describe('DestillierenComponent', () => {
       expect(zeile).not.toBeNull();
       expect(zeile.closest('[role="status"]')).not.toBeNull();
       expect(zeile.querySelector('.destillier-moment-titel')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        '⚗️In einem Satz. „Tempolimit spart sofort.“',
+        'In einem Satz. „Tempolimit spart sofort.“',
       );
       expect(zeile.querySelector('.destillier-moment-satz')!.textContent!.trim()).toBe(
         'Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.',
@@ -933,9 +934,9 @@ describe('DestillierenComponent', () => {
         s.classList.contains('fertig'),
       ]);
       expect(stufen).toEqual([
-        ['📥 Fund', true],
-        ['⚗️ Satz', true],
-        ['🖋️ Beitrag', false],
+        ['Fund', true],
+        ['Satz', true],
+        ['Beitrag', false],
       ]);
       // Die Live-Region steht vor dem Einwurf, die Zeile also darueber
       const box: HTMLElement = fixture.nativeElement.querySelector('.destillieren');
@@ -1334,6 +1335,99 @@ describe('DestillierenComponent', () => {
       fixture.detectChanges();
 
       expect(hinweis('.typwahl')).toBe('Bis zu zwei Themen, optional.');
+    });
+  });
+
+  // Reiter im Beitragsformular statt der Typwahl (Entscheidung 23.12.2026), Standard aus
+  describe('Formular-Reiter (Schalter formular_reiter)', () => {
+    const SATZ = { own_draft: 'Mein Satz' };
+
+    function schalter(stand: boolean | null = true) {
+      return () => {
+        const funktionen = TestBed.inject(FunktionenService);
+        spyOn(funktionen, 'an').and.callFake((name: string) => signal(stand !== null && name === 'formular_reiter'));
+        spyOn(funktionen, 'stand$').and.returnValue(of(stand));
+      };
+    }
+
+    for (const [url, pfad] of [
+      [null, '/workflow/add-commentary'],
+      ['https://example.org/artikel', '/workflow/add-generictext'],
+      ['https://www.tiktok.com/@a/video/1', '/workflow/add-post'],
+      ['https://example.org/plakat.png', '/workflow/add-image'],
+    ] as const) {
+      it(`„Antwort schreiben“ öffnet zu ${url ?? 'nur Text'} direkt ${pfad}`, async () => {
+        await erstellen('id-1', einwurf({ ...SATZ, url }), schalter());
+
+        knopf('weiter')!.click();
+
+        expect(component.schritt).toBe('satz');
+        expect(router.navigate).toHaveBeenCalledOnceWith([pfad], { queryParams: { einwurf: 'id-1' } });
+      });
+    }
+
+    it('nimmt den selbst gewählten Reiter statt des Vorschlags', async () => {
+      await erstellen('id-1', einwurf(SATZ), schalter());
+      TestBed.inject(FormularStandService).waehlen('id-1', 'post');
+
+      knopf('weiter')!.click();
+
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/workflow/add-post'], { queryParams: { einwurf: 'id-1' } });
+    });
+
+    it('geht auch mit einem fremden Satz direkt ins Formular', async () => {
+      const fremd = { id: 's-1', user_id: null, ist_eigener_satz: false, sentence: 'Satz von Bob', updated_at: '' };
+      await erstellen('id-1', einwurf({ url: null, drafts: [fremd] }), schalter());
+
+      (fixture.nativeElement.querySelector('.mit-satz-ausformulieren') as HTMLButtonElement).click();
+
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/workflow/add-commentary'], {
+        queryParams: { einwurf: 'id-1', satz: 's-1' },
+      });
+    });
+
+    it('leitet alte Links auf die Typwahl ins Formular um und ersetzt sie im Verlauf', async () => {
+      queryParams = convertToParamMap({ schritt: 'typwahl', reihe: 'ausformulieren' });
+      await erstellen('id-1', einwurf({ ...SATZ, url: null }), schalter());
+
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/workflow/add-commentary'], {
+        queryParams: { einwurf: 'id-1', reihe: 'ausformulieren' },
+        replaceUrl: true,
+      });
+      expect(fixture.nativeElement.querySelector('.typwahl')).toBeNull();
+    });
+
+    it('bleibt beim Satzfeld, wenn es zum alten Link noch keinen Satz gibt', async () => {
+      queryParams = convertToParamMap({ schritt: 'typwahl' });
+      await erstellen('id-1', einwurf(), schalter());
+
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('#satz')).not.toBeNull();
+    });
+
+    for (const stand of [false, null]) {
+      it(`zeigt die Typwahl weiter, wenn der Schalter ${stand === null ? 'unbekannt' : 'aus'} ist`, async () => {
+        queryParams = convertToParamMap({ schritt: 'typwahl' });
+        await erstellen('id-1', einwurf(SATZ), () => {
+          spyOn(TestBed.inject(FunktionenService), 'stand$').and.returnValue(of(stand));
+        });
+
+        expect(router.navigate).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.querySelector('.typwahl')).not.toBeNull();
+      });
+    }
+
+    it('klappt die Themen am Satz hinter „Thema (optional)“ ein', async () => {
+      await erstellen('id-1', einwurf({ ...SATZ, themen: [KLIMA] }), schalter());
+      const zeile = fixture.nativeElement.querySelector('.themen-aufklappen') as HTMLButtonElement;
+
+      expect(zeile.textContent).toContain('Klima');
+      expect(fixture.nativeElement.querySelectorAll('.thema-chip').length).toBe(0);
+
+      zeile.click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelectorAll('.thema-chip').length).toBe(2);
     });
   });
 

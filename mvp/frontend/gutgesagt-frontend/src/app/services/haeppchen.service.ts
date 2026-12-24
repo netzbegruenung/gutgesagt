@@ -63,6 +63,9 @@ export interface HaeppchenAntwort {
   mit_quelle?: boolean;
 }
 
+/** Der Inhalt in einem Formular: Die beste Antwort ist null, bis die Person selbst gewählt hat. */
+export type HaeppchenEntwurf = Omit<HaeppchenInhalt, 'beste'> & { beste: Buchstabe | null };
+
 /** Was ein Admin je Woche und Art pflegt (HaeppchenInhalt im Suchdienst). */
 export interface HaeppchenInhalt {
   kontext: string;
@@ -125,6 +128,10 @@ export interface Haeppchen {
   inhalt: HaeppchenInhalt;
   /** Nur in der Admin-Liste: Entwurf (false) oder freigegeben. Öffentlich gibt es nur Freigegebene. */
   freigegeben?: boolean;
+  /** Aus einer Einreichung: dazu gehört der Link „Melden“. */
+  eingereicht?: boolean;
+  /** Montag der Woche, aus der ein Ersatz stammt; ohne Ersatz null. */
+  ersatz_aus?: string | null;
 }
 
 /** Die Häppchen dieser Woche; null, solange der Schalter aus ist. */
@@ -139,6 +146,8 @@ export interface HaeppchenWoche {
 
 export interface HaeppchenAdminListe {
   haeppchen: Haeppchen[];
+  /** Aus Einreichungen, aus früheren Wochen: nur zum Löschen */
+  eingereichte_fruehere?: Haeppchen[];
   schalter_wirksam: boolean;
   /** Montag dieser Woche; früher lässt sich nichts festlegen */
   woche: string;

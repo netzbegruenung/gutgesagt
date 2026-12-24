@@ -31,7 +31,8 @@ describe('BeitragKontextComponent (#603)', () => {
     const element = await zeigen(aussage);
     expect(element.textContent).toContain(ANTWORT_AUF);
     const link = element.querySelector('a.aussage-link') as HTMLAnchorElement;
-    expect(link.textContent?.trim()).toBe(aussage.text);
+    expect(link.textContent?.trim()).toBe(`„${aussage.text}“`);
+    expect(getComputedStyle(link).textDecorationLine).withContext('als Link erkennbar').toBe('underline');
     const ziel = new URL(link.getAttribute('href')!, 'https://gutgesagt.example');
     expect(ziel.pathname).toBe('/result');
     expect(ziel.searchParams.get('searchQuery')).toBe(aussage.text);

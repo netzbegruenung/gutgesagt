@@ -78,7 +78,7 @@ def _monatsanfang() -> date:
     return heute_utc().replace(day=1)
 
 
-# Lagebild der Braunbrocken-Wege (#1148, Schalter wege_monatsdeckel, aus): Eine Person zaehlt je UTC-Monat hoechstens so
+# Lagebild der Braunbrocken-Wege (#1148, fest eingebaut): Eine Person zaehlt je UTC-Monat hoechstens so
 # oft mit, dass sie allein keine Zelle ueber die Schwelle bringt. Derselbe Zaehler, nur mit
 # dem Monat statt dem Tag: je Kennung eine Zahl, nie Weg oder Einwurf, nur im
 # Arbeitsspeicher bis zum Monatswechsel. Ein Neustart setzt ihn zurueck; danach kann

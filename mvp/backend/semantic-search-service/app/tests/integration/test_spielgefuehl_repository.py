@@ -112,15 +112,16 @@ class TestSpielgefuehlRepository:
         assert repo.quest_einwilligung_seit("nur-27") is None
         assert repo.quest_einwilligung_seit("nie") is None
 
-    def test_minus_12_09_wirkt_bis_zur_neuen_antwort_weiter(
-        self, datenbank  # noqa: F811
+    @pytest.mark.parametrize("wortlaut", [MINUS_12_09, "spielgefuehl-2026-12-18"])
+    def test_fruehere_fassung_wirkt_bis_zur_neuen_antwort_weiter(
+        self, datenbank, wortlaut  # noqa: F811
     ):
         """
-        Jura 17.12. (b3): Eine Antwort zu -12-09 gilt bis zur Antwort auf -12-18 weiter,
+        Jura 17.12. (b3) und 23.12.: Eine Antwort zu -12-09 oder -12-18 gilt bis zur neuen weiter,
         mit Quest-Punkten und Zustimmungen; der Wechsel unterbricht die Quest nicht.
         """
         repo = SpielgefuehlRepository(datenbank)
-        repo.antworten("kim", Stufe.RANGLISTE, True, MINUS_12_09, "Name")
+        repo.antworten("kim", Stufe.RANGLISTE, True, wortlaut, "Name")
         seit = repo.lesen("kim").beantwortet_am
 
         assert repo.wirksame_stufen(["kim"]) == {"kim": Stufe.RANGLISTE}

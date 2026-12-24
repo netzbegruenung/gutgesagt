@@ -140,8 +140,8 @@ export class StatementService {
    * aehnliche, kommt diese zurueck (statement_was_new = false); die Themen bekommt
    * sie dann nur, wenn sie noch keine hat.
    */
-  aussageVorabAnlegen(text: string, themen: string[] = []): Observable<AussageVorabResponse> {
-    const request: AussageVorabRequest = { text: text.trim(), themen };
+  aussageVorabAnlegen(text: string, themen: string[] = [], alsWahl = false): Observable<AussageVorabResponse> {
+    const request: AussageVorabRequest = { text: text.trim(), themen, ...(alsWahl ? { themen_wahl: true } : {}) };
     return this.http.post<AussageVorabResponse>(this.vorabApiUrl, request);
   }
 

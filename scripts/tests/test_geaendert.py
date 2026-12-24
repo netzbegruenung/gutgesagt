@@ -412,8 +412,8 @@ def test_check_sh_geaendert_mit_eigener_schrittwahl_abgelehnt(optionen):
     "pfad", [f"{FE}/e2e/tests/rundgang.spec.ts", f"{FE}/e2e/playwright.config.ts"]
 )
 def test_waehlen_e2e_weder_karma_noch_build(baum, pfad):
-    # e2e/ ist Playwright gegen den Dev-Stack mit eigenem package.json
-    assert geaendert.waehlen([pfad], baum({})).schritte == ["retired-words"]
+    # e2e/ ist Playwright gegen den Dev-Stack mit eigenem package.json; unit prueft die Selektoren
+    assert geaendert.waehlen([pfad], baum({})).schritte == ["retired-words", "unit"]
 
 
 @pytest.mark.parametrize(

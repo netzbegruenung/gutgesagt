@@ -17,11 +17,12 @@ import { RouterLink } from '@angular/router';
 import { Clipboard } from '@angular/cdk/clipboard';
 
 import { HaeppchenGeraet, regelSchluessel } from '../haeppchen/haeppchen-geraet';
-import { MASCHE_MOTIV, SO_KLINGT_DAS, SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
+import { MASCHE_MOTIV, SO_KLINGT_DAS } from '../haeppchen/haeppchen-texte';
 import { HaeppchenService, SpickzettelRegel } from '../services/haeppchen.service';
 import { MerklisteService } from '../services/merkliste.service';
 import { HaeppchenVerweis, KontoEintrag, SpickzettelKontoService } from '../services/spickzettel-konto.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** So viele Karten zeigt eine Runde „Wiederholen“ höchstens. */
 export const WIEDERHOLEN_KARTEN = 5;
@@ -42,7 +43,7 @@ export interface SpickzettelKarte {
 
 export const SPICKZETTEL_TEXTE = {
   leer: 'Noch leer. Jede geschaffte Übung legt hier eine Regel ab.',
-  ueben: `${SPIEL_ZEICHEN} Zur Übung`,
+  ueben: 'Zur Übung',
   kopieren: 'Kopieren',
   kopiert: 'Kopiert ✓',
   wiederholen: '🔁 Wiederholen',
@@ -52,7 +53,7 @@ export const SPICKZETTEL_TEXTE = {
   karteVon: (n: number, m: number) => `Karte ${n} von ${m}`,
   weiter: 'Weiter',
   fertig: 'Fertig',
-  gemerkt: '🔖 Gemerkte Antworten anderer',
+  gemerkt: 'Gemerkte Antworten anderer',
   nurHier: '📱 Nur auf diesem Gerät',
   entfernen: 'Entfernen',
   uebernehmenFrage: (n: number) => (n === 1 ? '📱 1 Regel ist nur auf diesem Gerät. Ins Konto?' : `📱 ${n} Regeln sind nur auf diesem Gerät. Ins Konto?`),
@@ -136,7 +137,7 @@ export function wiederholenRunde<K extends Pick<SpickzettelKarte, 'masche' | 'an
 @Component({
   selector: 'app-spickzettel-reiter',
   standalone: true,
-  imports: [RouterLink],
+  imports: [ZeichenComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (runde(); as r) {
@@ -202,10 +203,10 @@ export function wiederholenRunde<K extends Pick<SpickzettelKarte, 'masche' | 'an
         <p class="visually-hidden" aria-live="polite">{{ kopiert() ? T.kopiert : '' }}</p>
       } @else {
         <p class="leer" data-testid="spickzettel-leer">{{ T.leer }}</p>
-        <a class="knopf" [routerLink]="haeppchenPfad">{{ T.ueben }}</a>
+        <a class="knopf" [routerLink]="haeppchenPfad"><app-zeichen z="ueben" /> {{ T.ueben }}</a>
       }
       @if (merkliste.an()) {
-        <button type="button" class="zu-gemerkt" (click)="zuGemerkt.emit()" data-testid="zu-gemerkt">{{ T.gemerkt }}</button>
+        <button type="button" class="zu-gemerkt" (click)="zuGemerkt.emit()" data-testid="zu-gemerkt"><app-zeichen z="lesezeichen" /> {{ T.gemerkt }}</button>
       }
     }
   `,

@@ -23,6 +23,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { hinweisDialogOeffnen } from '../hinweis/hinweis-dialog.component';
 import { HINWEIS_TEXTE, hinweisBeschriftung } from '../hinweis/hinweis-texte';
+import { AussageBlaseComponent } from '../aussage-blase/aussage-blase.component';
 
 /** content_type einer Aussage in Meldungen und beim Entfernen (ContentType.STATEMENT im Suchdienst). */
 export const AUSSAGE_INHALTSTYP = 'statement';
@@ -72,7 +73,7 @@ export function jeAussage<A extends { statement_id: string }, E>(
 @Component({
   selector: 'app-aussagekarte',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
+  imports: [AussageBlaseComponent, CommonModule, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './aussagekarte.component.html',
   styleUrls: ['./aussagekarte.component.scss'],

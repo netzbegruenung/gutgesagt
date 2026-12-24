@@ -69,6 +69,7 @@ import {
 import { VerlaufEintrag, VerlaufService } from './verlauf.service';
 import { OVAL_GEZOOMT, OVAL_RUND, Oval, ovalFuer } from './netz-oval';
 import { Vollbild } from './netz-vollbild';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** Das, was in der Mitte steht. */
 export interface NetzZentrum extends NetzMitte {
@@ -164,7 +165,7 @@ export function artName(art: string): string {
 }
 
 export function artZeichen(art: string): string {
-  return art === 'aussage' ? '💭' : typEmoji(art) || '📄';
+  return art === 'aussage' ? 'typ:statement' : typEmoji(art) || 'typ:generictext';
 }
 
 /** So lange muss man auf einem Nachbarn verweilen, bis sein Netz vorgeladen wird. */
@@ -200,7 +201,7 @@ function zufallAus(id: string): () => number {
 @Component({
   selector: 'app-netz',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [ZeichenComponent, CommonModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './netz.component.html',
   styleUrl: './netz.component.css',

@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
-import { Subject, Subscription } from 'rxjs';
-import { timeout } from 'rxjs/operators';
+import { Observable, Subject, Subscription } from 'rxjs';
+import { map, take, timeout } from 'rxjs/operators';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -17,6 +18,9 @@ import { AussageVorabResponse, UnbeantworteteAussage } from '../services/dtos/st
 import { Thema } from '../services/dtos/themenDtos';
 import { ThemenService, schluesselVon } from '../services/themen.service';
 import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
+import { ThemenStimmeComponent } from '../shared/themen/themen-stimme.component';
+import { THEMEN_GEMEINSAM, THEMEN_STIMME_TEXTE } from '../shared/themen/themen-stimme-texte';
+import { FunktionenService } from '../services/funktionen.service';
 import { ThemenFilterComponent } from '../shared/themen/themen-filter.component';
 import { ThemenVorschlaege } from '../shared/themen/themen-vorschlaege';
 import { AUSSAGE_GIBT_ES_SCHON, THEMEN_NICHT_GESPEICHERT, themenDerAussage } from '../shared/themen/themen-meldung';
@@ -59,9 +63,13 @@ import { TAGESDECKEL_MELDUNG, tagesdeckelErreicht } from '../beitragsformular/sp
  * Aussage jetzt hat: bei einer vorhandenen ihre bisherigen (die gewaehlten nur, wenn
  * sie keine hatte), leer, wenn das Zuordnen scheiterte.
  */
-export function vorabMeldung(antwort: AussageVorabResponse, mitThemen: boolean): string {
+export function vorabMeldung(antwort: AussageVorabResponse, mitThemen: boolean, gemeinsam = false): string {
   const ohneThemen = mitThemen && antwort.themen.length === 0;
   const anfang = antwort.statement_was_new ? 'Aussage angelegt.' : AUSSAGE_GIBT_ES_SCHON;
+  // „Themen gemeinsam zuordnen“: An einer vorhandenen Aussage ist die Wahl zunächst nur eine Stimme.
+  if (ohneThemen && gemeinsam && !antwort.statement_was_new) {
+    return `${anfang} ${THEMEN_STIMME_TEXTE.nochNicht}`;
+  }
   if (ohneThemen) {
     return `${anfang} ${THEMEN_NICHT_GESPEICHERT}`;
   }
@@ -117,6 +125,7 @@ export function gesuchtMarker(personen: number): string {
     MatInputModule,
     MatTooltipModule,
     ThemenAuswahlComponent,
+    ThemenStimmeComponent,
     ThemenFilterComponent,
     Cc0HinweisComponent,
     EinwilligungHinweisComponent,
@@ -129,6 +138,12 @@ export function gesuchtMarker(personen: number): string {
 export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
   readonly maxZeichen = AUSSAGE_MAX_ZEICHEN;
+  private readonly funktionen = inject(FunktionenService);
+  /** Ob „Themen gemeinsam zuordnen“ an ist, für den Hinweis beim Vorab-Anlegen. */
+  readonly gemeinsamAn = toSignal(this.funktionen.stand$(THEMEN_GEMEINSAM));
+  readonly stimmeHinweis = THEMEN_STIMME_TEXTE.hinweis;
+  /** Die eigene Wahl statt direkt zu setzen; null, bis der Schalter bekannt ist. */
+  alsStimme: boolean | null = null;
 
   aussagen: UnbeantworteteAussage[] | null = null;
   ladefehler = false;
@@ -265,6 +280,15 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
   themenUmschalten(aussage: UnbeantworteteAussage): void {
     this.themenFehler = null;
     this.themenBearbeiten = this.themenBearbeiten === aussage.statement_id ? null : aussage.statement_id;
+    if (this.themenBearbeiten === null) {
+      return;
+    }
+    // Admins setzen weiter direkt (Redaktion)
+    if (this.istAdmin) {
+      this.alsStimme = false;
+      return;
+    }
+    this.gemeinsam$().subscribe((an) => (this.alsStimme = an));
   }
 
   readonly schluessel = schluesselVon;
@@ -336,13 +360,16 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
     this.speichert = true;
     this.meldung = '';
     const mitThemen = this.neueThemen.length > 0;
-    this.statementService.aussageVorabAnlegen(this.neueAussage, this.neueThemen).subscribe({
+    this.statementService.aussageVorabAnlegen(this.neueAussage, this.neueThemen, this.gemeinsamAn() === true).subscribe({
       next: (antwort) => {
         this.speichert = false;
         this.neueAussage = '';
         this.neueThemen = [];
         this.themenVorschlaege.text('');
         this.meldung = vorabMeldung(antwort, mitThemen);
+        if (mitThemen && !antwort.statement_was_new && !antwort.themen.length) {
+          this.gemeinsam$().subscribe((an) => (this.meldung = vorabMeldung(antwort, mitThemen, an)));
+        }
         this.laden();
       },
       error: (fehler: unknown) => {
@@ -357,6 +384,14 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
           : 'Die Aussage konnte nicht angelegt werden. Bitte versuche es erneut.';
       },
     });
+  }
+
+  /** Ob „Themen gemeinsam zuordnen“ an ist; unbekannt heißt aus. */
+  private gemeinsam$(): Observable<boolean> {
+    return this.funktionen.stand$(THEMEN_GEMEINSAM).pipe(
+      take(1),
+      map((an) => an === true),
+    );
   }
 
   private laden(): void {

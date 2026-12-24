@@ -88,6 +88,10 @@ from repositories.wochenzahlen_repository import get_wochenzahlen_repository
 from services.wochenzahlen_service import WochenzahlenService
 from repositories.vorgaenge_repository import get_vorgaenge_repository
 from services.vorgaenge_service import VorgaengeService
+from repositories.einstiegs_auswertung_repository import (
+    get_einstiegs_auswertung_repository,
+)
+from services.einstiegs_auswertung_service import EinstiegsAuswertungService
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger
 
@@ -241,6 +245,41 @@ def get_wochenzahlen_service() -> WochenzahlenService:
         get_wochenzahlen_repository(),
         get_haeppchen_zaehler_repository(),
         settings.startkonto_kennungen(),
+        _haeppchen_je_tag,
+    )
+
+
+def _haeppchen_je_tag(von):
+    """Geuebte Haeppchen je Tag, erst ab dem Tag des Einschaltens; sonst None."""
+    from repositories.schalter_repository import get_schalter_repository
+    from services.schalter_service import schalter_wirksam
+
+    if not schalter_wirksam("mehr_auswertung", settings):
+        return None
+    seit = get_schalter_repository().eingeschaltet_am("mehr_auswertung")
+    if seit is None:
+        return None
+    from datetime import timezone
+
+    tag = seit.astimezone(timezone.utc).date()
+    return tag, get_haeppchen_zaehler_repository().tage(von)
+
+
+def get_einstiegs_auswertung_service() -> EinstiegsAuswertungService:
+    """Einstiegs-Auswertung der Admins: gerundete Summen, beim Abruf gerechnet."""
+    from domain.content_registry import BEITRAGSTYPEN_WERTE
+    from repositories.schalter_repository import get_schalter_repository
+
+    async def beitraege(kennungen):
+        return await get_content_repository(settings).autoren_und_zeiten(
+            kennungen, BEITRAGSTYPEN_WERTE
+        )
+
+    return EinstiegsAuswertungService(
+        get_einstiegs_auswertung_repository().zeitpunkte,
+        beitraege,
+        get_schalter_repository().eingeschaltet_am,
+        settings.startkonto_kennungen(),
     )
 
 
@@ -252,7 +291,46 @@ def get_vorgaenge_service() -> VorgaengeService:
 def get_aussage_themen_service(
     statement_service: StatementService = Depends(get_statement_service),
 ) -> AussageThemenService:
-    return AussageThemenService(get_aussage_themen_repository(), statement_service)
+    from repositories.themen_stimmen_repository import get_themen_stimmen_repository
+    from services.schalter_service import schalter_wirksam
+
+    return AussageThemenService(
+        get_aussage_themen_repository(),
+        statement_service,
+        # "Themen gemeinsam zuordnen": erst beim Abstimmen die Datenbank
+        stimmen=_SpaetesRepository(get_themen_stimmen_repository),
+        gemeinsam=lambda: schalter_wirksam("themen_gemeinsam"),
+        ausgenommen=lambda: get_settings().startkonto_kennungen(),
+    )
+
+
+class _SpaetesRepository:
+    """Holt das Repository erst beim ersten Zugriff: ohne Schalter keine Verbindung."""
+
+    def __init__(self, holen):
+        self._holen = holen
+
+    def __getattr__(self, name):
+        return getattr(self._holen(), name)
+
+
+def _themen_punkte(kennung: str):
+    """
+    Punkte fuer gleich gewaehlte Themen je Tag: nur mit Schalter und einer Einwilligung,
+    deren Wortlaut sie nennt (THEMEN_WORTLAUTE), und nur fuer Wahlen ab ihr.
+    """
+    from domain.themen_stimmen import punkte_je_tag
+    from repositories.themen_stimmen_repository import get_themen_stimmen_repository
+    from services.schalter_service import schalter_wirksam
+    from services.spielgefuehl_service import themen_einwilligung_seit
+
+    if not schalter_wirksam("themen_gemeinsam"):
+        return {}
+    seit = themen_einwilligung_seit(kennung)
+    if seit is None:
+        return {}
+    zeilen = get_themen_stimmen_repository().punktezeilen(kennung, seit.date())
+    return punkte_je_tag(zeilen)
 
 
 _themen_vorschlag_service: Optional["ThemenVorschlagService"] = None
@@ -435,7 +513,27 @@ def get_punkte_service(
         # Kontern-Haeppchen: Der Dienst fragt seinen Schalter selbst.
         # Erst beim Abruf: ohne wirksamen Schalter keine Datenbank
         haeppchen_je_tag=lambda k: get_haeppchen_punkte_service().punkte_je_tag(k),
+        uebungen_freigegeben=_uebungen_freigegeben,
+        themen_punkte=_themen_punkte,
     )
+
+
+def _uebungen_freigegeben(kennung: str):
+    """
+    Freigabetage der eigenen Uebungen fuer Punkte und Meilensteine, die einzige Quelle auch
+    fuer Rangliste, Punkteflug und Abzeichen. Nur mit einer Einwilligung, die Uebungen nennt.
+    """
+    from services.schalter_service import schalter_wirksam
+    from services.spielgefuehl_service import uebungen_eingewilligt
+    from services.uebung_einreichung_service import (
+        SCHALTER,
+        get_uebung_einreichung_service,
+    )
+
+    # Ohne wirksamen Schalter keine (und kein Datenbankzugriff), wie bei den Haeppchen
+    if not schalter_wirksam(SCHALTER) or not uebungen_eingewilligt(kennung):
+        return []
+    return get_uebung_einreichung_service().freigabetage(kennung)
 
 
 def get_punkteflug_messer(
@@ -503,6 +601,7 @@ def get_meilensteine_service(
         get_punkte_repository(),
         settings,
         beantwortet_einer,
+        uebungen_freigegeben=_uebungen_freigegeben,
     )
 
 
@@ -789,6 +888,7 @@ def get_loeschfristen_service() -> LoeschfristenService:
         ankuenfte=get_ankunft_repository(),
         # Erster Weg je Kampagnenwort und Tag nach zwoelf Monaten.
         erster_weg=get_erster_weg_repository(),
+        haeppchen_tage=get_haeppchen_zaehler_repository(),
         # Vorgangszaehler je Tag nach zwoelf Monaten.
         vorgaenge=get_vorgaenge_repository(),
         # Aufrufe je Seite und Tag nach zwoelf Monaten (#761).
@@ -803,7 +903,24 @@ def get_loeschfristen_service() -> LoeschfristenService:
         team_duelle=_team_duell_repository(),
         # Loeschantraege aus der App: ueberfaellige als WARNING.
         loeschantraege=_loeschantrag_repository(),
+        # Abgelehnte Uebungs-Einreichungen nach 90 Tagen.
+        uebung_einreichungen=_uebung_einreichung_repository(),
+        themen_stimmen=_themen_stimmen_repository(),
     )
+
+
+def _themen_stimmen_repository():
+    from repositories.themen_stimmen_repository import get_themen_stimmen_repository
+
+    return get_themen_stimmen_repository()
+
+
+def _uebung_einreichung_repository():
+    from repositories.uebung_einreichung_repository import (
+        get_uebung_einreichung_repository,
+    )
+
+    return get_uebung_einreichung_repository()
 
 
 def _team_duell_repository():
@@ -1098,6 +1215,21 @@ def require_art9_einwilligung(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     if not eingewilligt:
         raise HTTPException(status_code=403, detail=ART9_EINWILLIGUNG_FEHLT)
+
+
+def require_redaktion(
+    x_user_id: Optional[str] = Header(None, alias="X-User"),
+    x_is_admin: Optional[str] = Header(None, alias="X-Is-Admin"),
+    x_is_redaktion: Optional[str] = Header(None, alias="X-Is-Redaktion"),
+) -> str:
+    """
+    Die Rolle "Redaktion" (GLOSSARY.md): Inhalte freigeben. Admins duerfen auch. Beide
+    Header setzt allein das BFF (BFF/Proxy/IdentityHeaderTransform.cs).
+    """
+    person = require_user(x_user_id)
+    if not (ist_admin_kopf(x_is_admin) or ist_admin_kopf(x_is_redaktion)):
+        raise HTTPException(status_code=403, detail="Redaktion privileges required")
+    return person
 
 
 def require_admin(

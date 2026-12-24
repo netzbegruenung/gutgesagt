@@ -17,7 +17,7 @@
             <th scope="col">Bei­träge</th>
             <th scope="col">Ein­würfe</th>
             <th scope="col">Sätze<small> nach letztem Speichern</small></th>
-            <th scope="col" *ngIf="ansicht !== 'tage'">Häpp­chen</th>
+            <th scope="col" *ngIf="mitHaeppchen">Häpp­chen</th>
           </tr>
         </thead>
         <tbody>
@@ -26,14 +26,14 @@
             <td>{{ z.beitraege }}</td>
             <td>{{ z.einwuerfe }}</td>
             <td>{{ z.saetze }}</td>
-            <td *ngIf="ansicht !== 'tage'">{{ z.haeppchen }}</td>
+            <td *ngIf="mitHaeppchen">{{ z.haeppchen ?? '–' }}</td>
           </tr>
         </tbody>
       </table>
       <p class="fuss">
         Gelöschtes und verborgene Beiträge fehlen. Ein Satz rutscht mit jedem späteren Speichern auf diesen Zeitpunkt.
-        <ng-container *ngIf="ansicht !== 'tage'">Häppchen: geübt, auch ohne Konto und mit Startkonten.</ng-container>
-        <ng-container *ngIf="ansicht === 'tage'">Geübte Häppchen gibt es nur je Woche.</ng-container>
+        <ng-container *ngIf="mitHaeppchen">Häppchen: geübt, auch ohne Konto und mit Startkonten.</ng-container>
+        <ng-container *ngIf="!mitHaeppchen">Geübte Häppchen gibt es nur je Woche.</ng-container>
       </p>
     </details>
   </ng-container>

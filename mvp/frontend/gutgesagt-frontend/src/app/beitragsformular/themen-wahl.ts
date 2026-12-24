@@ -1,4 +1,4 @@
-import { DestroyRef, inject } from '@angular/core';
+import { DestroyRef, inject, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -7,6 +7,8 @@ import { ThemenVorschlaege } from '../shared/themen/themen-vorschlaege';
 import { AussageMitThemenFeld, ThemenService } from '../services/themen.service';
 import { AntwortAuf } from './antwort-auf/antwort-auf.component';
 import { themenWaehlbar } from './aussage-fuer-anfrage';
+import { FunktionenService } from '../services/funktionen.service';
+import { THEMEN_GEMEINSAM } from '../shared/themen/themen-stimme-texte';
 
 /**
  * Die Themenwahl fuer die Aussage eines Beitragsformulars (#455), fuer das
@@ -25,10 +27,20 @@ export class ThemenWahl {
   liste: Thema[] = [];
   /** Die Themen des Einwurfs, aus dem der Beitrag entsteht (vorschlagen); sonst leer. */
   private vorschlag: string[] = [];
+  /** Was zuletzt von selbst eingesetzt wurde; null ohne. */
+  private vorbelegt: string[] | null = null;
   /** Ob die Themenwahl zuletzt zu sehen war; der Vorschlag kommt nur beim Erscheinen. */
   private warWaehlbar = false;
   /** Themenvorschlaege (#401) zum Text der neuen Aussage, fuer [vorschlaege]. */
   readonly themenVorschlaege = new ThemenVorschlaege();
+  /** Mit den Formular-Reitern steht die Wahl hinter „Thema (optional)“ (Schalter formular_reiter). */
+  readonly eingeklappt = inject(FunktionenService).an('formular_reiter');
+  /** „Themen gemeinsam zuordnen“: Dann steht der Hinweis bei den Themen, und sie gehen als Wahl raus. */
+  readonly gemeinsam = inject(FunktionenService).an(THEMEN_GEMEINSAM);
+  /** Ob sie dann aufgeklappt ist. */
+  offen = false;
+  /** Der Text der neuen Aussage, solange die Wahl zu sehen ist; sonst leer. */
+  private aussageText = '';
   /**
    * Die gewaehlte, vorhandene Aussage mit ihren Themen; null ohne, solange sie laden oder
    * wenn das Nachsehen scheiterte (dann kein Zuordnen, das vorhandene ersetzte).
@@ -41,6 +53,12 @@ export class ThemenWahl {
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(private readonly themen: AbstractControl<string[] | null>) {
+    // Der Schalter kann erst nach der Vorbelegung bekannt werden
+    effect(() => {
+      if (this.gemeinsam()) {
+        this.vorbelegungZuruecknehmen();
+      }
+    });
     // Ist die Liste nicht ladbar, fehlt die Themenwahl; speichern geht trotzdem.
     this.themenService
       .liste()
@@ -76,8 +94,19 @@ export class ThemenWahl {
       this.vorschlagEinsetzen();
     }
     this.warWaehlbar = waehlbar;
-    this.themenVorschlaege.text(waehlbar ? aussage.text : '');
+    this.aussageText = waehlbar ? aussage.text : '';
+    this.vorschlagsTextSetzen();
     this.vorhandeneLaden(aussage.id || null);
+  }
+
+  /** Auf- oder zuklappen; erst aufgeklappt fragt die Wahl nach Vorschlaegen, wie beim Ablegen. */
+  umschalten(): void {
+    this.offen = !this.offen;
+    this.vorschlagsTextSetzen();
+  }
+
+  private vorschlagsTextSetzen(): void {
+    this.themenVorschlaege.text(!this.eingeklappt() || this.offen ? this.aussageText : '');
   }
 
   /** Die Themen der gewaehlten, vorhandenen Aussage nachsehen, einmal je Aussage. */
@@ -120,6 +149,7 @@ export class ThemenWahl {
   zuruecksetzen(): void {
     this.warWaehlbar = false;
     this.themen.setValue([]);
+    this.aussageText = '';
     this.themenVorschlaege.text('');
     this.vorhandeneLaden(null);
   }
@@ -129,10 +159,24 @@ export class ThemenWahl {
    * (zeigtFuer), und ungesehene Themen kaemen mit der Aussage in die Datenbank.
    */
   private vorschlagEinsetzen(): void {
+    // „Themen gemeinsam zuordnen“: Vorbelegte Themen gingen als eigene Wahl raus, ungesehen und
+    // mit Punkten, wenn der Text eine fremde Aussage ohne Thema trifft (Jura 23.12.2026).
+    if (this.gemeinsam()) {
+      return;
+    }
     const bekannt = this.vorschlag.filter((s) => this.liste.some((t) => t.schluessel === s));
     if (bekannt.length && !this.themen.value?.length) {
       this.themen.setValue(bekannt);
+      this.vorbelegt = bekannt;
     }
+  }
+
+  /** Nur, was noch unverändert vorbelegt ist; selbst Gewähltes bleibt. */
+  private vorbelegungZuruecknehmen(): void {
+    if (this.vorbelegt && this.themen.value === this.vorbelegt) {
+      this.themen.setValue([]);
+    }
+    this.vorbelegt = null;
   }
 
   setzen(themen: string[]): void {

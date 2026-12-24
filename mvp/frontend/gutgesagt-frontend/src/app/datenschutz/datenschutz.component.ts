@@ -1,10 +1,12 @@
 import { Component, DestroyRef, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
+import { UEBUNG_EINREICHEN_URL } from '../services/uebung-einreichen.service';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { of } from 'rxjs';
 import { catchError, map, switchMap, take } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { UEBUNG_WUNSCH_STAND_URL } from '../services/uebung-wunsch.service';
 import { dseMusterStimmen } from './dse-muster-stimmen';
 
 /** Absatz „Neuigkeiten per Mail“: Schalter und ob Antworten gespeichert sind (ohne Anmeldung). */
@@ -12,7 +14,10 @@ export const UPDATE_MAIL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/update
 export const MERKLISTE_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/merkliste/datenschutz`;
 /** Absatz „Spickzettel im Konto“: Schalter und ob Einträge gespeichert sind (ohne Anmeldung). */
 export const SPICKZETTEL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/spickzettel/datenschutz`;
+export const UEBUNG_WUNSCH_DATENSCHUTZ_URL = UEBUNG_WUNSCH_STAND_URL;
+export const UEBUNG_EINREICHEN_DATENSCHUTZ_URL = `${UEBUNG_EINREICHEN_URL}/stand`;
 export const BLOCKIEREN_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/blockieren/datenschutz`;
+export const THEMEN_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/statement/themen/datenschutz`;
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -191,6 +196,8 @@ export class DatenschutzComponent {
    * der Aussage“ und der Satz zur gerundeten Zahl stehen nur, wenn es an ist.
    */
   readonly detailNetzGesucht = this.funktionen.laeuft('detail_netz');
+  /** Stille Zeile nach der ersten Übung (Schalter fortschritt_zeile, Jura 23.12.2026). */
+  readonly fortschrittZeile = this.funktionen.laeuft('fortschritt_zeile');
   /** Spickzettel im Konto (Schalter spickzettel_konto, Jura 10.12.2026): Häppchen und Tag je Person. */
   readonly spickzettelKonto = this.funktionen.laeuft('spickzettel_konto');
   /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
@@ -254,6 +261,12 @@ export class DatenschutzComponent {
   /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
   readonly sortierrunde = this.funktionen.laeuft('sortierrunde');
   readonly sortierrundeSatz = dseSortierrunde();
+  /** Themen gemeinsam zuordnen (Schalter themen_gemeinsam), Wortlaut Jura 23.12.2026. */
+  readonly themenGemeinsam = this.funktionen.laeuft('themen_gemeinsam');
+  readonly sortierrundeGemeinsamSatz = dseSortierrundeGemeinsam();
+  readonly themenGemeinsamSatz = DSE_THEMEN_GEMEINSAM;
+  readonly themenPunkteSatz = DSE_THEMEN_PUNKTE;
+  readonly themenAusSatz = DSE_THEMEN_AUS;
   /**
    * Satz-Feed (Schalter satz_feed): Sätze ohne Namen auf der Startseite; Wortlaut der
    * Jura-Akte 08.12.2026 unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“.
@@ -288,12 +301,9 @@ export class DatenschutzComponent {
   readonly kBegruessung = this.funktionen.laeuft('k_begruessung');
   /** Ankünfte je Kampagnenwort und Tag: der Satz aus der Jura-Akte 08.12.2026 (J4). */
   readonly kAnkuenfte = this.funktionen.laeuft('k_ankuenfte');
-  /**
-   * Erster Weg je Kampagnenwort (19.12.2026): Entwurf, wartet auf die Jura-Kurzprüfung (Fachfrage
-   * im PR). Mit dem Schalter verliert der Satz der Ankünfte „oder dazu, was du danach tust“, und
-   * ein eigener Satz folgt.
-   */
+  /** Erster Weg: fest eingebaut mit Not-Aus am Server; aus, dann ohne seinen Satz. */
   readonly kErsterWeg = this.funktionen.laeuft('k_erster_weg');
+  readonly mehrAuswertung = this.funktionen.laeuft('mehr_auswertung');
   /** Anregungen (#804): Absatz und erweiterter Zweck der Herkunftsangabe (Jura-Ampel 09.12.2026). */
   readonly anregungen = this.funktionen.laeuft('anregungen');
   /** Aufrufe je Seite und Tag am Server, ohne Besucher (#761, Jura 09.12.2026). */
@@ -377,6 +387,59 @@ export class DatenschutzComponent {
     ),
     { initialValue: false },
   );
+  /** „Das will ich“ (Schalter uebung_wunsch): wie Blockieren, solange an oder Stimmen gespeichert. */
+  readonly uebungWunsch = this.funktionen.laeuft('uebung_wunsch');
+  private readonly uebungWunschGespeichert = toSignal(
+    toObservable(this.uebungWunsch).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(UEBUNG_WUNSCH_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly uebungWunschZeigen = computed(() => this.uebungWunsch() === true || this.uebungWunschGespeichert());
+  /** Übungen einreichen (Schalter uebung_einreichen): solange an oder Einreichungen gespeichert. */
+  readonly uebungEinreichen = this.funktionen.laeuft('uebung_einreichen');
+  private readonly uebungEinreichenGespeichert = toSignal(
+    toObservable(this.uebungEinreichen).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(UEBUNG_EINREICHEN_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly uebungEinreichenZeigen = computed(() => this.uebungEinreichen() === true || this.uebungEinreichenGespeichert());
+  /** Themen zu Aussagen: wie Blockieren, solange an oder Wahlen gespeichert. */
+  private readonly themenStimmenGespeichert = toSignal(
+    toObservable(this.themenGemeinsam).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(THEMEN_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly themenStimmenZeigen = computed(() => this.themenGemeinsam() === true || this.themenStimmenGespeichert());
   readonly spickzettelZeigen = computed(() => this.spickzettelKonto() === true || this.spickzettelGespeichert());
   readonly blockierenZeigen = computed(() => this.blockieren() === true || this.blockierenGespeichert());
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
@@ -400,3 +463,34 @@ export class DatenschutzComponent {
 export function dseSortierrunde(name: string = SORTIERRUNDE_NAME): string {
   return `Ordnest du in der ${name} Aussagen Themen zu, speichern wir nur die Zuordnung, nicht, wer sie gewählt hat.`;
 }
+
+/** Ersetzt ``dseSortierrunde`` mit dem Schalter themen_gemeinsam (Jura 23.12.2026). */
+export function dseSortierrundeGemeinsam(name: string = SORTIERRUNDE_NAME): string {
+  return `Ordnest du in der ${name} Aussagen Themen zu, gilt, was unter „Themen zu Aussagen“ steht.`;
+}
+
+/** Absatz „Themen zu Aussagen“, Wortlaut der Jura-Durchsicht vom 23.12.2026 (KI-Entwurf). */
+export const DSE_THEMEN_GEMEINSAM =
+  'Gibst du einer Aussage Themen, speichern wir zu deinem Konto die Aussage, die gewählten Themen, den Tag, ' +
+  'deine erste Wahl und ob die Aussage da noch kein Thema hatte, damit ein Thema erst gilt, wenn mehrere ' +
+  'dasselbe wählen, und Punkte nur für eine Wahl entstehen, bei der du die der anderen noch nicht gesehen ' +
+  'hast. Welche Themen gelten, sehen alle. Deine Wahl sieht niemand mit deinem Namen; wie oft was gewählt ' +
+  'wurde, sehen andere erst nach ihrer eigenen Wahl (Art. 6 Abs. 1 lit. b DSGVO). Du kannst deine Wahl ' +
+  'ändern oder zurücknehmen; die erste bleibt dabei gespeichert. Wir löschen die Einträge nach 400 Tagen, ' +
+  'gerechnet ab deiner ersten Wahl, beim Widerruf deiner Einwilligung zu besonderen Daten und mit deinem ' +
+  'Konto; bei Missbrauch löschen wir die Wahlen eines Kontos früher. Ein Thema, das dann schon gilt, kann ' +
+  'ohne Bezug zu dir stehen bleiben. Zu einer Aussage, die du selbst angelegt hast, speichern wir keine ' +
+  'Wahl; legst du sie mit Themen an, gelten diese sofort.';
+
+/** Angehängt, wenn der Schalter aus ist und noch Wahlen gespeichert sind; die Adresse folgt als Link. */
+export const DSE_THEMEN_AUS =
+  'Zurzeit kann niemand Themen wählen, auch nicht ändern oder zurücknehmen, und es gibt dafür keine Punkte. ' +
+  'Was gespeichert ist, löschen wir wie hier beschrieben; willst du es früher gelöscht haben, schreib an';
+
+/** Beim Spielgefühl, Wortlaut der Jura-Durchsicht vom 23.12.2026 (KI-Entwurf). */
+export const DSE_THEMEN_PUNKTE =
+  'Hast du Punkte eingeschaltet und dem Wortlaut zugestimmt, der die Themen nennt, bekommst du Punkte, wenn ' +
+  'andere bei einer Aussage dasselbe wählen wie du (Art. 9 Abs. 2 lit. a DSGVO). Dafür zählt nur deine erste ' +
+  'Wahl, auch wenn du sie später änderst oder zurücknimmst, und nur, wenn du sie am Tag deiner Zustimmung ' +
+  'oder danach abgegeben hast und die Aussage da noch kein Thema zeigte. Die Punkte sind je Woche begrenzt. ' +
+  'Für eine abweichende Wahl gibt es keinen Abzug; gilt ein Thema später nicht mehr, fällt der Punkt wieder weg.';

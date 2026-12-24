@@ -134,14 +134,14 @@
             <h3 class="team-fortschritt-titel">{{ zumSammeln }}</h3>
             <ul class="team-plaetze" role="list">
                 <li *ngIf="wochenzielPlatz(team) as quest" class="team-platz" data-testid="platz-wochenziel">
-                    <ng-container *ngTemplateOutlet="platzZeichen; context: { $implicit: '🎯' }"></ng-container>
+                    <ng-container *ngTemplateOutlet="platzZeichen; context: { $implicit: 'ueben' }"></ng-container>
                     <span class="team-platz-text">
                         <span class="team-platz-name">{{ wochenzielName }}</span>
                         <span class="team-platz-weg" data-testid="platz-weg">{{ wochenzielWeg(quest.ziel!, quest.thema_name) }}</span>
                     </span>
                 </li>
                 <li *ngIf="team.haeppchen_ziel as hz" class="team-platz" data-testid="platz-haeppchen">
-                    <ng-container *ngTemplateOutlet="platzZeichen; context: { $implicit: '🗨️' }"></ng-container>
+                    <ng-container *ngTemplateOutlet="platzZeichen; context: { $implicit: 'typ:statement' }"></ng-container>
                     <span class="team-platz-text">
                         <span class="team-platz-name">{{ haeppchenZielName }}</span>
                         <span class="team-platz-weg" data-testid="platz-weg">{{ haeppchenZielWeg(hz.ziel) }}</span>
@@ -165,7 +165,7 @@
     <!-- Zeichen eines offenen Platzes: gestrichelter Kreis, Motiv grau, Schloss als Marke (WCAG 1.4.1) -->
     <ng-template #platzZeichen let-zeichen>
         <span class="team-platz-zeichen" aria-hidden="true">
-            <span class="team-platz-motiv">{{ zeichen }}</span>
+            <app-zeichen class="team-platz-motiv" [z]="zeichen" />
             <span class="team-platz-marke">
                 <svg viewBox="0 0 24 24" width="10" height="10"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg>
             </span>

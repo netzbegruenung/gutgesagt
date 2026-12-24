@@ -1,0 +1,383 @@
+/*
+ * Der Grund aller Seiten und der Wechsel hell/dunkel als Sonnenuntergang bzw. -aufgang
+ * (23.12.2026, Entwurf Fassung 16). Global, weil Komponenten-CSS die ::view-transition-Elemente
+ * nicht erreicht. Die Verläufe der Kante sind lang, weil ein Verlauf keine weiche Stufe kennt.
+ */
+
+/* Mitte des Scheins: der Knopf des Umschalters (HimmelComponent), unterwegs Sonne bzw. Mond */
+@property --gg-kx { syntax: '<length-percentage>'; inherits: true; initial-value: 100%; }
+@property --gg-ky { syntax: '<length-percentage>'; inherits: true; initial-value: 0px; }
+/* Mitte und waagrechter Radius der Welle */
+@property --gg-x { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --gg-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --gg-r { syntax: '<length>'; inherits: false; initial-value: 100000px; }
+/* Horizontglut: Mitte, halbe Breite, Höhe */
+@property --gg-hx { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --gg-hb { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --gg-hh { syntax: '<length>'; inherits: true; initial-value: 0px; }
+/* Röhren des Nachtbilds, 1 = an (Ruhe) */
+@property --gg-blase { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --gg-oben { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --gg-unten { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --gg-ring { syntax: '<number>'; inherits: true; initial-value: 1; }
+
+/* Ausgangswerte; was je Lauf anders ist, setzen der SonnenlaufService und seine Animationen */
+:root {
+    --gg-kx: 100%; --gg-ky: 0px;
+    --gg-x: 0px; --gg-y: 0px; --gg-r: 100000px;
+    --gg-hx: 0px; --gg-hb: 0px; --gg-hh: 0px;
+    --gg-vor: 0px; --gg-nach: 0px; --gg-weich: 0px; --gg-oben-rand: 0px; --gg-hoch: 0px;
+    --gg-blase: 1; --gg-oben: 1; --gg-unten: 1; --gg-ring: 1;
+}
+
+/* ===== Der Grund (HimmelComponent) ===== */
+app-himmel {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+    --gg-kx: calc(100% - 44px);
+    --gg-ky: 28px;
+}
+
+app-himmel > div,
+app-himmel .funkel s,
+app-himmel .horizont i,
+app-himmel .ball i {
+    position: absolute;
+    inset: 0;
+}
+
+app-himmel .grund--tag {
+    background: linear-gradient(#f7f5e0, #fbf9f1 420px);
+}
+
+app-himmel .grund--nacht {
+    display: none;
+    background: linear-gradient(#070b09, #070c12 210px, #08111a 360px, #070b09 620px);
+}
+
+html[data-theme='dark'] app-himmel .grund--nacht,
+html.gg-lauf app-himmel .grund--nacht {
+    display: block;
+}
+
+/* Alt liegt über neu: abends der Tag, morgens (Reihenfolge im Element) die Nacht */
+html.gg-abend app-himmel .grund--tag {
+    z-index: 1;
+}
+
+app-himmel > .strahlen,
+app-himmel > .abendrot,
+app-himmel > .mondschein,
+app-himmel > .funkel {
+    z-index: 2;
+}
+
+app-himmel > .horizont {
+    z-index: 3;
+}
+
+app-himmel > .ball,
+app-himmel > .gg-mond {
+    z-index: 4;
+}
+
+app-himmel .strahlen {
+    background:
+        radial-gradient(circle at var(--gg-kx) var(--gg-ky), rgb(255 232 90 / 0.34) 0, rgb(255 244 150 / 0.16) 110px, transparent 300px),
+        repeating-conic-gradient(from 7deg at var(--gg-kx) var(--gg-ky), rgb(255 255 255 / 0.55) 0deg 4deg, rgb(255 255 255 / 0) 8deg 15deg);
+    --form: radial-gradient(circle at var(--gg-kx) var(--gg-ky), #000 0, transparent 500px);
+    mask-image: var(--form);
+}
+
+app-himmel .abendrot {
+    opacity: 0;
+    background:
+        radial-gradient(circle at var(--gg-kx) var(--gg-ky), rgb(255 110 60 / 0.55) 0, rgb(255 96 60 / 0.22) 120px, transparent 280px),
+        repeating-conic-gradient(from 7deg at var(--gg-kx) var(--gg-ky), rgb(255 120 70 / 0.34) 0deg 4deg, rgb(255 120 70 / 0) 8deg 15deg);
+    --form: radial-gradient(circle at var(--gg-kx) var(--gg-ky), #000 0, transparent 620px);
+    mask-image: var(--form);
+}
+
+/* Mondschein leiser als die Sonne, Silberstrahlen vom Mond-Knopf */
+app-himmel .mondschein {
+    opacity: 0;
+    background:
+        radial-gradient(circle at var(--gg-kx) var(--gg-ky), rgb(225 228 240 / 0.22) 0, rgb(220 222 235 / 0.08) 60px, rgb(220 222 235 / 0.03) 140px, transparent 240px),
+        repeating-conic-gradient(from 7deg at var(--gg-kx) var(--gg-ky), rgb(222 228 240 / 0.05) 0deg 4deg, rgb(222 228 240 / 0) 8deg 15deg);
+    --form: radial-gradient(circle at var(--gg-kx) var(--gg-ky), #000 0, transparent 430px);
+    mask-image: var(--form);
+}
+
+@media (min-width: 900px) {
+    app-himmel .strahlen {
+        --form: radial-gradient(circle at var(--gg-kx) var(--gg-ky), #000 0, transparent 880px);
+    }
+
+    app-himmel .mondschein {
+        --form: radial-gradient(circle at var(--gg-kx) var(--gg-ky), #000 0, transparent 800px);
+    }
+}
+
+app-himmel .funkel {
+    opacity: 0;
+}
+
+/* Am Tag ohne Lauf auch nicht unsichtbar weiterfunkeln */
+html:not([data-theme='dark']):not(.gg-lauf) app-himmel .funkel {
+    display: none;
+}
+
+app-himmel .funkel s {
+    inset: auto;
+    width: var(--g);
+    height: var(--g);
+    background: #ffe9bd;
+    clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+    animation: gg-funkeln var(--t) ease-in-out var(--v) infinite;
+}
+
+@keyframes gg-funkeln {
+    0%, 100% { opacity: 0.2; transform: scale(0.7); }
+    50% { opacity: 0.95; transform: scale(1); }
+}
+
+/* Funkelsterne nur auf der Startseite: Hinter Lesetext stören sie */
+body:not(:has(app-start-einfach)) app-himmel .funkel {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    app-himmel .funkel s {
+        animation: none;
+        opacity: 0.6;
+    }
+}
+
+html[data-theme='dark'] app-himmel .strahlen {
+    opacity: 0;
+}
+
+html[data-theme='dark'] app-himmel :is(.mondschein, .funkel) {
+    opacity: 1;
+}
+
+/* ----- Unterwegs: Glut, Sonne und Mond ----- */
+app-himmel > .horizont {
+    opacity: 0;
+    inset: var(--gg-oben-rand) 0 auto;
+    height: var(--gg-hoch);
+    overflow: hidden;
+}
+
+app-himmel .horizont i {
+    background:
+        radial-gradient(var(--gg-hb) 9px at var(--gg-hx) 100%, rgb(255 250 200 / 0.95), rgb(255 226 90 / 0.6) 55%, transparent),
+        radial-gradient(var(--gg-hb) var(--gg-hh) at var(--gg-hx) 100%, rgb(255 214 70 / 0.97) 0, rgb(255 150 40 / 0.85) 28%, rgb(255 104 60 / 0.58) 55%, rgb(190 70 130 / 0.3) 78%, transparent);
+}
+
+app-himmel .horizont i + i {
+    background:
+        radial-gradient(var(--gg-hb) 8px at var(--gg-hx) 100%, rgb(255 180 110 / 0.95), rgb(255 90 50 / 0.6) 55%, transparent),
+        radial-gradient(var(--gg-hb) var(--gg-hh) at var(--gg-hx) 100%, rgb(255 130 40 / 0.9) 0, rgb(232 70 50 / 0.82) 30%, rgb(150 48 110 / 0.55) 60%, rgb(70 40 110 / 0.28) 80%, transparent);
+}
+
+app-himmel > .ball {
+    inset: 0 auto auto 0;
+    width: 96px;
+    height: 96px;
+    opacity: 0;
+}
+
+app-himmel .ball i {
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 224 90 / 0.95) 0, rgb(255 214 70 / 0.45) 45%, transparent 70%);
+}
+
+app-himmel .ball i + i {
+    opacity: 0;
+    background: radial-gradient(circle, rgb(255 120 50 / 0.95) 0, rgb(255 80 50 / 0.45) 45%, transparent 70%);
+}
+
+app-himmel .ball img {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 80px;
+    height: 80px;
+}
+
+app-himmel > .gg-mond {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 44px;
+    height: 44px;
+    opacity: 0;
+    filter: drop-shadow(0 0 6px rgb(205 225 255 / 0.7)) drop-shadow(0 0 14px rgb(180 208 255 / 0.35));
+}
+
+/* Die Seite lässt den Grund durch */
+body:has(app-admin-layout) app-himmel {
+    display: none;
+}
+
+/* Den Seitengrund malt <html>: Ein Grund an <body> läge über dem Himmel */
+html:not(:has(app-admin-layout)) {
+    background-color: var(--bg-main);
+}
+
+:root body:not(:has(app-admin-layout)),
+:root body:not(:has(app-admin-layout)) :is(#app-container, main#hauptinhalt) {
+    background-color: transparent;
+}
+
+/* Die Kopfzeile am Handy lässt den Schein durch, bis darunter gerollt wird */
+html:not(.gg-gerollt) .mobile-header {
+    background-color: color-mix(in srgb, var(--flaeche) 35%, transparent);
+}
+
+@media (forced-colors: active) {
+    app-himmel {
+        display: none;
+    }
+}
+
+/* ===== Sonnenuntergang und Sonnenaufgang =====
+ * Aufgenommen wird nur das alte Bild des Inhalts, ohne Grund (nicht :root, dessen Aufnahme wäre
+ * deckend). Die neue Ansicht ist die lebende Seite darunter und bleibt bedienbar; das alte Bild
+ * verschwindet entlang einer weichen, flachen Kante um die Sonne. */
+html.gg-vorher,
+html.gg-lauf {
+    view-transition-name: none;
+}
+
+html.gg-vorher #app-container {
+    view-transition-name: gg-inhalt;
+}
+
+html.gg-vorher app-farbschema-schalter span.bahn {
+    visibility: hidden;
+}
+
+html.gg-vorher:not(.gg-gerollt) .mobile-header,
+html.gg-lauf:not(.gg-gerollt) .mobile-header {
+    background-color: transparent;
+}
+
+/* Durch die Bahn sieht man, wie die Sonne den Umschalter verlässt und wiederkommt */
+html.gg-lauf app-farbschema-schalter .schalter .bahn {
+    background-color: transparent !important;
+}
+
+/* Morgens läge der neue, helle Grund der lebenden Seite unter dem alten Nachtbild und über der Welle */
+html.gg-lauf.gg-morgen .sandgrund,
+html.gg-lauf.gg-morgen .kopf-box {
+    border-image-source: none;
+}
+
+html.gg-lauf.gg-morgen app-start-einfach :is(.einfach, .oeffnung)::before {
+    display: none;
+}
+
+html.gg-lauf::view-transition {
+    pointer-events: none;
+}
+
+html.gg-lauf::view-transition-group(*),
+html.gg-lauf::view-transition-old(*),
+html.gg-lauf::view-transition-new(*) {
+    animation: none;
+}
+
+/* Hält die Transition offen; beendet wird sie vom Dienst */
+html.gg-lauf::view-transition-group(gg-inhalt) {
+    animation: gg-halten 1h linear;
+}
+
+@keyframes gg-halten {
+    from { z-index: 0; }
+    to { z-index: 0; }
+}
+
+html.gg-lauf::view-transition-old(gg-inhalt) {
+    opacity: 1;
+    mix-blend-mode: normal;
+}
+
+/* Die Kante: abends ist das Alte (der Tag) innen, morgens das Alte (die Nacht) außen */
+html.gg-abend::view-transition,
+html.gg-abend app-himmel .grund--tag {
+    mask-image: radial-gradient(1000px 588.2px at var(--gg-x) var(--gg-y), rgb(0 0 0 / 1.000) calc(var(--gg-r) + var(--gg-weich) * -0.5), rgb(0 0 0 / 0.957) calc(var(--gg-r) + var(--gg-weich) * -0.375), rgb(0 0 0 / 0.844) calc(var(--gg-r) + var(--gg-weich) * -0.25), rgb(0 0 0 / 0.684) calc(var(--gg-r) + var(--gg-weich) * -0.125), rgb(0 0 0 / 0.500) calc(var(--gg-r) + var(--gg-weich) * 0), rgb(0 0 0 / 0.316) calc(var(--gg-r) + var(--gg-weich) * 0.125), rgb(0 0 0 / 0.156) calc(var(--gg-r) + var(--gg-weich) * 0.25), rgb(0 0 0 / 0.043) calc(var(--gg-r) + var(--gg-weich) * 0.375), rgb(0 0 0 / 0.000) calc(var(--gg-r) + var(--gg-weich) * 0.5));
+}
+
+html.gg-morgen::view-transition,
+html.gg-morgen app-himmel .grund--nacht {
+    mask-image: radial-gradient(1000px 588.2px at var(--gg-x) var(--gg-y), rgb(0 0 0 / 0.000) calc(var(--gg-r) + var(--gg-weich) * -0.5), rgb(0 0 0 / 0.043) calc(var(--gg-r) + var(--gg-weich) * -0.375), rgb(0 0 0 / 0.156) calc(var(--gg-r) + var(--gg-weich) * -0.25), rgb(0 0 0 / 0.316) calc(var(--gg-r) + var(--gg-weich) * -0.125), rgb(0 0 0 / 0.500) calc(var(--gg-r) + var(--gg-weich) * 0), rgb(0 0 0 / 0.684) calc(var(--gg-r) + var(--gg-weich) * 0.125), rgb(0 0 0 / 0.844) calc(var(--gg-r) + var(--gg-weich) * 0.25), rgb(0 0 0 / 0.957) calc(var(--gg-r) + var(--gg-weich) * 0.375), rgb(0 0 0 / 1.000) calc(var(--gg-r) + var(--gg-weich) * 0.5));
+}
+
+/* Tagschein nur auf der Tagseite, Mondschein und Sterne nur auf der Nachtseite */
+html.gg-lauf app-himmel :is(.strahlen, .abendrot) {
+    mask-image: var(--form), radial-gradient(1000px 588.2px at var(--gg-x) var(--gg-y), rgb(0 0 0 / 1.000) calc(var(--gg-r) + var(--gg-weich) * -0.5), rgb(0 0 0 / 0.957) calc(var(--gg-r) + var(--gg-weich) * -0.375), rgb(0 0 0 / 0.844) calc(var(--gg-r) + var(--gg-weich) * -0.25), rgb(0 0 0 / 0.684) calc(var(--gg-r) + var(--gg-weich) * -0.125), rgb(0 0 0 / 0.500) calc(var(--gg-r) + var(--gg-weich) * 0), rgb(0 0 0 / 0.316) calc(var(--gg-r) + var(--gg-weich) * 0.125), rgb(0 0 0 / 0.156) calc(var(--gg-r) + var(--gg-weich) * 0.25), rgb(0 0 0 / 0.043) calc(var(--gg-r) + var(--gg-weich) * 0.375), rgb(0 0 0 / 0.000) calc(var(--gg-r) + var(--gg-weich) * 0.5));
+    mask-composite: intersect;
+}
+
+html.gg-lauf app-himmel :is(.mondschein, .funkel) {
+    mask-image: var(--form, linear-gradient(#000, #000)), radial-gradient(1000px 588.2px at var(--gg-x) var(--gg-y), rgb(0 0 0 / 0.000) calc(var(--gg-r) + var(--gg-weich) * -0.5), rgb(0 0 0 / 0.043) calc(var(--gg-r) + var(--gg-weich) * -0.375), rgb(0 0 0 / 0.156) calc(var(--gg-r) + var(--gg-weich) * -0.25), rgb(0 0 0 / 0.316) calc(var(--gg-r) + var(--gg-weich) * -0.125), rgb(0 0 0 / 0.500) calc(var(--gg-r) + var(--gg-weich) * 0), rgb(0 0 0 / 0.684) calc(var(--gg-r) + var(--gg-weich) * 0.125), rgb(0 0 0 / 0.844) calc(var(--gg-r) + var(--gg-weich) * 0.25), rgb(0 0 0 / 0.957) calc(var(--gg-r) + var(--gg-weich) * 0.375), rgb(0 0 0 / 1.000) calc(var(--gg-r) + var(--gg-weich) * 0.5));
+    mask-composite: intersect;
+}
+
+/* Die Farben der Welle, je Seite der Kante; die der alten Seite liegen über dem alten Bild */
+.gg-welle {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    pointer-events: none;
+}
+
+.gg-welle--tag {
+    mix-blend-mode: multiply;
+}
+
+.gg-welle--nacht {
+    mix-blend-mode: lighten;
+}
+
+html.gg-abend .gg-welle--tag,
+html.gg-morgen .gg-welle--nacht {
+    view-transition-name: gg-welle;
+}
+
+html.gg-abend::view-transition-group(gg-welle) {
+    mix-blend-mode: multiply;
+}
+
+html.gg-morgen::view-transition-group(gg-welle) {
+    mix-blend-mode: lighten;
+}
+
+html.gg-abend .gg-welle--tag {
+    background: radial-gradient(1000px 588.2px at var(--gg-x) var(--gg-y), rgb(255 255 255 / 0) calc(var(--gg-r) - var(--gg-vor) * 1), rgb(255 233 180 / 0.35) calc(var(--gg-r) - var(--gg-vor) * 0.76), rgb(255 203 124 / 0.6) calc(var(--gg-r) - var(--gg-vor) * 0.52), rgb(255 171 128 / 0.75) calc(var(--gg-r) - var(--gg-vor) * 0.3), rgb(246 143 147 / 0.82) calc(var(--gg-r) - var(--gg-vor) * 0.12), rgb(221 125 156 / 0.85) calc(var(--gg-r) - var(--gg-vor) * 0), rgb(221 125 156 / 0) calc(var(--gg-r) + var(--gg-weich) * 0.5));
+}
+
+html.gg-abend .gg-welle--nacht {
+    background: radial-gradient(1000px 588.2px at var(--gg-x) var(--gg-y), rgb(75 44 85 / 0) calc(var(--gg-r) - var(--gg-weich) * 0.5), rgb(75 44 85 / 0.9) calc(var(--gg-r) + var(--gg-nach) * 0), rgb(56 38 79 / 0.85) calc(var(--gg-r) + var(--gg-nach) * 0.25), rgb(31 29 60 / 0.7) calc(var(--gg-r) + var(--gg-nach) * 0.55), rgb(12 15 28 / 0.45) calc(var(--gg-r) + var(--gg-nach) * 0.8), rgb(0 0 0 / 0) calc(var(--gg-r) + var(--gg-nach) * 1));
+}
+
+html.gg-morgen .gg-welle--tag {
+    background: radial-gradient(1000px 588.2px at var(--gg-x) var(--gg-y), rgb(255 255 255 / 0) calc(var(--gg-r) - var(--gg-vor) * 1), rgb(255 242 192 / 0.35) calc(var(--gg-r) - var(--gg-vor) * 0.76), rgb(255 224 143 / 0.6) calc(var(--gg-r) - var(--gg-vor) * 0.52), rgb(255 197 146 / 0.75) calc(var(--gg-r) - var(--gg-vor) * 0.3), rgb(255 169 164 / 0.82) calc(var(--gg-r) - var(--gg-vor) * 0.12), rgb(242 154 180 / 0.85) calc(var(--gg-r) - var(--gg-vor) * 0), rgb(221 125 156 / 0) calc(var(--gg-r) + var(--gg-weich) * 0.5));
+}
+
+html.gg-morgen .gg-welle--nacht {
+    background: radial-gradient(1000px 588.2px at var(--gg-x) var(--gg-y), rgb(75 44 85 / 0) calc(var(--gg-r) - var(--gg-weich) * 0.5), rgb(70 52 95 / 0.9) calc(var(--gg-r) + var(--gg-nach) * 0), rgb(50 48 92 / 0.85) calc(var(--gg-r) + var(--gg-nach) * 0.25), rgb(27 38 74 / 0.7) calc(var(--gg-r) + var(--gg-nach) * 0.55), rgb(11 18 34 / 0.45) calc(var(--gg-r) + var(--gg-nach) * 0.8), rgb(0 0 0 / 0) calc(var(--gg-r) + var(--gg-nach) * 1));
+}
+
+/* Der Ring am aktiven Ziel springt nach dem Band an. Die Klassen stehen doppelt, sonst gewinnt die
+   gekapselte Regel der Navigation und der Ring leuchtet den ganzen Lauf durch */
+html.gg-abend app-hauptnavigation .ziel.ziel--aktiv .perle.perle:not(.perle--bild) {
+    transition: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--perle-ring) calc(var(--gg-ring) * 100%), #4a4e36);
+}

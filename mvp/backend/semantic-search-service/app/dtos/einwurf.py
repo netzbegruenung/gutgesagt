@@ -37,6 +37,8 @@ DESTILLIERBARE_TYPEN = (
     ContentType.COMMENTARY,
     ContentType.GENERIC_TEXT,
     ContentType.POST,
+    # Nur mit dem Schalter formular_reiter (api/v1/einwurf.py)
+    ContentType.IMAGE,
 )
 
 
@@ -210,7 +212,7 @@ class EinwurfStatusRequest(BaseModel):
     )
     content_type: Optional[ContentType] = Field(
         default=None,
-        description="Typ des verknuepften Beitrags (commentary, generic_text oder post)",
+        description="Typ des verknuepften Beitrags (commentary, generic_text, post oder image)",
     )
     draft_id: Optional[uuid.UUID] = Field(
         default=None,

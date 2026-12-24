@@ -617,7 +617,7 @@ describe('BeitragAnsichtComponent', () => {
       const aus = (id?: string) => ({ ...VORAB, statement: { id, text: 'Aus der Suche', aehnlichkeit: 90, antwortqualitaet: 80 } });
       const aussage = () => (fixture.nativeElement as HTMLElement).querySelector('.aussage-link')?.textContent?.trim();
       await oeffnen(NEVER, 'b-1', NETZ, einstieg({ vorlaeufig: () => aus('a-1') }));
-      expect(aussage()).toBe('Aus der Suche');
+      expect(aussage()).toBe('„Aus der Suche“');
       TestBed.resetTestingModule();
       await oeffnen(NEVER, 'b-1', NETZ, einstieg({ vorlaeufig: () => aus() }));
       expect(aussage()).toBeUndefined();

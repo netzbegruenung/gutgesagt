@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, Router, Routes } from '@angular/router';
 import { AuthGuard, MIT_KONTO_VORSCHAU } from './auth/auth.guard';
 import { mitKontoVorschauGuard } from './mit-konto/mit-konto.guard';
+import { RedaktionGuard } from './auth/redaktion.guard';
 import { AdminGuard } from './auth/admin.guard';
 import { PublicGuard, sitzungNebenher } from './auth/public.guard';
 import { ShareTargetGuard } from './share-target/share-target.guard';
@@ -187,6 +188,20 @@ export const routes: Routes = [
         path: 'ueben',
         loadComponent: () => import('./ueben/ueben.component').then(m => m.UebenComponent),
         canActivate: [PublicGuard],
+        data: { parent: '/search' }
+    },
+    {
+        // Übung einreichen (Schalter uebung_einreichen)
+        path: 'ueben/einreichen',
+        loadComponent: () => import('./uebung-einreichen/uebung-einreichen.component').then(m => m.UebungEinreichenComponent),
+        canActivate: [AuthGuard],
+        data: { parent: '/ueben' }
+    },
+    {
+        // Rolle Redaktion oder Admin
+        path: 'redaktion',
+        loadComponent: () => import('./uebung-einreichen/redaktion.component').then(m => m.RedaktionComponent),
+        canActivate: [RedaktionGuard],
         data: { parent: '/search' }
     },
     {

@@ -651,7 +651,7 @@ describe('AddCommentaryComponent', () => {
     it('zeigt Streifen in der Typfarbe und das Typ-Emoji vor der Hilfezeile', () => {
       const bereich: HTMLElement = seite().querySelector('.formular-bereich')!;
       expect(bereich.style.getPropertyValue('--typ-farbe')).toBe('var(--karte-kommentar)');
-      expect(seite().querySelector('.hilfe-emoji')!.textContent!.trim()).toBe('💬');
+      expect(seite().querySelector('.hilfe-emoji app-typ-icon')).not.toBeNull();
     });
   });
 
@@ -761,13 +761,27 @@ describe('AddCommentaryComponent', () => {
       expect(erfolg).toHaveBeenCalledOnceWith({ id: 'k-1', aussage: { id: '', text: '' }, verknuepft: true });
     }));
 
-    it('schaut nach dem Speichern nach neuen Meilensteinen (#351)', fakeAsync(() => {
+    it('überlässt neue Meilensteine nach dem Speichern der Seite „Gespeichert“: keine Snackbar darüber', fakeAsync(() => {
       speichernMit();
       const pruefen = spyOn(TestBed.inject(MeilensteinHinweisService), 'pruefen');
       ausfuellen();
 
       component.speichern();
       flush();
+
+      expect(pruefen).not.toHaveBeenCalled();
+    }));
+
+    it('nennt neue Meilensteine als Hinweis, wenn das Formular während des Speicherns verlassen wurde', fakeAsync(() => {
+      const antwort = new Subject<any>();
+      spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.returnValue(antwort);
+      const pruefen = spyOn(TestBed.inject(MeilensteinHinweisService), 'pruefen');
+      ausfuellen();
+      component.speichern();
+      flush();
+
+      fixture.destroy();
+      antwort.next({ id: 'k-1' });
 
       expect(pruefen).toHaveBeenCalledTimes(1);
     }));
@@ -2308,17 +2322,21 @@ describe('AddCommentaryComponent', () => {
         expect(seite().querySelector('.kurz-feld mat-error')!.textContent).toContain('Höchstens 280 Zeichen');
       });
 
-      for (const [loc, offen] of [
-        [['body', 'references', 0, 'reference_string'], true],
-        [['body', 'commentary', 'short_text'], true],
-        [['body', 'commentary', 'title'], false],
+      // Zu lange Kurz- oder Langfassung und unpassender Zweck kommen als body.commentary, ohne Feld
+      for (const [loc, angaben, offen] of [
+        [['body', 'references', 0, 'reference_string'], {}, true],
+        [['body', 'commentary'], { kurz: 'Kurz gesagt' }, true],
+        [['body', 'commentary'], { lang: 'Lang gesagt' }, true],
+        [['body', 'commentary'], { stil: 'humorvoll' }, true],
+        [['body', 'commentary'], {}, false],
+        [['body', 'commentary', 'title'], { kurz: 'Kurz gesagt' }, false],
       ] as const) {
-        it(`beanstandet das Backend ${loc.join('.')}, ist „Mehr Angaben“ ${offen ? 'offen' : 'weiter zu'}`, () => {
+        it(`beanstandet das Backend ${loc.join('.')} mit ${JSON.stringify(angaben)}, ist „Mehr Angaben“ ${offen ? 'offen' : 'weiter zu'}`, () => {
           spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.returnValue(
             throwError(() => new HttpErrorResponse({ status: 422, error: { detail: [{ loc, msg: 'Value error, Passt nicht' }] } })),
           );
           vorbefuellen('https://example.org/p');
-          component.commentaryForm.patchValue({ text: 'Ein ausreichend langer Text.' });
+          component.commentaryForm.patchValue({ text: 'Ein ausreichend langer Text.', ...angaben });
 
           component.speichern();
 

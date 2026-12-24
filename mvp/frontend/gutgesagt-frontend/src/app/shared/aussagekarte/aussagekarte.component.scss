@@ -1,7 +1,7 @@
 @use '../styles/karte';
 @use '../../../theme/hover';
 
-// Aussagekarte: die Aussage als Sand-Blase (--blase-aussage), darunter eine Zeile am Kartenrand: links
+// Aussagekarte: die Aussage als Blase (shared/aussage-blase), darunter eine Zeile am Kartenrand: links
 // leise das Thema, rechts „Antworten ›“ als einziger Knopf (Maintainer 22.12.2026).
 // Nur Tokens aus theme/custom-theme.scss. Gleich hoch im Raster: Die Karte fuellt ihre Zelle, die Zeile
 // steht in jeder Reihe unten (margin-top: auto).
@@ -26,17 +26,13 @@ $rand: 12px;
   padding: var(--spacing-md) var(--spacing-md) 0;
 }
 
-// Sand-Blase, Ecke unten links spitz; --text darauf 12,1:1 hell, 10,3:1 dunkel
+// Die Aussage-Blase (shared/aussage-blase), hier mit Platz für „Ganz lesen“ und die Ecke
 .aussagekarte-blase {
   display: grid;
   justify-items: start;
   gap: 4px;
   min-width: 0;
   max-width: calc(100% - #{$blase-rest});
-  padding: 10px 16px;
-  box-sizing: border-box;
-  border-radius: 18px 18px 18px 4px;
-  background: var(--blase-aussage);
   position: relative;
 
   &.mit-menue {

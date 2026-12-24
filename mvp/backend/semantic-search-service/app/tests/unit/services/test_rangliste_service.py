@@ -194,9 +194,9 @@ def _welt_mit(anzahl: int) -> _Welt:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("anzahl,zahl", [(5, None), (6, 6), (9, 9)])
-async def test_fortschritt_fuer_alle_unter_zehn_die_zahl_erst_ab_sechs(anzahl, zahl):
-    """Wer nicht mitspielt, sieht unter zehn den Fortschritt; die Zahl erst ab sechs."""
+@pytest.mark.parametrize("anzahl,zahl", [(4, None), (5, 5), (9, 9)])
+async def test_fortschritt_fuer_alle_unter_zehn_die_zahl_erst_ab_fuenf(anzahl, zahl):
+    """Wer nicht mitspielt, sieht unter zehn den Fortschritt; die Zahl erst ab fuenf."""
     welt = _welt_mit(anzahl)
 
     stand = await welt.dienst().stand("draussen", mit_fortschritt=True)
@@ -217,7 +217,7 @@ async def test_fortschritt_ab_zehn_entfaellt():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("anzahl,zahl", [(5, None), (6, 6), (9, 9)])
+@pytest.mark.parametrize("anzahl,zahl", [(4, None), (5, 5), (9, 9)])
 async def test_fortschritt_auch_fuer_teilnehmende_unter_zehn(anzahl, zahl):
     welt = _welt_mit(anzahl)
 
@@ -241,7 +241,7 @@ async def test_fortschritt_teilnehmend_ab_zehn_die_liste_statt_fortschritt():
 
 @pytest.mark.asyncio
 async def test_fortschritt_zaehlt_nur_mit_voraussetzungen():
-    welt = _welt_mit(7)
+    welt = _welt_mit(6)
     welt.ohne_voraussetzung = {"p0", "p1"}
 
     stand = await welt.dienst().stand("draussen", mit_fortschritt=True)

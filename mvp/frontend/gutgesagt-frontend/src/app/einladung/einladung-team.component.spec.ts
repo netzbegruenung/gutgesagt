@@ -535,7 +535,7 @@ describe('EinladungComponent mit Team', () => {
       const block = el().querySelector('[data-testid="verhaltensregeln"]')!;
       expect(block.querySelector('h3')?.textContent?.trim()).toBe('So gehen wir miteinander um');
       const zeilen = Array.from(block.querySelectorAll('li')).map((li) => li.textContent?.trim());
-      expect(zeilen).toEqual(VERHALTENSREGELN.map((r) => `${r.emoji}${r.text}`));
+      expect(zeilen).toEqual(VERHALTENSREGELN.map((r) => `${['antwort', 'finden'].includes(r.emoji) ? '' : r.emoji}${r.text}`));
       expect(block.querySelector('li .anker')?.getAttribute('aria-hidden')).toBe('true');
       expect(block.querySelectorAll('button, input').length).toBe(0);
     });

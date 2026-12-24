@@ -839,6 +839,17 @@ class AussageThemaZeile(Base):
     )
 
 
+class ThemenRedaktionLeerZeile(Base):
+    """
+    Eine Aussage, deren Themen die Redaktion alle entfernt hat (Schalter
+    ``themen_gemeinsam``): Stimmen setzen dort nichts mehr. Ohne Personenbezug.
+    """
+
+    __tablename__ = "themen_redaktion_leer"
+
+    statement_id = Column(SQLUUID(as_uuid=True), primary_key=True)
+
+
 class ContentReport(Base):
     """Track user reports of inappropriate or problematic content."""
 
@@ -1549,6 +1560,85 @@ class BlockierungZeile(Base):
     )
 
 
+class ThemenStimmeZeile(Base):
+    """
+    Die Themenwahl eines Kontos zu einer Aussage (GLOSSARY.md "Themen gemeinsam
+    zuordnen", Schalter ``themen_gemeinsam``). ``erste_themen`` und ``blind`` halten die
+    erste Wahl fest, nur sie bringt Punkte; eine leere ``themen`` ist zurueckgenommen.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-23-themen-stimmen.sql dokumentiert das Schema.
+    Loeschen: nach THEMEN_STIMME_TAGE (Loeschfristen), beim Widerruf der
+    Art.-9-Einwilligung und mit dem Konto (person_loeschen.sql).
+    """
+
+    __tablename__ = "themen_stimmen"
+    __table_args__ = (Index("idx_themen_stimmen_statement", "statement_id"),)
+
+    user_id = Column(String(255), primary_key=True)
+    statement_id = Column(SQLUUID(as_uuid=True), primary_key=True)
+    themen = Column(ARRAY(String(40)), nullable=False)
+    erste_themen = Column(ARRAY(String(40)), nullable=False)
+    blind = Column(Boolean, nullable=False)
+    tag = Column(Date, nullable=False)
+
+
+class UebungWunschZeile(Base):
+    """
+    "Das will ich" (GLOSSARY.md "Das will ich", Schalter ``uebung_wunsch``): wer selbst
+    Uebungen vorschlagen moechte, eine Zeile je Kennung mit dem Tag.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-22-uebung-wuensche.sql dokumentiert das Schema.
+    Loeschen: zuruecknehmen auf der Uebungs-Seite; mit dem Konto (person_loeschen.sql).
+    """
+
+    __tablename__ = "uebung_wuensche"
+
+    user_id = Column(String(255), primary_key=True)
+    angelegt_am = Column(Date, nullable=False)
+
+
+class UebungEinreichungZeile(Base):
+    """
+    Eine eingereichte Uebung (GLOSSARY.md "Einreichung", Schalter ``uebung_einreichen``):
+    Inhalt wie beim Kontern-Haeppchen, Status und die Entscheidung der Redaktion. Beim
+    Erscheinen wird der Inhalt ohne Kennung nach ``haeppchen`` kopiert.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-23-uebung-einreichungen.sql dokumentiert das Schema.
+    Loeschen: services/uebung_einreichung_service.py und docs/LOESCHKONZEPT.md.
+    """
+
+    __tablename__ = "uebung_einreichungen"
+
+    id = Column(String(36), primary_key=True)
+    user_id = Column(String(255), nullable=False, index=True)
+    art = Column(String(20), nullable=False)
+    inhalt = Column(JSON, nullable=False)
+    cc0_wortlaut = Column(String(64), nullable=True)
+    status = Column(String(16), nullable=False)
+    # Schluessel des Ablehngrunds (GRUENDE), nur bei "abgelehnt"
+    grund = Column(String(20), nullable=True)
+    eingereicht_am = Column(DateTime(timezone=True), nullable=False)
+    entschieden_am = Column(DateTime(timezone=True), nullable=True)
+    entschieden_von = Column(String(255), nullable=True)
+    vorgezogen = Column(Boolean, nullable=False, server_default=text("false"))
+    # Montag der Woche, in der sie erschienen ist
+    woche = Column(Date, nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('offen', 'freigegeben', 'erschienen', 'abgelehnt')",
+            name="ck_uebung_einreichungen_status",
+        ),
+        CheckConstraint(
+            "art IN ('antworten', 'nachfragen', 'einladen')",
+            name="ck_uebung_einreichungen_art",
+        ),
+    )
+
+
 class LoeschantragZeile(Base):
     """
     Ein Loeschantrag (GLOSSARY.md "Loeschantrag"): Die Person hat in der App die
@@ -1760,6 +1850,19 @@ class HaeppchenWoche(Base):
     geuebt = Column(Integer, nullable=False)
 
 
+class HaeppchenTag(Base):
+    """
+    Geuebte Kontern-Haeppchen je UTC-Tag und Art, nur die Zahl (Jura 23.12.2026), solange
+    der Schalter mehr_auswertung wirkt. Keine Kennung, kein Tipp, keine Adresse.
+    """
+
+    __tablename__ = "haeppchen_tage"
+
+    tag = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    geuebt = Column(Integer, nullable=False)
+
+
 class HaeppchenZeile(Base):
     """
     Ein Kontern-Haeppchen (services/haeppchen_service.py, Schalter ``haeppchen``): je
@@ -1770,7 +1873,8 @@ class HaeppchenZeile(Base):
     Erscheinen darf nur ein freigegebenes (``freigegeben``, #933).
 
     Neue Tabelle: create_all legt sie beim Start an. Das Skript
-    postgres-app/migrations/2026-12-08-haeppchen.sql dokumentiert das Schema.
+    postgres-app/migrations/2026-12-08-haeppchen.sql dokumentiert das Schema;
+    ``eingereicht`` kam mit 2026-12-23-uebung-einreichungen.sql dazu.
     """
 
     __tablename__ = "haeppchen"
@@ -1782,6 +1886,9 @@ class HaeppchenZeile(Base):
     # Entwurf (false) oder freigegeben: Erscheinen darf nur ein freigegebenes; jede
     # Aenderung am Inhalt macht es wieder zum Entwurf (#933, "Wichtel-Entwurf, du nickst").
     freigegeben = Column(Boolean, nullable=False, server_default=text("false"))
+    # Aus der Warteschlange der Einreichungen nachgerueckt, nicht gepflegt; ohne Kennung.
+    # Bleibt auch nach dem Loeschen der Einreichung und nach einer Korrektur stehen.
+    eingereicht = Column(Boolean, nullable=False, server_default=text("false"))
 
     __table_args__ = (
         CheckConstraint(
@@ -1823,7 +1930,8 @@ class AuswertungWiderspruchZeile(Base):
     """
     Widerspruch nach Art. 21 Abs. 6 DSGVO gegen die Admin-Auswertung "Kommen Leute
     wieder?" (#1019, Jura 13.12.2026): je Kennung eine Zeile mit dem Tag des Eingangs.
-    Konten mit Zeile zaehlen in repositories/dashboard_repository.py nicht mit. Gepflegt
+    Konten mit Zeile zaehlen in repositories/dashboard_repository.py nicht mit, auch nicht
+    in der Einstiegs-Auswertung (services/einstiegs_auswertung_service.py). Gepflegt
     per Datenbank-Eintrag, wenn ein Widerspruch per E-Mail kommt
     (mvp/scripts/manual/auswertung_widerspruch.sql); das Schema dokumentiert
     postgres-app/migrations/2026-12-13-auswertung-widerspruch.sql.

@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ERSTER_SPRUCH } from './erster-spruch';
 import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
 import { stimme } from '../shared/buehne/buehne.service';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /**
  * Begrüßung nach dem ersten Anmelden über eine Einladung ohne Team (UX-Review 25.11.2026,
@@ -24,7 +25,7 @@ import { stimme } from '../shared/buehne/buehne.service';
 @Component({
   selector: 'app-willkommen',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule],
+  imports: [ZeichenComponent, RouterLink, MatButtonModule, MatCardModule, MatIconModule],
   template: `
     <mat-card class="willkommen">
       <mat-card-header>
@@ -41,7 +42,7 @@ import { stimme } from '../shared/buehne/buehne.service';
           <summary><h3>{{ miteinanderTitel }}</h3><mat-icon class="aufklapp-pfeil" aria-hidden="true">expand_more</mat-icon></summary>
           <ul role="list">
             @for (regel of verhaltensregeln; track regel.text) {
-              <li><span class="anker" aria-hidden="true">{{ regel.emoji }}</span>{{ regel.text }}</li>
+              <li><app-zeichen class="anker" [z]="regel.emoji" />{{ regel.text }}</li>
             }
           </ul>
         </details>

@@ -39,6 +39,8 @@ class AddGenericTextRequest(BaseModel):
     # per ID gewaehlten Aussage gelten sie nicht; deren Themen aendert
     # /statement/themen/zuordnen.
     themen: ThemenDerAussage = Field(default_factory=list)
+    # Themen gemeinsam zuordnen: ausdruecklich als eigene Wahl abgeschickt, mit Hinweis
+    themen_wahl: bool = False
     # Die Person hat diese vorhandene Hintergrundinfo gesehen und speichert trotzdem:
     # Dann wird die neue angelegt, obwohl sie deren Dublette ist. Gilt nur fuer die
     # gezeigte - ist inzwischen eine andere vorhanden, sieht die Person erst sie.

@@ -19,11 +19,12 @@ fragt der Besuch nichts davon ab und die Liste antwortet 404.
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import List
+from typing import FrozenSet, List
 
 from domain.models.content_status import AUSGEBLENDET_WERTE
 from domain.models.content_type import ContentType
 from repositories.interfaces.statement_repository import IStatementRepository
+from services.blockieren_service import KEINE, ausblendbar
 
 SCHALTER = "antworten_hinweis"
 # So viele eigene Aussagen liest der Hinweis hoechstens, die neuesten zuerst
@@ -57,11 +58,13 @@ async def eigene_aussagen(
     repository: IStatementRepository,
     seit: datetime,
     mit_titeln: bool = True,
+    blockiert: FrozenSet[str] = KEINE,
 ) -> List[EigeneAussage]:
     """
     Die sichtbaren eigenen Aussagen der Person, neueste zuerst, je mit ihren sichtbaren
     Antworten (neueste Verknuepfung zuerst); ein gebuendelter Abruf fuer alle Antworten.
     ``mit_titeln=False`` laesst die Titel weg, wenn nur gezaehlt wird (Besuch).
+    Antworten von ``blockiert`` fallen weg, ausser Posts und Bildern (``ausblendbar``).
 
     Hoechstens die neuesten AUSSAGEN_HOECHSTENS Aussagen: Antworten auf aeltere zaehlen
     dann nicht mit. Das ist eine Grenze fuer sehr aktive Konten, keine Ersparnis beim
@@ -89,6 +92,8 @@ async def eigene_aussagen(
             if vorschlag.id not in gelesen:
                 continue
             kurz, autorin = gelesen[vorschlag.id]
+            if autorin in blockiert and ausblendbar(kurz.content_type):
+                continue
             von_dir = autorin == person
             am = _utc(vorschlag.created)
             antworten.append(

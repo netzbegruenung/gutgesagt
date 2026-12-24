@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs/operators';
 
 import { HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
@@ -8,6 +8,7 @@ import { HaeppchenComponent } from '../haeppchen/haeppchen.component';
 import { SpickzettelReiterComponent } from '../meine-beitraege/spickzettel-reiter.component';
 import { FunktionenService } from '../services/funktionen.service';
 import { HAEPPCHEN_SCHALTER } from '../services/haeppchen.service';
+import { UEBUNG_EINREICHEN_SCHALTER } from '../services/uebung-einreichen.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
 import { tabMitTasteWaehlen } from '../shared/tab-tasten';
@@ -41,7 +42,7 @@ export const UEBEN_TEXTE = {
   selector: 'app-ueben',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HaeppchenComponent, SpickzettelReiterComponent],
+  imports: [HaeppchenComponent, RouterLink, SpickzettelReiterComponent],
   styleUrls: ['../shared/tabs.css', './ueben.component.css'],
   template: `
     <div class="ueben sandgrund">
@@ -62,6 +63,11 @@ export const UEBEN_TEXTE = {
       }
       <div id="ueben-bereich-haeppchen" [attr.role]="reiterZeigen() ? 'tabpanel' : null" [attr.aria-labelledby]="reiterZeigen() ? 'ueben-tab-haeppchen' : null" [hidden]="aktiv() !== 'haeppchen'">
         <app-haeppchen />
+        @if (einreichenAn()) {
+          <div class="spalte">
+            <a class="einreichen" data-testid="uebung-einreichen" routerLink="/ueben/einreichen">Übung einreichen ›</a>
+          </div>
+        }
       </div>
       @if (spickzettelAn() && spickzettelGeoeffnet()) {
         <div id="ueben-bereich-spickzettel" class="spalte" [attr.role]="reiterZeigen() ? 'tabpanel' : null" [attr.aria-labelledby]="reiterZeigen() ? 'ueben-tab-spickzettel' : null" [hidden]="aktiv() !== 'spickzettel'">
@@ -86,6 +92,7 @@ export class UebenComponent {
   private readonly geraet = inject(HaeppchenGeraet);
 
   readonly T = UEBEN_TEXTE;
+  readonly einreichenAn = this.funktionen.an(UEBUNG_EINREICHEN_SCHALTER);
   readonly tabs: ReadonlyArray<{ wert: UebenTab; name: string }> = [
     { wert: 'haeppchen', name: UEBEN_TEXTE.haeppchen },
     { wert: 'spickzettel', name: UEBEN_TEXTE.spickzettel },

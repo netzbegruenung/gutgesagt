@@ -218,6 +218,36 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
     expect(service.entfernen).toHaveBeenCalledWith(WOCHE, 'antworten');
   }));
 
+  it('sagt bei einem Häppchen aus einer Einreichung, was Zurückziehen löscht', fakeAsync(() => {
+    const hinweise = () => el().querySelectorAll('[data-testid="eingereicht-hinweis"], [data-testid="formular-eingereicht"]');
+    fixture.detectChanges();
+    expect(hinweise().length).toBe(0);
+    fixture.componentInstance.liste = liste({
+      haeppchen: [{ woche: WOCHE, art: 'antworten', inhalt: inhalt(), freigegeben: true, eingereicht: true }],
+    });
+    fixture.componentInstance.bearbeiten(WOCHE, 'antworten');
+    fixture.detectChanges();
+    expect(Array.from(hinweise(), (h) => h.textContent)).toEqual(
+      Array(2).fill('Aus einer Einreichung. Zurückziehen löscht auch deine Änderungen.'),
+    );
+    tick();
+  }));
+
+  it('eingereichte früherer Wochen: zugeklappt, nur mit Entfernen', fakeAsync(() => {
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="eingereichte-fruehere"]')).toBeNull();
+    const alt = { woche: '2026-11-30', art: 'einladen' as const, inhalt: inhalt(), freigegeben: true, eingereicht: true };
+    fixture.componentInstance.liste = liste({ eingereichte_fruehere: [alt] });
+    fixture.detectChanges();
+    const eintrag = el().querySelector('[data-testid="eingereicht-frueher"]')!;
+    expect(eintrag.textContent).toContain('Woche ab Mo 30.11.2026');
+    service.entfernen.and.returnValue(of(undefined));
+    dialog.open.and.returnValue({ afterClosed: () => of(true) } as unknown as MatDialogRef<unknown>);
+    eintrag.querySelector('button')!.click();
+    expect(service.entfernen).toHaveBeenCalledOnceWith('2026-11-30', 'einladen');
+    tick();
+  }));
+
   it('Vorlage füllt das Formular, Speichern schickt Woche, Art und Inhalt und schließt', fakeAsync(() => {
     fixture.detectChanges();
     const c = fixture.componentInstance;
@@ -231,6 +261,35 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
     expect(service.festlegen).toHaveBeenCalledWith('2026-12-14', 'nachfragen', jasmine.objectContaining({ regel: '🔧 Frag nach dem Wie.' }));
     expect(snack.open).toHaveBeenCalled();
     expect(c.bearbeitet).toBeNull();
+    tick();
+  }));
+
+  it('ohne Vorauswahl bei „Wirkt am besten“: gespeichert wird erst nach eigener Wahl', fakeAsync(() => {
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    const knopf = () => el().querySelector<HTMLButtonElement>('[data-testid="haeppchen-formular"] button[type="submit"]')!;
+    c.bearbeiten('2026-12-14', 'nachfragen');
+    expect(c.inhalt.beste).toBeNull();
+    c.inhalt = { ...inhalt(), beste: null };
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(knopf().disabled).toBeTrue();
+    const hinweis = () => el().querySelector('[data-testid="beste-fehlt"]');
+    const auswahl = el().querySelector('mat-select[name="beste"]')!;
+    expect(hinweis()!.textContent).toBe('Wähl noch, welche Antwort am besten wirkt.');
+    expect(auswahl.getAttribute('aria-describedby')).toContain(hinweis()!.id);
+    c.speichern();
+    expect(service.festlegen).not.toHaveBeenCalled();
+
+    c.inhalt.beste = 'c';
+    fixture.detectChanges();
+    expect(knopf().disabled).toBeFalse();
+    expect(hinweis()).toBeNull();
+    expect(auswahl.getAttribute('aria-describedby') ?? '').not.toContain('beste-fehlt');
+    service.festlegen.and.returnValue(of(liste()));
+    c.speichern();
+    expect(service.festlegen).toHaveBeenCalledWith('2026-12-14', 'nachfragen', jasmine.objectContaining({ beste: 'c' }));
     tick();
   }));
 

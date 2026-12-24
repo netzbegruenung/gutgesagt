@@ -44,6 +44,7 @@ from dependencies import (
     require_art9_einwilligung,
     require_user,
 )
+from utils.utc_tag import heute_utc
 from repositories.haeppchen_zaehler_repository import (
     HaeppchenZaehlerRepository,
     get_haeppchen_zaehler_repository,
@@ -93,6 +94,11 @@ class HaeppchenEintrag(BaseModel):
     inhalt: Dict[str, Any]
     # Nur in der Admin-Liste aussagekraeftig: Entwurf (false) oder freigegeben
     freigegeben: bool = True
+    # Aus einer Einreichung: Die App zeigt dazu den Link "Melden"
+    eingereicht: bool = False
+    # Montag, von dem ein Ersatz stammt (services/haeppchen_service.py _mit_ersatz): Die
+    # Meldung nennt diese Woche
+    ersatz_aus: Optional[date] = None
 
 
 class WocheResponse(BaseModel):
@@ -151,6 +157,8 @@ class MotivKategorie(BaseModel):
 
 class AdminListeResponse(BaseModel):
     haeppchen: List[HaeppchenEintrag]
+    # Aus Einreichungen, aus frueheren Wochen: nur zum Loeschen
+    eingereichte_fruehere: List[HaeppchenEintrag] = []
     schalter_wirksam: bool
     # Montag dieser Woche, frueher laesst sich nichts festlegen
     woche: date
@@ -176,6 +184,8 @@ def _eintrag(h: Haeppchen) -> HaeppchenEintrag:
         art=h.art,
         inhalt=h.inhalt.model_dump(),
         freigegeben=h.freigegeben,
+        eingereicht=h.eingereicht,
+        ersatz_aus=h.ersatz_aus,
     )
 
 
@@ -183,6 +193,7 @@ def _liste(service: HaeppchenService) -> AdminListeResponse:
     vorrat = service.vorlagen()
     return AdminListeResponse(
         haeppchen=[_eintrag(h) for h in service.kommende()],
+        eingereichte_fruehere=[_eintrag(h) for h in service.eingereichte_fruehere()],
         schalter_wirksam=schalter_wirksam(SCHALTER),
         woche=service.diese_woche(),
         arten=list(ARTEN),
@@ -293,6 +304,12 @@ async def gezaehlt(
     except Exception as e:
         logger.error(f"Haeppchen nicht gezaehlt: {type(e).__name__}")
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    # Je Tag nur mit der Auswertung; ein Fehler kostet nur diese Zahl.
+    try:
+        if await asyncio.to_thread(schalter_wirksam, "mehr_auswertung"):
+            await asyncio.to_thread(zaehler.zaehlen_tag, heute_utc(), body.art)
+    except Exception as e:
+        logger.warning(f"Haeppchen nicht je Tag gezaehlt: {type(e).__name__}")
     return GezaehltResponse(gezaehlt=True)
 
 

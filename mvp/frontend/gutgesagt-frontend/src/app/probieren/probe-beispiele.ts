@@ -21,14 +21,14 @@ export interface BeispielKarte {
 export const BEISPIEL_KARTEN: readonly BeispielKarte[] = [
   {
     id: 'b1',
-    emoji: '💬',
+    emoji: 'antwort',
     titel: 'Leiser, sicherer, kaum langsamer',
     text: 'In der Stadt fährst du selten schneller als 30. Dafür wird es leiser, und Kinder kommen sicherer zur Schule.',
     guete: 8,
   },
   {
     id: 'b2',
-    emoji: '💬',
+    emoji: 'antwort',
     titel: 'Jeder Streifen ist ein Trittstein',
     text: 'Ein Blühstreifen allein rettet nichts. Viele zusammen bilden Trittsteine von Wiese zu Wiese.',
     guete: 7,

@@ -141,7 +141,7 @@
              (Umriss, 44 px hoch) statt kleinem Link. -->
         <div class="erkannt-zeile">
             <p class="erkannt-text" *ngIf="erkannt as aussage; else ohneErkannt">
-                <span class="erkannt-satz">Erkannt als <strong class="erkannt-aussage">„{{ aussage.text }}“</strong></span>
+                <span class="erkannt-satz">Erkannt als <strong appAussageBlase class="erkannt-aussage">„{{ aussage.text }}“</strong></span>
                 <ng-container *ngIf="!nichtGemeintUnten"><ng-container *ngTemplateOutlet="nichtGemeint"></ng-container></ng-container>
             </p>
             <ng-template #ohneErkannt><span class="erkannt-text"></span></ng-template>
@@ -158,7 +158,7 @@
         <ng-template #nichtGemeintListe>
             <ul class="erkannt-liste" id="erkannt-liste" *ngIf="alternativen.length" [hidden]="!alternativenOffen">
                 <li *ngFor="let a of alternativen">
-                    <a class="chip erkannt-chip" [routerLink]="['/result']" [queryParams]="{ searchQuery: a.text }">{{ a.text }}</a>
+                    <a appAussageBlase class="erkannt-chip hover-karte" [routerLink]="['/result']" [queryParams]="{ searchQuery: a.text }">„{{ a.text }}“</a>
                 </li>
             </ul>
         </ng-template>
@@ -189,7 +189,7 @@
                     <span *ngSwitchCase="'aussage'" class="gruppe-label">Zur Aussage:</span>
                     <span *ngSwitchCase="'ohne'" class="gruppe-label">Passt zu deinem Suchtext</span>
                 </ng-container>&ngsp;
-                <span class="gruppe-aussage" *ngIf="gruppe.art !== 'erkannt' && gruppe.text">„{{ gruppe.text }}“&ngsp;</span>
+                <span appAussageBlase class="gruppe-aussage" *ngIf="gruppe.art !== 'erkannt' && gruppe.text">„{{ gruppe.text }}“&ngsp;</span>
                 <span class="gruppe-zahl" [class.visually-hidden]="einzigerTreffer">{{ gruppe.anzahl }} <span class="visually-hidden">Treffer</span></span>
             </h2>
 

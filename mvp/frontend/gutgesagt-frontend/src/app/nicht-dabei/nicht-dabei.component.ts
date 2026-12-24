@@ -19,6 +19,7 @@ import { AUSSAGE_MIN_ZEICHEN, StatementService } from '../services/statement.ser
 import { StatementSearchResult } from '../services/dtos/statementDtos';
 import { LoggingService } from '../services/logging.service';
 import { FORMULAR_PFAD, SUCHTEXT_PARAM, aussageParameter } from '../shared/formular-adresse';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /** Fortlaufende Nummer fuer eindeutige IDs je Instanz (aria-labelledby). */
 let naechsteNummer = 0;
@@ -43,7 +44,7 @@ let naechsteNummer = 0;
   selector: 'app-nicht-dabei',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterLink],
+  imports: [AussageBlaseComponent, CommonModule, RouterLink],
   templateUrl: './nicht-dabei.component.html',
   styleUrls: ['./nicht-dabei.component.css'],
 })

@@ -12,6 +12,7 @@ import { SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-be
 import { ROUTES } from '../shared/constants/app.constants';
 import { FORMULAR_PFAD, SUCHTEXT_PARAM, aussageParameter } from '../shared/formular-adresse';
 import { AUS_NACHLADEN_MS, selbstNachladen } from '../shared/selbst-nachladen';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /** Der Tag im Browser als JJJJ-MM-TT, damit ein gemerkter Spruch nicht über Mitternacht hält. */
 export function browserTag(jetzt = new Date()): string {
@@ -73,7 +74,7 @@ export function kartenTitel(spruch: Pick<SaalSpruchHeute, 'anlass' | 'anlass_tit
   selector: 'app-saal-spruch',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatIconModule],
+  imports: [AussageBlaseComponent, RouterLink, MatButtonModule, MatIconModule],
   template: `
     @if (sichtbar(); as s) {
       <section class="saal-spruch" aria-labelledby="saal-spruch-titel" data-testid="saal-spruch">
@@ -81,7 +82,7 @@ export function kartenTitel(spruch: Pick<SaalSpruchHeute, 'anlass' | 'anlass_tit
           <mat-icon aria-hidden="true">campaign</mat-icon>
           {{ titel(s) }}
         </h2>
-        <blockquote class="saal-spruch-zitat" data-testid="saal-spruch-text">„{{ s.spruch }}“</blockquote>
+        <blockquote appAussageBlase class="saal-spruch-zitat" data-testid="saal-spruch-text">„{{ s.spruch }}“</blockquote>
         @if (s.antworten === false) {
           <p class="saal-spruch-frage" data-testid="saal-spruch-ohne-antwort">
             Dazu gibt es noch keine Antwort. {{ anonym() ? 'Mit Konto schreibst du die erste.' : 'Schreib die erste!' }}
@@ -125,20 +126,9 @@ export function kartenTitel(spruch: Pick<SaalSpruchHeute, 'anlass' | 'anlass_tit
         margin: 0 0 var(--spacing-sm, 8px);
       }
 
-      /* Die Aussage als Sand-Blase wie in den Gesprächen der Startseite und auf der Aussagekarte
-         (17.12.2026: statt Randlinie in Tanne und fett) */
       .saal-spruch-zitat {
-        width: fit-content;
-        max-width: 100%;
-        box-sizing: border-box;
         margin: 0 0 var(--spacing-sm, 8px);
-        padding: 10px 16px;
-        border-radius: 18px 18px 18px 4px;
-        background: var(--blase-aussage);
-        color: var(--text);
         font-size: 18px;
-        line-height: 1.4;
-        overflow-wrap: anywhere;
       }
 
       .saal-spruch-frage {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 import { ANTWORTEN_ODER_LIEGEN_LASSEN } from '../../schreibregeln';
+import { ZeichenComponent } from '../../zeichen/zeichen.component';
 
 /**
  * „Antworten oder liegen lassen?“ (Review 09.12.2026, Fund 4): drei Lagen mit Icon und Rat
@@ -8,6 +9,7 @@ import { ANTWORTEN_ODER_LIEGEN_LASSEN } from '../../schreibregeln';
  * selbst setzt der Ort darüber (Summary, Absatz), damit jede Seite ihre Überschrift behält.
  */
 @Component({
+  imports: [ZeichenComponent],
   selector: 'app-antworten-oder-liegen-lassen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,7 +18,7 @@ import { ANTWORTEN_ODER_LIEGEN_LASSEN } from '../../schreibregeln';
     <ul class="lagen" role="list">
       @for (z of zeilen; track z.icon) {
         <li>
-          <span class="icon" aria-hidden="true">{{ z.icon }}</span>
+          <app-zeichen class="icon" [z]="z.icon" />
           <span class="zeile"
             ><span class="lage">{{ z.lage }}</span><span class="pfeil" aria-hidden="true">→</span
             ><span class="cdk-visually-hidden">: </span><span class="rat">{{ z.rat }}</span></span

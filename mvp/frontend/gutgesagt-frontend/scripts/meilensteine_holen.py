@@ -57,6 +57,7 @@ MOTIVE = [
     ("fueller.svg", "assets/Fountain pen/Flat/fountain_pen_flat.svg"),
     ("nase.svg", "assets/Nose/Default/Flat/nose_flat_default.svg"),
     ("waage.svg", "assets/Balance scale/Flat/balance_scale_flat.svg"),
+    ("buecher.svg", "assets/Books/Flat/books_flat.svg"),
     # Wegmarken nur auf dem Geraet (src/app/shared/wegmarken-geraet/wegmarken-geraet.ts)
     ("ausgang.svg", "assets/Outbox tray/Flat/outbox_tray_flat.svg"),
     ("kompass.svg", "assets/Compass/Flat/compass_flat.svg"),

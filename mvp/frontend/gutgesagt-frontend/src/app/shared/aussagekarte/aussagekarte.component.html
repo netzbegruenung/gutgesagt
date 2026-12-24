@@ -3,7 +3,7 @@
          Zitatzeichen-Deko wirkte „wie im Feuilleton“). Ohne Etikett „Unbeantwortete Aussage“: Seite und
          Abschnitt um die Karte sagen es schon (Geschwaetzigkeit 09.12.) -->
     <header class="aussagekarte-kopf">
-        <div class="aussagekarte-blase" [class.mit-menue]="aussageId || entfernbar">
+        <div appAussageBlase class="aussagekarte-blase" [class.mit-menue]="aussageId || entfernbar">
             <ng-container *ngIf="ebene === 2; else ebeneDrei">
                 <h2 #titel class="aussagekarte-titel" [class.aussagekarte-titel--zu]="!aufgeklappt" [id]="titelId">{{ text }}</h2>
             </ng-container>

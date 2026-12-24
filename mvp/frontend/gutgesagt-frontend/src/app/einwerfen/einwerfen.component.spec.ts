@@ -180,8 +180,8 @@ describe('EinwerfenComponent', () => {
     beforeEach(() => erstellen());
 
     it('zeigt am Knopf das Einwerfen-Symbol des Fangkorbs, keine Diskette (P47)', () => {
-      const symbol = fixture.nativeElement.querySelector('.einwerfen-knopf mat-icon') as HTMLElement;
-      expect(symbol.textContent!.trim()).toBe('move_to_inbox');
+      const symbol = fixture.nativeElement.querySelector('.einwerfen-knopf app-zeichen img') as HTMLImageElement;
+      expect(symbol.getAttribute('src')).toBe('perlen/ablegen.svg');
     });
 
     it('hat genau zwei Felder: Link und Hinweis fuer andere', () => {

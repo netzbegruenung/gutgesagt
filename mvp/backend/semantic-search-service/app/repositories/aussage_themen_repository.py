@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from infrastructure.database.connection import get_app_database
 from domain.themen import Zuordnungsart
-from infrastructure.database.models import AussageThemaZeile
+from infrastructure.database.models import AussageThemaZeile, ThemenRedaktionLeerZeile
 
 # Erster Schluessel der Advisory-Sperre je Aussage. Die Form mit zwei Schluesseln
 # hat einen eigenen Schluesselraum, getrennt von der Migrationssperre
@@ -42,6 +42,13 @@ class AussageThemenRepository:
                 )
             )
             self._einfuegen(session, statement_id, themen, zuordnungsart)
+            session.execute(
+                delete(ThemenRedaktionLeerZeile).where(
+                    ThemenRedaktionLeerZeile.statement_id == statement_id
+                )
+            )
+            if zuordnungsart == Zuordnungsart.REDAKTION and not themen:
+                session.add(ThemenRedaktionLeerZeile(statement_id=statement_id))
             session.commit()
 
     def ergaenzen(

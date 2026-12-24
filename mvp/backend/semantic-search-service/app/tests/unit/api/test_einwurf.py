@@ -22,6 +22,7 @@ from dependencies import (
     get_beitrag_laden,
     get_commentary_service,
     get_generic_text_service,
+    get_image_service,
     get_post_service,
 )
 from domain.models.einwurf import (
@@ -93,10 +94,12 @@ def beitraege():
         "commentary": MagicMock(get=AsyncMock(return_value=MagicMock())),
         "generic_text": MagicMock(get=AsyncMock(return_value=MagicMock())),
         "post": MagicMock(get=AsyncMock(return_value=MagicMock())),
+        "image": MagicMock(get=AsyncMock(return_value=MagicMock())),
     }
     app.dependency_overrides[get_commentary_service] = lambda: dienste["commentary"]
     app.dependency_overrides[get_generic_text_service] = lambda: dienste["generic_text"]
     app.dependency_overrides[get_post_service] = lambda: dienste["post"]
+    app.dependency_overrides[get_image_service] = lambda: dienste["image"]
     yield dienste
 
 
@@ -1088,6 +1091,38 @@ class TestStatuswechsel:
             draft_id=None,
         )
 
+    @pytest.mark.parametrize("schalter_an", [True, False])
+    def test_ausformuliert_mit_bild_nur_mit_formular_reiter(
+        self, client, repository, beitraege, monkeypatch, schalter_an
+    ):
+        """Der Reiter „Bild“ verknuepft den Fund; ohne Schalter bleibt es bei 422."""
+        monkeypatch.setattr(
+            "api.v1.einwurf.schalter_wirksam",
+            lambda name, *_: schalter_an and name == "formular_reiter",
+        )
+        inhalt_id = uuid.uuid4()
+        repository.set_status.return_value = _gespeicherter_einwurf(
+            id=str(EINWURF_ID), status=EinwurfStatus.PROCESSED.value
+        )
+
+        antwort = client.patch(
+            STATUS_URL,
+            json={
+                "status": "processed",
+                "content_id": str(inhalt_id),
+                "content_type": "image",
+            },
+            headers={"X-User": "alice"},
+        )
+
+        if schalter_an:
+            assert antwort.status_code == 200
+            beitraege["image"].get.assert_awaited_once_with(inhalt_id)
+            assert repository.set_status.call_args.args[4] == "image"
+        else:
+            assert antwort.status_code == 422
+            repository.set_status.assert_not_called()
+
     def test_ausformuliert_ohne_beitragstyp_bleibt_erlaubt(self, client, repository):
         """Eine noch zwischengespeicherte aeltere App schickt keinen Typ mit."""
         inhalt_id = uuid.uuid4()
@@ -1491,7 +1526,7 @@ class TestGleicherLink:
         assert einwurf["links"][0]["content_id"] == str(beitrag)
         assert einwurf["links"][0]["zustand"] == "sichtbar"
         repository.mit_gleichem_link.assert_called_once_with(
-            "http://www.example.org/a/", "alice"
+            "http://www.example.org/a/", "alice", frozenset()
         )
 
     def test_gleicher_link_ohne_anzeigenamen(self, client, repository):
@@ -1542,6 +1577,110 @@ class TestGleicherLink:
 
 
 THEMEN_URL = f"/api/v1/rawinput/{EINWURF_ID}/themen"
+
+
+@pytest.mark.unit
+@pytest.mark.api
+class TestBlockieren:
+    """Schalter blockieren: alice blockiert anna (GLOSSARY.md "Blockieren")."""
+
+    @pytest.fixture(autouse=True)
+    def blockiert(self, monkeypatch):
+        gefragt = []
+
+        def kennungen(aufrufer):
+            gefragt.append(aufrufer.kennung)
+            return frozenset({"anna"})
+
+        monkeypatch.setattr("api.v1.einwurf.blockierte_kennungen", kennungen)
+        yield gefragt
+        assert set(gefragt) <= {"alice"}
+
+    @staticmethod
+    def _einwurf(person):
+        zeit = datetime(2026, 8, 20, tzinfo=timezone.utc)
+        return _gespeicherter_einwurf(
+            submitted_by=person,
+            content=f"Fund von {person}",
+            drafts=[
+                {
+                    "id": f"satz-{p}",
+                    "user_id": p,
+                    "sentence": f"Satz von {p}",
+                    "updated_at": zeit,
+                }
+                for p in ("anna", "bert")
+            ],
+        )
+
+    def test_gleicher_link_ohne_einwuerfe_und_saetze_blockierter(
+        self, client, repository
+    ):
+        repository.mit_gleichem_link.return_value = [
+            self._einwurf("anna"),
+            self._einwurf("bert"),
+        ]
+
+        antwort = client.post(
+            GLEICHER_LINK_URL,
+            json={"url": "https://example.org/a"},
+            headers={"X-User": "alice"},
+        )
+
+        (einwurf,) = antwort.json()["results"]
+        assert einwurf["content"] == "Fund von bert"
+        # Schon vor der Obergrenze der Treffer, sonst verdeckten sie aeltere
+        repository.mit_gleichem_link.assert_called_once_with(
+            "https://example.org/a", "alice", frozenset({"anna"})
+        )
+        assert [s["sentence"] for s in einwurf["drafts"]] == ["Satz von bert"]
+
+    def test_einzelner_einwurf_bleibt_ohne_saetze_blockierter(self, client, repository):
+        repository.get_by_id.return_value = self._einwurf("anna")
+
+        antwort = client.get(EINZEL_URL, headers={"X-User": "alice"})
+
+        assert antwort.status_code == 200
+        assert antwort.json()["content"] == "Fund von anna"
+        assert [s["sentence"] for s in antwort.json()["drafts"]] == ["Satz von bert"]
+
+    @pytest.mark.parametrize(
+        "speichern, methode, pfad, inhalt",
+        [
+            (
+                "weg_waehlen",
+                "POST",
+                "/weg",
+                {"einwurf_id": str(EINWURF_ID), "weg": "ignorieren"},
+            ),
+            ("themen_setzen", "PUT", f"/{EINWURF_ID}/themen", {"themen": []}),
+            ("set_status", "PATCH", f"/{EINWURF_ID}/status", {"status": "discarded"}),
+            ("art_setzen", "PUT", f"/{EINWURF_ID}/art", {"art": "gold"}),
+            (
+                "herkunft_anhaengen",
+                "POST",
+                f"/{EINWURF_ID}/herkunft",
+                {"content_id": str(EINWURF_ID), "content_type": "commentary"},
+            ),
+            ("herkunft_loesen", "DELETE", f"/{EINWURF_ID}/herkunft/{EINWURF_ID}", None),
+        ],
+    )
+    def test_antwort_nach_dem_schreiben_ohne_saetze_blockierter(
+        self, client, repository, monkeypatch, speichern, methode, pfad, inhalt
+    ):
+        monkeypatch.setattr("api.v1.einwurf.schalter_wirksam", lambda *_: True)
+        getattr(repository, speichern).return_value = self._einwurf("anna")
+
+        antwort = client.request(
+            methode,
+            f"/api/v1/rawinput{pfad}",
+            json=inhalt,
+            headers={"X-User": "alice"},
+        )
+
+        assert antwort.status_code == 200
+        assert antwort.json()["content"] == "Fund von anna"
+        assert [s["sentence"] for s in antwort.json()["drafts"]] == ["Satz von bert"]
 
 
 @pytest.mark.unit

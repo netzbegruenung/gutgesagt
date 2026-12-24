@@ -1,5 +1,5 @@
 import { Signal, signal } from '@angular/core';
-import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ViewportScroller } from '@angular/common';
 import { ActivatedRoute, NavigationEnd, Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -13,11 +13,12 @@ import { environment } from '../../environments/environment';
 import { abschnitt as abschnittIn, istTagesdatum, normalisiert, stand } from '../testing/rechtstext';
 import {
   BLOCKIEREN_DATENSCHUTZ_URL,
+  UEBUNG_WUNSCH_DATENSCHUTZ_URL,
+  UEBUNG_EINREICHEN_DATENSCHUTZ_URL,
   DatenschutzComponent,
   MERKLISTE_DATENSCHUTZ_URL,
   SPICKZETTEL_DATENSCHUTZ_URL,
-  UPDATE_MAIL_DATENSCHUTZ_URL,
-} from './datenschutz.component';
+  UPDATE_MAIL_DATENSCHUTZ_URL, THEMEN_DATENSCHUTZ_URL } from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
 import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, NAV_HINWEISE_MERKER, RICHTUNG_MERKER, RUNDGANG_ANGEBOT_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
@@ -1217,6 +1218,59 @@ describe('DatenschutzComponent', () => {
     });
   });
 
+  describe('Themen gemeinsam zuordnen (Jura 23.12.2026)', () => {
+    let seiteThemen: ComponentFixture<DatenschutzComponent>;
+
+    function mit(an: string[]): HTMLElement {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an.includes(name)) }) },
+        ],
+      });
+      seiteThemen = TestBed.createComponent(DatenschutzComponent);
+      seiteThemen.detectChanges();
+      return seiteThemen.nativeElement as HTMLElement;
+    }
+    const text = (e: HTMLElement, id: string) => e.querySelector(`[data-testid="${id}"]`)?.textContent ?? null;
+
+    it('mit Schalter: eigener Absatz, und die Themen-Runde verweist auf ihn statt „nicht, wer sie gewählt hat“', () => {
+      const e = mit(['themen_gemeinsam', 'sortierrunde', 'spielgefuehl_buehne']);
+
+      expect(text(e, 'dse-themen-gemeinsam')).toContain('speichern wir zu deinem Konto');
+      expect(text(e, 'dse-themen-gemeinsam')).toContain('nach 400 Tagen');
+      expect(text(e, 'dse-sortierrunde')).toContain('Themen zu Aussagen');
+      expect(text(e, 'dse-sortierrunde')).not.toContain('nicht, wer');
+      expect(text(e, 'dse-themen-punkte')).toContain('nur deine erste Wahl');
+      expect(text(e, 'dse-themen-gemeinsam')).toContain('deine erste Wahl und ob die Aussage da noch kein Thema hatte');
+      expect(text(e, 'dse-themen-punkte')).toContain('fällt der Punkt wieder weg');
+      expect(text(e, 'dse-themen-aus')).toBeNull();
+      expect(e.textContent).toContain('und deinen Themen-Wahlen');
+    });
+
+    it('nach dem Ausschalten bleibt der Absatz, solange Wahlen gespeichert sind', () => {
+      for (const gespeichert of [true, false]) {
+        const e = mit([]);
+        TestBed.inject(HttpTestingController).expectOne(THEMEN_DATENSCHUTZ_URL).flush({ gespeichert });
+        seiteThemen.detectChanges();
+        expect(text(e, 'dse-themen-gemeinsam') !== null).toBe(gespeichert);
+        expect(text(e, 'dse-themen-aus')?.includes('Zurzeit kann niemand Themen wählen') ?? false).toBe(gespeichert);
+      }
+    });
+
+    it('ohne Schalter wie bisher', () => {
+      const e = mit(['sortierrunde', 'spielgefuehl_buehne']);
+
+      expect(text(e, 'dse-themen-gemeinsam')).toBeNull();
+      expect(text(e, 'dse-themen-punkte')).toBeNull();
+      expect(text(e, 'dse-sortierrunde')).not.toContain('Themen zu Aussagen');
+    });
+  });
+
   describe('Merker der Meilensteine (#351, § 25 TDDDG geprüft 13.11.2026)', () => {
     function mitMerker(aktiv: boolean): string {
       TestBed.resetTestingModule();
@@ -1619,9 +1673,17 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   // Wörtlich aus der Jura-Akte 08.12.2026, J4 (Entscheidung Maintainer 08.12.: zählen)
   const ANKUENFTE =
     'Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem einmal je geöffneter Seite eins zur Zahl ' +
-    'dieses Worts an diesem Tag, ohne Kennung, ohne Adresse und ohne Bezug zu dir oder dazu, was du danach tust. ' +
+    'dieses Worts an diesem Tag, ohne Kennung, ohne Adresse und ohne Bezug zu dir. ' +
     'So sehen wir, welche Wege zu Gut gesagt führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach ' +
     'zwölf Monaten.';
+  // Wortlaut der Jura-Kurzprüfung 19.12.2026 mit „je Tag“ (Maintainer 19.12.2026)
+  const ERSTER_WEG =
+    'Ebenso zählen wir je Wort und Tag, womit eine solche Seite beginnt: ob zuerst eine Richtung gewählt, ' +
+    'gesucht, eine Antwort kopiert oder geteilt oder „Ja, gepostet“ gemeldet wird. Es zählt nur der erste ' +
+    'dieser Schritte, als Zahl ohne Kennung, ohne Adresse und ohne Bezug zu dir; was du suchst oder kopierst, ' +
+    'gehört nicht dazu. So sehen wir, ob Wege über Sticker, Flyer oder Gruppen unterschiedlich beginnen ' +
+    '(Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen sehen nur Admins, und erst ab fünf; wir löschen sie nach zwölf Monaten.';
+
   // Wörtlich von Jura 08.12.2026 (Kurzadresse der Sticker-QRs), erste Fassung
   const KURZADRESSE =
     'QR-Codes auf unseren Stickern führen über die Kurzadresse gutgesagt.net, die nur auf diese Seite ' +
@@ -1671,6 +1733,56 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
         'nicht an der Adresse. So sehen wir, wo Leute abbrechen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen ' +
         'wir nach zwölf Monaten.',
     );
+  });
+
+  it('mehr_auswertung: die Sätze zur Einstiegs-Auswertung stehen mit dem Schalter (Jura 23.12.2026)', () => {
+    const ganz = normalisiert(seiteMit('mehr_auswertung').textContent);
+    expect(ganz).toContain('Wie weit kommen Leute? Um zu sehen, wo der Einstieg hakt');
+    expect(ganz).toContain('Aus den Zeitpunkten zählen wir außerdem in Summen');
+    expect(ganz).toContain('wir zählen dein Konto dann in keiner davon mit.');
+  });
+
+  it('Einwilligung: ein weiterer Zweck fragt nicht neu und nutzt erst nach Zustimmung (Jura 23.12.2026)', () => {
+    const ganz = normalisiert(seiteMit().textContent);
+    expect(ganz).toContain(
+      'Ändern wir den Wortlaut so, dass ein Widerruf weiter reicht oder wir Zwecke daraus streichen, fragen wir ' +
+        'dich beim nächsten Besuch neu; deine frühere Einwilligung zählt dann nicht mehr, du kannst sie aber ' +
+        'weiter widerrufen. Kommt ein weiterer Zweck dazu, nutzen wir deine Mitwirkung dafür erst, wenn du dem ' +
+        'neuen Wortlaut zugestimmt hast; bis dahin gilt dein bisheriger Wortlaut unverändert.',
+    );
+    expect(ganz).not.toContain('dass er mehr umfasst');
+  });
+
+  it('mehr_auswertung: Wochenzählung, Median und Frist des Tageszählers (Jura 23.12.2026)', () => {
+    const ganz = normalisiert(seiteMit('mehr_auswertung', 'haeppchen').textContent);
+    expect(ganz).toContain(
+      'in der dritten oder vierten Woche (die Woche der ersten Zustimmung als erste gezählt) wieder aktiv waren',
+    );
+    expect(ganz).toContain(
+      'und, wenn auf 5 gerundet mindestens fünfzehn Konten etwas beigetragen haben, nach wie vielen Tagen ' +
+        'typischerweise (Median) der erste Beitrag kam.',
+    );
+    expect(ganz).toContain('ob er passte. Die Zahlen je Tag löschen wir nach zwölf Monaten.');
+  });
+
+  it('Häppchen-Zähler: mit mehr_auswertung je Tag und je Woche, sonst nur je Woche', () => {
+    expect(normalisiert(seiteMit('mehr_auswertung', 'haeppchen').textContent)).toContain(
+      'zählen wir auf unserem Server nur eins dazu, je Tag und je Woche und Art, ohne Kennung',
+    );
+    TestBed.resetTestingModule();
+    expect(normalisiert(seiteMit('haeppchen').textContent)).toContain(
+      'zählen wir auf unserem Server nur eins dazu, je Woche und Art, ohne Kennung',
+    );
+  });
+
+  it('ohne mehr_auswertung keine Frist am Häppchen-Absatz', () => {
+    expect(normalisiert(seiteMit('haeppchen').textContent)).not.toContain(
+      'ob er passte. Die Zahlen je Tag',
+    );
+  });
+
+  it('ohne mehr_auswertung kein Satz zur Einstiegs-Auswertung', () => {
+    expect(normalisiert(seiteMit().textContent)).not.toContain('Wie weit kommen Leute?');
   });
 
   it('ohne aufrufe_zaehlen kein Satz dazu', () => {
@@ -1742,10 +1854,18 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(seiteMit('teams').querySelector('[data-testid="dse-blockieren"]')).toBeNull();
   });
 
-  it('blockieren: Absatz unter „Meldungen von Beiträgen“ im Wortlaut von Jura (10.12.2026)', () => {
+  it('blockieren mit Übungen einreichen: nennt die erschienenen Übungen als Ausnahme (Jura 23.12.2026)', () => {
+    expect(abschnittIn(seiteMit('blockieren', 'uebung_einreichen'), 'Meldungen von Beiträgen')).toContain(
+      'ihre Posts und Bilder bleiben sichtbar, ebenso ihre erschienenen Übungen, die wir ohne Namen zeigen. Öffnest du',
+    );
+  });
+
+  it('blockieren: Absatz unter „Meldungen von Beiträgen“ im Wortlaut von Jura (23.12.2026)', () => {
     expect(abschnittIn(seiteMit('blockieren'), 'Meldungen von Beiträgen')).toContain(
       'Blockieren. Blockierst du jemanden, speichern wir, wen und seit wann, damit du Kommentare, Hintergrundinfos, ' +
-        'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Auch ein Beitrag, den du gerade direkt geöffnet hast, bleibt sichtbar. Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
+        'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Öffnest du einen Beitrag oder ein Fundstück ' +
+        'direkt, bleibt er oder es sichtbar; Sätze dieser Person blenden wir auch am Fundstück aus. ' +
+        'Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
         'Liste. Du hebst es in „Meine Antworten“ unter „Blockiert“ auf. Mit deinem oder ihrem Konto wird der Eintrag ' +
         'gelöscht, ebenso, wenn wir die Funktion drei Monate lang ausgeschaltet haben. Grundlage ist der ' +
         'Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die blockierte Person unser und dein berechtigtes ' +
@@ -1979,9 +2099,9 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(abschnittIn(seiteMit(), 'Punkte')).toContain('Deinen Punktestand siehst nur du. Wir speichern ihn nicht,');
   });
 
-  // Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, früher rangliste_fortschritt), Wortlaut Jura 08.12.2026, auf sechs angepasst
+  // Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, früher rangliste_fortschritt), Wortlaut Jura 08.12.2026, seit 22.12.2026 ab fünf
   const RANGLISTE_FORTSCHRITT =
-    'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, wie viele schon mitmachen, ab sechs und ohne Namen.';
+    'Solange weniger als zehn mitspielen, sehen Angemeldete in der Rangliste auf der Seite ‚Fortschritt‘ von anderen nur, wie viele schon mitmachen, ab fünf und ohne Namen; spielst du mit, siehst du dort außerdem deine eigenen Punkte.';
 
   it('Fortschritt bis zur Rangliste: der Satz von Jura an der Stufe Rangliste, nur mit dem Paket', () => {
     const mit = seiteMit('spielgefuehl_buehne');
@@ -2144,25 +2264,23 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).toContain(`${KAMPAGNENWORT} ${ANKUENFTE} ${KURZADRESSE}`);
   });
 
-  // Wortlaut der Jura-Kurzprüfung 19.12.2026 mit „je Tag“ (Maintainer 19.12.2026), hinter k_erster_weg
-  const ERSTER_WEG =
-    'Ebenso zählen wir je Wort und Tag, womit eine solche Seite beginnt: ob zuerst eine Richtung gewählt, ' +
-    'gesucht, eine Antwort kopiert oder geteilt oder „Ja, gepostet“ gemeldet wird. Es zählt nur der erste ' +
-    'dieser Schritte, als Zahl ohne Kennung, ohne Adresse und ohne Bezug zu dir; was du suchst oder kopierst, ' +
-    'gehört nicht dazu. So sehen wir, ob Wege über Sticker, Flyer oder Gruppen unterschiedlich beginnen ' +
-    '(Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen sehen nur Admins, und erst ab fünf; wir löschen sie nach zwölf Monaten.';
-
-  it('k_erster_weg aus: der Satz der Ankünfte bleibt wörtlich, kein Satz zum ersten Weg', () => {
+  it('erster Weg per Not-Aus aus: kein Satz, der sein Zählen behauptet', () => {
     const text = abschnittIn(seiteMit('k_ankuenfte'), 'Messung der Nutzung');
-    expect(text).toContain(ANKUENFTE);
+    expect(text).toContain(`${ANKUENFTE} ${KURZADRESSE}`);
     expect(text).not.toContain(ERSTER_WEG.slice(0, 40));
   });
 
-  it('k_erster_weg an: die Ankunft ohne „was du danach tust“, dann der Satz zum ersten Weg, dann die Kurzadresse', () => {
+  it('erster Weg an: die Ankunft, dann der Satz zum ersten Weg, dann die Kurzadresse', () => {
     const text = abschnittIn(seiteMit('k_ankuenfte', 'k_erster_weg'), 'Messung der Nutzung');
-    const ankunft = ANKUENFTE.replace(' oder dazu, was du danach tust', '');
-    expect(text).toContain(`${ankunft} ${ERSTER_WEG} ${KURZADRESSE}`);
+    expect(text).toContain(`${ANKUENFTE} ${ERSTER_WEG} ${KURZADRESSE}`);
     expect(text).not.toContain('was du danach tust');
+  });
+
+  it('der Monatsdeckel der Braunbrocken-Wege steht fest am Ende des Drossel-Absatzes (Jura 23.12.2026)', () => {
+    const absatz = seiteMit().querySelector('[data-testid="dse-braunbrocken-drossel"]');
+    expect(normalisiert(absatz?.textContent ?? null)).toMatch(
+      /Damit niemand allein die Zahlen bestimmt, merken wir uns bis zum Monatsende nur im Arbeitsspeicher zu deiner Kennung, wie oft wir dich mitgezählt haben \(höchstens neunmal\), nicht bei welchem Weg und nicht bei welchem Fund \(Art\. 6 Abs\. 1 lit\. f DSGVO\)\.$/,
+    );
   });
 
   it('k_ankuenfte aus: kein Satz zum Zählen und keiner zur Kurzadresse, auch mit Begrüßung', () => {
@@ -2220,6 +2338,9 @@ describe('DatenschutzComponent: Einwilligung widerrufen', () => {
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(THEMEN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2433,6 +2554,9 @@ describe('DatenschutzComponent: Zustimmungen in den Muster-Hinweisen', () => {
     http?.match(MERKLISTE_DATENSCHUTZ_URL);
     http?.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http?.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http?.match(THEMEN_DATENSCHUTZ_URL);
+    http?.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http?.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http?.verify();
   });
 
@@ -2723,6 +2847,24 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     expect(absatz).toContain('geht nicht an uns, außer du nutzt den Spickzettel im Konto (siehe unten), und zählt nicht für Punkte');
   });
 
+  it('stille Zeile (Schalter fortschritt_zeile): Satz zur ersten Übung nur mit Schalter (Jura 23.12.2026)', () => {
+    expect(seiteMit(true).querySelector('[data-testid="dse-fortschritt-zeile"]')).toBeNull();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(name === 'haeppchen' || name === 'fortschritt_zeile') }) },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    const absatz = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain(
+      'Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast. War es deine erste Übung, bieten wir dir danach an, Punkte zu sammeln. Welche Antwort',
+    );
+  });
+
   it('ohne Spickzettel im Konto: kein Zusatz', () => {
     const seite = seiteMit(true);
     expect(seite.querySelector('[data-testid="dse-haeppchen-geraet-konto"]')).toBeNull();
@@ -2914,6 +3056,9 @@ describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(THEMEN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -3025,6 +3170,9 @@ describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(THEMEN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -3084,6 +3232,9 @@ describe('DatenschutzComponent - Spickzettel im Konto', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(THEMEN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -3143,6 +3294,9 @@ describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.match(THEMEN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -3255,5 +3409,118 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
 
   it('ohne Schalter: kein Absatz', () => {
     expect(seiteMit(false).querySelector('[data-testid="dse-weg-zeile"]')).toBeNull();
+  });
+});
+
+/** „Das will ich“: Absatz unter „Bewertungen“, solange an oder Stimmen gespeichert. */
+describe('DatenschutzComponent - Das will ich', () => {
+  function seiteMit(an: boolean, gespeichert?: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'uebung_wunsch') }) },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    } else {
+      http.expectOne(UEBUNG_WUNSCH_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const absatz = (seite: HTMLElement) => seite.querySelector('[data-testid="dse-uebung-wunsch"]');
+
+  it('ohne Schalter und ohne Stimmen kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Stimmen: Absatz', () => {
+    expect(absatz(seiteMit(false, true))).not.toBeNull();
+  });
+
+  it('mit Schalter: Absatz mit Zahl ab fünf und Rücknahme', () => {
+    const text = absatz(seiteMit(true))?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain('erst ab fünf');
+    expect(text).toContain('Tippst du noch einmal, löschen wir deine Stimme sofort');
+    expect(text).toContain('weil es eine Übung gibt oder die Funktion aus ist');
+  });
+
+  it('berechtigtes Interesse mit Widerspruch; Ziel des Links unter dem Knopf', () => {
+    const p = absatz(seiteMit(true));
+    expect(p?.id).toBe('das-will-ich');
+    const text = p?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(text).toContain(
+      'Rechtsgrundlage ist unser berechtigtes Interesse, vor dem Bau zu erfahren, wie groß der Bedarf ist (Art. 6 Abs. 1 lit. f DSGVO). ' +
+        'Du kannst widersprechen (Art. 21 DSGVO); dann löschen wir deine Stimme.',
+    );
+    expect(text).not.toContain('Einwilligung');
+  });
+});
+
+describe('DatenschutzComponent - Übungen einreichen', () => {
+  function seiteMit(an: boolean, gespeichert?: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'uebung_einreichen') }) },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
+    } else {
+      http.expectOne(UEBUNG_EINREICHEN_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const absatz = (seite: HTMLElement) => seite.querySelector('[data-testid="dse-uebung-einreichen"]');
+
+  it('ohne Schalter und ohne Einreichungen kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Einreichungen: Absatz', () => {
+    expect(absatz(seiteMit(false, true))).not.toBeNull();
+  });
+
+  it('mit Schalter: Absatz mit Frist und Widerruf', () => {
+    const text = absatz(seiteMit(true))?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain('nach 90 Tagen');
+    expect(text).toContain('ohne Namen und ohne Kennung');
+  });
+
+  it('mit Schalter: Aufbewahrung, Widerspruch, Meldeweg und Punkte-Quelle im Wortlaut von Jura (23.12.2026)', () => {
+    const seite = seiteMit(true);
+    const text = absatz(seite)?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain(
+      'Den Eintrag zu einer erschienenen Übung behalten wir, solange dein Konto besteht, weil deine Punkte daraus ' +
+        'berechnet werden. Lehnen wir deine Übung ab oder nehmen sie zurück und hältst du das für falsch, schreib uns; ' +
+        'dann prüfen wir es noch einmal.',
+    );
+    expect(text).toContain(
+      'und du bekommst Punkte dafür, wenn du Punkte sammelst und dem Text zum Spielgefühl zugestimmt hast, der Übungen nennt.',
+    );
+    expect(text).toContain('Stimmt mit einer Übung etwas nicht, auch rechtlich, nutze „Melden“ bei der Übung oder schreib an ');
+    expect(absatz(seite)?.id).toBe('uebung-einreichen');
+    expect(abschnittIn(seite, 'Punkte')).toContain('und den Zählern daran und deinen freigegebenen Übungen');
+  });
+
+  it('ohne Schalter und Einreichungen nennt der Punkte-Absatz keine Übungen', () => {
+    expect(abschnittIn(seiteMit(false, false), 'Punkte')).not.toContain('freigegebenen Übungen');
   });
 });

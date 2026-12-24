@@ -29,9 +29,7 @@ def _client(dienst, limiter=None, **einstellungen):
     app = FastAPI()
     app.include_router(router, prefix=PFAD)
     app.include_router(admin_router, prefix=ADMIN_PFAD)
-    werte = dict(k_erster_weg_aktiv=True)
-    werte.update(einstellungen)
-    app.dependency_overrides[get_settings] = lambda: Settings(**werte)
+    app.dependency_overrides[get_settings] = lambda: Settings(**einstellungen)
     app.dependency_overrides[get_erster_weg_service] = lambda: dienst
     drossel = limiter or RateLimiter(max_requests=100, window_seconds=1)
     app.dependency_overrides[get_ankunft_rate_limiter] = lambda: drossel
@@ -63,24 +61,16 @@ def test_angemeldete_zaehlen_ohne_kennung(dienst):
     dienst.zaehlen.assert_called_once_with("bdk", "kopiert")
 
 
-def test_schalter_aus_200_ohne_zaehlen(dienst):
+def test_not_aus_200_ohne_zaehlen(dienst):
     client, _ = _client(dienst, k_erster_weg_aktiv=False)
 
     antwort = client.post(PFAD, json={"k": "bdk", "schritt": "gesucht"})
 
     assert antwort.status_code == 200
     assert antwort.json() == {"gezaehlt": False}
+    assert client.get(ADMIN_PFAD, headers=ADMIN).json()["aktiv"] is False
     dienst.zaehlen.assert_not_called()
-
-
-def test_admin_wert_aus_200_ohne_zaehlen(dienst, schalter_admin_alle_an):
-    schalter_admin_alle_an["k_erster_weg"] = False
-    client, _ = _client(dienst)
-
-    assert client.post(PFAD, json={"k": "bdk", "schritt": "gesucht"}).json() == {
-        "gezaehlt": False
-    }
-    dienst.zaehlen.assert_not_called()
+    dienst.summen.assert_not_called()
 
 
 def test_ohne_ankuenfte_kein_erster_weg(dienst, schalter_admin_alle_an, monkeypatch):
@@ -202,12 +192,3 @@ class TestAdminUebersicht:
                 {"k": "g1", "schritt": "kopiert", "anzahl": None},
             ],
         }
-
-    def test_schalter_aus_leer(self, dienst):
-        client, _ = _client(dienst, k_erster_weg_aktiv=False)
-
-        antwort = client.get(ADMIN_PFAD, headers=ADMIN)
-
-        assert antwort.json()["aktiv"] is False
-        assert antwort.json()["zeilen"] == []
-        dienst.summen.assert_not_called()

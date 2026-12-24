@@ -1,14 +1,18 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { FORMULAR_FLAECHE_ID, FormularReiterComponent, reiterId } from '../beitragsformular/reiter/formular-reiter.component';
+import { ReiterWechsel } from '../beitragsformular/reiter/reiter-wechsel';
 import { AddPostComponent } from '../add-post/add-post.component';
 import { LoggingService } from '../services/logging.service';
 import { ContentRefreshService } from '../services/content-refresh.service';
 import { gespeichertPfad } from '../shared/formular-adresse';
-import { BeitragGespeichert, GespeichertZustand } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
+import type { AntwortAuf } from '../beitragsformular/antwort-auf/antwort-auf.component';
+import { BeitragGespeichert, GespeichertZustand, rueckwegNachSpeichern } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import { DestillierUebergabeService, Vorbefuellung } from '../destillieren/destillier-uebergabe.service';
 import { EINWURF_PARAM, SATZ_PARAM } from '../destillieren/einwurf-adresse';
+import { StateManagementService } from '../services/state-management.service';
 
 /**
  * Die Seite unter /workflow/add-post: verfassen oder, mit der ID eines Einwurfs
@@ -22,10 +26,22 @@ import { EINWURF_PARAM, SATZ_PARAM } from '../destillieren/einwurf-adresse';
   selector: 'app-add-post-workflow',
   templateUrl: './add-post-workflow.component.html',
   styleUrls: ['./add-post-workflow.component.css'],
-  imports: [CommonModule, AddPostComponent],
+  imports: [CommonModule, AddPostComponent, FormularReiterComponent],
 })
 export class AddPostWorkflowComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
+  private readonly stateService = inject(StateManagementService);
+  /** Die Reiter ueber dem Formular (Schalter formular_reiter). */
+  readonly reiter: ReiterWechsel = new ReiterWechsel('post', () => ({
+    formular: this.formular,
+    vorbefuellung: this.vorbefuellung,
+    adressAussage: this.adressAussage
+      ? { statement_id: this.adressAussage.id, statement_text: this.adressAussage.text }
+      : (this.reiter.stand?.adressAussage ?? null),
+  }));
+  @ViewChild(AddPostComponent) formular?: AddPostComponent;
+  readonly flaeche = FORMULAR_FLAECHE_ID;
+  readonly reiterId = reiterId('post');
   /** Gesetzt, wenn das Formular aus dem Destillier-Ablauf geoeffnet wurde. */
   einwurfId: string | null = null;
   vorbefuellung: Vorbefuellung | null = null;
@@ -43,7 +59,15 @@ export class AddPostWorkflowComponent implements OnInit {
     private uebergabe: DestillierUebergabeService,
   ) {}
 
+  /** Die Aussage aus der Adresse, wenn sie nicht schon der vorige Reiter mitgab. */
+  adressAussage: AntwortAuf | null = null;
+
+
   ngOnInit(): void {
+    this.reiter
+      .adressAussage()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((aussage) => (this.adressAussage = aussage));
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => this.einwurfUebernehmen(params.get(EINWURF_PARAM), params.get(SATZ_PARAM)));
@@ -55,8 +79,10 @@ export class AddPostWorkflowComponent implements OnInit {
     }
     this.einwurfId = einwurfId;
     this.satzId = einwurfId ? satzId : null;
-    this.vorbefuellung = null;
-    if (einwurfId) {
+    this.vorbefuellung = this.reiter.geladenerFund(einwurfId);
+    if (this.vorbefuellung) {
+      this.satzId = this.vorbefuellung.satzId ?? null;
+    } else if (einwurfId) {
       this.uebergabe.vorbefuellungLaden(einwurfId, this.satzId).subscribe({
         next: (vorbefuellung) => {
           this.vorbefuellung = vorbefuellung;
@@ -70,6 +96,7 @@ export class AddPostWorkflowComponent implements OnInit {
 
   onSuccess(ergebnis: BeitragGespeichert): void {
     this.contentRefreshService.triggerRefresh();
+    this.reiter.gespeichert();
     // Worauf der Post antwortet (#619), wie bei Kommentar und Hintergrundinfo.
     const zustand: GespeichertZustand = {
       ...(ergebnis.aussage.text ? { aussage: ergebnis.aussage } : {}),
@@ -86,7 +113,11 @@ export class AddPostWorkflowComponent implements OnInit {
         );
       return;
     }
-    this.zurErgebnisseite(ergebnis.id, {}, zustand);
+    // Mit den Reitern kommt auch dieses Formular aus der Suche oder „Hier fehlt eine Antwort“.
+    const rueckweg = this.reiter.zeigt
+      ? rueckwegNachSpeichern(this.route.snapshot.queryParamMap, this.stateService.currentState.searchQuery)
+      : {};
+    this.zurErgebnisseite(ergebnis.id, rueckweg, zustand);
   }
 
   private zurErgebnisseite(id: string, queryParams: Record<string, string>, state: GespeichertZustand): void {

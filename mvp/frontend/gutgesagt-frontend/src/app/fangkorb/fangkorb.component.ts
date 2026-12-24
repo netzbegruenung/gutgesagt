@@ -58,6 +58,7 @@ import {
   wartenImTab,
   standardFilter,
 } from './fangkorb-filter';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /**
  * So viele Einwuerfe laedt der Fangkorb auf einmal - mehr gibt der Endpunkt je
@@ -95,7 +96,7 @@ const AUS_ALLE_ANSEHEN = 'ausAlleAnsehen';
 @Component({
   selector: 'app-fangkorb',
   standalone: true,
-  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, ImRundgangComponent, DestillierMomentComponent, FangkorbStapelComponent, ThemenFilterComponent],
+  imports: [ZeichenComponent, CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, ImRundgangComponent, DestillierMomentComponent, FangkorbStapelComponent, ThemenFilterComponent],
   templateUrl: './fangkorb.component.html',
   styleUrls: ['./fangkorb.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

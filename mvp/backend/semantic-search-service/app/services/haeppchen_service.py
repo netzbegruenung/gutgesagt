@@ -258,6 +258,8 @@ class Haeppchen:
     # das der zuletzt freigegebenen; hier deren Montag, sonst None. Ein Ersatz ist kein
     # Haeppchen der Woche: Er verdraengt den Saal-Spruch nicht (saal_spruch.haeppchen_diese_woche).
     ersatz_aus: Optional[date] = None
+    # Aus einer Einreichung (Link "Melden"), nicht gepflegt
+    eingereicht: bool = False
 
 
 @dataclass(frozen=True)
@@ -335,6 +337,8 @@ class HaeppchenService:
         freigegebene_bis: Optional[
             Callable[[date], List[Tuple[date, str, Dict[str, Any]]]]
         ] = None,
+        nachruecken: Optional[Callable[[date], None]] = None,
+        eingereichte_bis: Optional[Callable[[date], Set[Tuple[date, str]]]] = None,
     ):
         """
         ``fuer_woche``: Art -> roher Inhalt der Woche. ``ab``: (Woche, Art, Inhalt) ab
@@ -345,6 +349,10 @@ class HaeppchenService:
         ``vorrat``: Vorrat je Art, ohne Angabe VORRAT (Tests setzen einen eigenen).
         """
         self._alle_inhalte = alle_inhalte
+        # Warteschlange der eingereichten Uebungen (uebung_einreichung_service)
+        self._nachruecken = nachruecken
+        # (Woche, Art) der daraus nachgerueckten; ohne Angabe gelten alle als gepflegt
+        self._eingereichte_bis = eingereichte_bis
         # (Woche, Art, Inhalt) der Freigegebenen bis zur Woche, neueste zuerst; ohne
         # Angabe kennen die Regeln des Spickzettels ihre Herkunft nicht
         self._freigegebene_bis = freigegebene_bis
@@ -388,18 +396,13 @@ class HaeppchenService:
                 and self._uhr() - self._cache[3] < self._cache_sekunden
             ):
                 return self._cache[1], self._cache[2]
+            if self._nachruecken is not None:
+                try:
+                    self._nachruecken(woche)
+                except Exception as e:
+                    logger.error(f"Uebung queue not run: {type(e).__name__}")
             try:
-                roh = self._fuer_woche(woche)
-                # fuer_woche liefert nur Freigegebene
-                liste = [
-                    replace(h, freigegeben=True)
-                    for art in ARTEN
-                    if art in roh
-                    for h in [_haeppchen(woche, art, roh[art])]
-                    if h is not None
-                ]
-                if not liste:
-                    liste = self._letzte_freigegebene(woche)
+                liste = self._mit_ersatz(woche)
                 regeln = len(
                     {
                         _regel_schluessel(r.get("regel"))
@@ -415,32 +418,49 @@ class HaeppchenService:
             self._cache = (woche, liste, regeln, self._uhr())
             return liste, regeln
 
-    def _letzte_freigegebene(self, woche: date) -> List[Haeppchen]:
+    def _mit_ersatz(self, woche: date) -> List[Haeppchen]:
         """
-        Ohne freigegebenes Haeppchen dieser Woche (Maintainer 17.12.2026: "Letztes
-        Haeppchen"): die der zuletzt freigegebenen Woche mit gueltigem Inhalt, als
-        Haeppchen dieser Woche (``woche`` = dieser Montag). So zaehlen /gezaehlt, das
-        Erledigen und die Serie wie bei einem neuen Haeppchen; wer es schon geuebt hat,
-        uebt es noch einmal. Ohne ``freigegebene_bis`` oder ohne fruehere: keins.
+        Die freigegebenen Haeppchen dieser Woche. Ist keines davon gepflegt, fuellen die der
+        zuletzt freigegebenen Woche mit gueltigem Inhalt die fehlenden Arten (Maintainer
+        17.12.2026: "Letztes Haeppchen"), als Haeppchen dieser Woche (``woche`` = dieser
+        Montag). So zaehlen /gezaehlt, das Erledigen und die Serie wie bei einem neuen
+        Haeppchen; wer es schon geuebt hat, uebt es noch einmal. Nachgerueckte Einreichungen
+        verdraengen den Ersatz nicht (Entscheidung 22.12.2026), auch nicht die aus frueheren
+        Wochen: Gesucht wird je fehlender Art zurueck bis zur letzten gepflegten Woche.
+        Ohne ``freigegebene_bis`` oder ohne fruehere: kein Ersatz.
         """
-        if self._freigegebene_bis is None:
-            return []
-        je_woche: Dict[date, Dict[str, Any]] = {}
-        for w, art, roh in self._freigegebene_bis(woche):
-            if w < woche:
-                je_woche.setdefault(w, {}).setdefault(art, roh)
-        for w in sorted(je_woche, reverse=True):
-            roh = je_woche[w]
-            liste = [
-                replace(h, freigegeben=True, ersatz_aus=w)
+        eingereicht = self._eingereichte(woche)
+
+        def gueltige(w: date, roh: Dict[str, Any]) -> List[Haeppchen]:
+            return [
+                replace(
+                    h,
+                    freigegeben=True,
+                    ersatz_aus=None if w == woche else w,
+                    eingereicht=(w, art) in eingereicht,
+                )
                 for art in ARTEN
                 if art in roh
                 for h in [_haeppchen(woche, art, roh[art])]
                 if h is not None
             ]
-            if liste:
-                return liste
-        return []
+
+        # fuer_woche liefert nur Freigegebene
+        liste = gueltige(woche, self._fuer_woche(woche))
+        if any(not h.eingereicht for h in liste) or self._freigegebene_bis is None:
+            return liste
+        je_woche: Dict[date, Dict[str, Any]] = {}
+        for w, art, roh in self._freigegebene_bis(woche):
+            if w < woche:
+                je_woche.setdefault(w, {}).setdefault(art, roh)
+        gefunden = {h.art: h for h in liste}
+        for w in sorted(je_woche, reverse=True):
+            fruehere = gueltige(w, je_woche[w])
+            for h in fruehere:
+                gefunden.setdefault(h.art, h)
+            if any(not h.eingereicht for h in fruehere):
+                break
+        return [gefunden[art] for art in ARTEN if art in gefunden]
 
     def auffrischen(self) -> List[Auffrischen]:
         """
@@ -517,9 +537,12 @@ class HaeppchenService:
             if h is not None and h.inhalt.masche
         ]
         # Ersatz-Haeppchen dieser Woche (Review PR #1086): keine Auffrischen-Frage zur selben Aussage
-        if not self._fuer_woche(woche):
-            ersatz = {h.inhalt.aussage for h in self._letzte_freigegebene(woche)}
-            vorige = [h for h in vorige if h.inhalt.aussage not in ersatz]
+        ersatz = {
+            h.inhalt.aussage
+            for h in self._mit_ersatz(woche)
+            if h.ersatz_aus is not None
+        }
+        vorige = [h for h in vorige if h.inhalt.aussage not in ersatz]
         if not vorige:
             return []
         diese = {
@@ -572,14 +595,42 @@ class HaeppchenService:
     def kommende(self) -> List[Haeppchen]:
         """Haeppchen ab dieser Woche, nach Woche und Art, mit Status (Admin-Seite)."""
         woche = self.diese_woche()
-        zeilen = self._ab(woche)
+        return self._mit_status(self._ab(woche), woche)
+
+    def eingereichte_fruehere(self) -> List[Haeppchen]:
+        """
+        Aus Einreichungen nachgerueckte frueherer Wochen, neueste zuerst (Admin-Seite, zum
+        Loeschen): Sie stehen weiter im Spickzettel oder als Ersatz, auch wenn die
+        Einreichung mit dem Konto geloescht ist.
+        """
+        diese = self.diese_woche()
+        fruehere = {(w, a) for w, a in self._eingereichte(diese) if w < diese}
+        if not fruehere:
+            return []
+        ab = min(w for w, _ in fruehere)
+        zeilen = [z for z in self._ab(ab) if (z[0], z[1]) in fruehere]
+        return sorted(self._mit_status(zeilen, ab), key=lambda h: h.woche, reverse=True)
+
+    def _eingereichte(self, bis: date) -> Set[Tuple[date, str]]:
+        return (
+            self._eingereichte_bis(bis) if self._eingereichte_bis is not None else set()
+        )
+
+    def _mit_status(
+        self, zeilen: List[Tuple[date, str, Dict[str, Any]]], woche: date
+    ) -> List[Haeppchen]:
+        eingereicht = self._eingereichte(self.diese_woche())
         frei = (
             self._freigegebene_ab(woche) if self._freigegebene_ab is not None else None
         )
         liste = [_haeppchen(w, a, i) for w, a, i in zeilen]
         return sorted(
             [
-                replace(h, freigegeben=frei is not None and (h.woche, h.art) in frei)
+                replace(
+                    h,
+                    freigegeben=frei is not None and (h.woche, h.art) in frei,
+                    eingereicht=(h.woche, h.art) in eingereicht,
+                )
                 for h in liste
                 if h is not None
             ],
@@ -607,6 +658,10 @@ class HaeppchenService:
                 "Das Häppchen wurde inzwischen geändert. Bitte die Liste ansehen und "
                 "erneut freigeben."
             )
+        self._vergessen()
+
+    def vergessen(self) -> None:
+        """Nach einer Aenderung an der Tabelle von aussen (Uebung zurueckgezogen)."""
         self._vergessen()
 
     def vorlagen(self) -> Dict[str, Tuple[Optional[Dict[str, Any]], int]]:
@@ -680,8 +735,12 @@ class HaeppchenService:
         return inhalt
 
     def loeschen(self, woche: date, art: str) -> None:
-        """Haeppchen entfernen; vergangene Wochen bleiben wie setzen (das M in "N von M")."""
-        self._pruefen(woche, art)
+        """
+        Haeppchen entfernen. Gepflegte vergangener Wochen bleiben (das M in "N von M");
+        eingereichte gehen immer, etwa nach einer Meldung.
+        """
+        if (woche, art) not in self._eingereichte(self.diese_woche()):
+            self._pruefen(woche, art)
         self._loeschen(woche, art)
         self._vergessen()
 
@@ -699,6 +758,7 @@ class HaeppchenService:
         with self._sperre:
             self._cache = None
             self._auffrischen_cache = None
+            self._regeln_cache = None
 
 
 def inhalt_gleich(a: Any, b: Any) -> bool:
@@ -874,8 +934,16 @@ def get_haeppchen_service() -> HaeppchenService:
             alle_inhalte=lambda: get_haeppchen_repository().alle_inhalte(),
             anlegen=lambda w, a, i: get_haeppchen_repository().anlegen(w, a, i),
             freigegebene_bis=lambda w: get_haeppchen_repository().freigegebene_bis(w),
+            nachruecken=_nachruecken,
+            eingereichte_bis=lambda w: get_haeppchen_repository().eingereichte_bis(w),
         )
     return _service
+
+
+def _nachruecken(woche: date) -> None:
+    from services.uebung_einreichung_service import get_uebung_einreichung_service
+
+    get_uebung_einreichung_service().nachruecken(woche)
 
 
 def haeppchen_service_setzen(service: Optional[HaeppchenService]) -> None:

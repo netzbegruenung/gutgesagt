@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ROUTES } from '../shared/constants/app.constants';
 import { AntwortAufAussage, EigeneAussagen, MeineAussagenService } from './meine-aussagen.service';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 const DATUM = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -25,7 +26,7 @@ const TYP: Record<string, string> = {
 @Component({
   selector: 'app-meine-aussagen',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [AussageBlaseComponent, CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div *ngIf="laedt" class="laedt" role="status">
@@ -51,8 +52,7 @@ const TYP: Record<string, string> = {
       </p>
       <ul class="aussagen">
         <li *ngFor="let aussage of daten.aussagen; trackBy: kennung" class="aussage" data-testid="eigene-aussage">
-          <p class="aussage-kopf">
-            <mat-icon aria-hidden="true">record_voice_over</mat-icon>
+          <p appAussageBlase class="aussage-kopf">
             <span class="visually-hidden">Aussage: </span>
             <q class="aussage-text">{{ aussage.text }}</q>
           </p>
@@ -83,12 +83,10 @@ const TYP: Record<string, string> = {
       border-radius: var(--border-radius-large); box-shadow: var(--ebene-1-schatten); overflow-wrap: anywhere;
     }
     .aussage p { margin: 0; }
-    .aussage-kopf { display: flex; align-items: flex-start; gap: 8px; font-weight: 700; }
-    .aussage-kopf mat-icon { flex-shrink: 0; color: var(--akzent-schrift); }
+    .aussage-kopf { font-weight: 700; }
     .aussage-datum, .keine-antwort, .antwort-angaben { font-size: 0.875rem; color: var(--text-leise); }
-    .aussage-datum { margin: 2px 0 8px 32px !important; }
-    .keine-antwort { margin-left: 32px !important; }
-    .antworten { margin-left: 32px; }
+    .aussage-datum { margin: 4px 0 8px !important; }
+    .antworten { margin-left: 16px; }
     .antwort { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--linie); }
     .antwort a { color: var(--primaer-text); text-decoration: underline; min-height: 24px; display: inline-flex; align-items: center; }
     .neu {
@@ -97,7 +95,6 @@ const TYP: Record<string, string> = {
     }
     .neu mat-icon { font-size: 18px; width: 18px; height: 18px; }
     @media (max-width: 479px) {
-      .aussage-datum, .keine-antwort { margin-left: 0 !important; }
       .antworten { margin-left: 0; }
     }
   `],

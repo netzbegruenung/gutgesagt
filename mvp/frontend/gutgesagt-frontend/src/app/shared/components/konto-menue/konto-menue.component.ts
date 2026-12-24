@@ -1,4 +1,7 @@
 import { Component, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
+import { istRedaktion } from '../../../auth/redaktion.guard';
+import { FunktionenService } from '../../../services/funktionen.service';
+import { UEBUNG_EINREICHEN_SCHALTER } from '../../../services/uebung-einreichen.service';
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -147,6 +150,17 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
       >
         <span>Über Gut gesagt</span>
       </a>
+      @if (redaktion()) {
+        <a
+          mat-menu-item
+          class="profilmenue-eintrag"
+          data-testid="redaktion-eintrag"
+          href="/redaktion"
+          (click)="gehe($event, '/redaktion')"
+        >
+          <span>Redaktion</span>
+        </a>
+      }
       @if (admin()) {
         <a
           mat-menu-item
@@ -338,6 +352,9 @@ export class KontoMenueComponent implements OnDestroy {
     kontoVerwaltenUrl(this.seite, this.angaben()),
   );
   readonly admin = computed(() => !!this.userInfo()?.isAdmin);
+  private readonly einreichenAn = inject(FunktionenService).an(UEBUNG_EINREICHEN_SCHALTER);
+  /** Die Seite „Redaktion“: Rolle oder Admin, solange Übungen eingereicht werden. */
+  readonly redaktion = computed(() => this.einreichenAn() && istRedaktion(this.userInfo()));
   /** „Level 4 · 163 Punkte“; ohne Level oder Punkte (Spielgefühl aus) schlicht „Fortschritt“. */
   readonly levelText = computed(() => {
     const level = this.level();

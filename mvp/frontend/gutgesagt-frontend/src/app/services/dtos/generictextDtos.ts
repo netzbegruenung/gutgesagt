@@ -23,6 +23,7 @@ export interface AddGenericTextRequest {
     statement_text?: string;
     /** Mit Text: die Themen der Aussage (#455); eine vorhandene mit Themen behaelt ihre. */
     themen?: string[];
+    themen_wahl?: boolean;
     /** Die Person hat diese vorhandene Hintergrundinfo (ID) gesehen und speichert trotzdem. */
     trotz_dublette_von?: string;
     /** Die Person nimmt diese eigene vorhandene Hintergrundinfo (ID): sie haengt dann an der Aussage. */

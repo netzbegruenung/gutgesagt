@@ -10,6 +10,7 @@ import {
   MusterHinweiseResponse,
   SuchenOhneTrefferResponse,
   TeamlinksResponse,
+  EinstiegResponse,
   TageszahlenResponse,
   VorgaengeResponse,
   WochenzahlenResponse,
@@ -126,6 +127,13 @@ export class MetricsService {
   /** Angefangen und abgeschlossen je Vorgang und Tag (nur Zahlen). */
   getVorgaenge(tage: number, still = false): Observable<VorgaengeResponse> {
     return this.http.get<VorgaengeResponse>(`${this.baseUrl}/vorgaenge?tage=${tage}`, {
+      context: still ? stillerKontext() : undefined,
+    });
+  }
+
+  /** Wie weit neue Konten kommen (gerundete Summen). */
+  getEinstieg(still = false): Observable<EinstiegResponse> {
+    return this.http.get<EinstiegResponse>(`${this.baseUrl}/einstieg`, {
       context: still ? stillerKontext() : undefined,
     });
   }

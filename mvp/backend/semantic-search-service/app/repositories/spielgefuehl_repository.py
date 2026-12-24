@@ -14,6 +14,7 @@ from domain.spielgefuehl import (
     STIMMEN_WORTLAUTE,
     Stufe,
     quest_einwilligung_seit,
+    themen_einwilligung_seit,
 )
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import SpielgefuehlZeile
@@ -179,6 +180,14 @@ class SpielgefuehlRepository:
         ``fuer_mich`` eingewilligt hat (domain/spielgefuehl.py
         ``quest_einwilligung_seit``), oder None.
         """
+        return quest_einwilligung_seit(self._antworten(user_id))
+
+    def themen_einwilligung_seit(self, user_id: str) -> Optional[datetime]:
+        """Wie ``quest_einwilligung_seit`` fuer die ``THEMEN_WORTLAUTE``, oder None."""
+        return themen_einwilligung_seit(self._antworten(user_id))
+
+    def _antworten(self, user_id: str) -> list:
+        """Alle Antworten der Kennung als (Wortlaut, Stufe, Zeitpunkt), juengste zuerst."""
         with self.db.get_session() as session:
             zeilen = session.execute(
                 select(
@@ -192,10 +201,10 @@ class SpielgefuehlRepository:
                     SpielgefuehlZeile.id.desc(),
                 )
             ).all()
-        return quest_einwilligung_seit(
+        return [
             (wortlaut, _stufe(stufe), zeitpunkt)
             for wortlaut, stufe, zeitpunkt in zeilen
-        )
+        ]
 
     def teilnehmende(self) -> Dict[str, Teilnahme]:
         """

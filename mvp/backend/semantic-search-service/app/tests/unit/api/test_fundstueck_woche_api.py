@@ -244,16 +244,8 @@ class TestSchutzDerWege:
         with patch(
             "api.v1.einwurf.schalter_wirksam",
             side_effect=lambda name, _: name == "wege_monatsdeckel",
-        ) as wirksam:
-            yield wirksam
-
-    def test_schalter_aus_merkt_sich_keine_person(self, client, repository, schalter):
-        schalter.side_effect = lambda name, _: False
-
-        client.post(WEG, json=_weg("melden"), headers=KIM)
-
-        assert repository.weg_waehlen.call_args.kwargs["zaehlen"] is True
-        assert wege_monatsdeckel._zaehler == {}
+        ):
+            yield
 
     @staticmethod
     def _gezaehlt(repository):

@@ -1,0 +1,110 @@
+/* Gemeinsam für „Übung einreichen“ und „Redaktion“: eine schmale Spalte. */
+.seite {
+  box-sizing: border-box;
+  max-width: 592px;
+  margin-inline: auto;
+  padding: 16px;
+  color: var(--text);
+}
+
+h2 {
+  margin: 24px 0 8px;
+  font-size: 18px;
+}
+
+label,
+.feldname,
+legend {
+  display: block;
+  margin: 12px 0 4px;
+  font-weight: 700;
+}
+
+input[type='text'],
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  background: var(--flaeche);
+  color: var(--text);
+  font: 16px PTSans, sans-serif;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.urteil {
+  margin-top: 4px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.wahl {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.karte {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--linie);
+  border-radius: 12px;
+  background: var(--flaeche);
+  overflow-wrap: anywhere;
+}
+
+.karte p {
+  margin: 0 0 8px;
+}
+
+.knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.knoepfe mat-form-field {
+  width: 240px;
+  max-width: 100%;
+}
+
+.leise {
+  color: var(--text-leise);
+}
+
+.fehler {
+  font-weight: 700;
+}
+
+/* Bleibt beim Scrollen sichtbar */
+.meldung {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  background: var(--flaeche);
+  color: var(--text);
+}
+
+.meldung:not(:empty) {
+  padding: 8px 0;
+}
+
+.eigene-aussage { display: inline-block; vertical-align: middle; }

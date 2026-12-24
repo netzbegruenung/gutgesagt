@@ -85,8 +85,6 @@ h3 a:focus-visible::after {
 .frage {
   margin-right: 26px;
   align-self: flex-start;
-  border-radius: 18px 18px 18px 4px;
-  background: var(--blase-aussage);
 }
 
 .frage h3 {

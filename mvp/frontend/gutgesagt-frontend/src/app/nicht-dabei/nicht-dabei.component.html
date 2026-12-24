@@ -6,8 +6,8 @@
         <p class="aehnliche-titel" [id]="listenId">Ähnliche Aussagen</p>
         <ul class="aehnliche" [attr.aria-labelledby]="listenId">
             <li *ngFor="let aussage of aehnliche" class="aehnliche-eintrag">
-                <a class="aehnliche-aussage hover-karte" [routerLink]="['/result']" [queryParams]="sucheNach(aussage)">
-                    <span class="aussage-text">{{ aussage.text }}</span>
+                <a appAussageBlase class="aehnliche-aussage hover-karte" [routerLink]="['/result']" [queryParams]="sucheNach(aussage)">
+                    <span class="aussage-text">„{{ aussage.text }}“</span>
                 </a>
                 <!-- Ohne Treffer: die vorhandenen Antworten als eigener Link, daneben das Schreiben
                      (UX-Review 26.11.); erst fuer die aehnliche Aussage, dann fuer die eigene Formulierung (#617) -->

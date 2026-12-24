@@ -424,8 +424,10 @@ describe('FangkorbComponent', () => {
       const schritte = Array.from(fixture.nativeElement.querySelectorAll('.dreiklang li') as NodeListOf<HTMLElement>).map(
         (li) => li.textContent!.trim(),
       );
-      expect(schritte[1]).toContain('⚗️');
-      expect(schritte[2]).toContain('🖋️');
+      expect(schritte.length).toBe(3);
+      expect(Array.from(fixture.nativeElement.querySelectorAll('.dreiklang img') as NodeListOf<HTMLImageElement>).map((i) => i.getAttribute('src'))).toEqual(
+        ['perlen/ablegen.svg', 'perlen/satz.svg', 'perlen/antwort.svg'],
+      );
     });
 
     it('legt Einwerfen am Desktop als einen Knopf oben in die Seitenleiste', () => {
@@ -437,7 +439,7 @@ describe('FangkorbComponent', () => {
       // Nur einer: derselbe Knopf wie am Handy, nicht doppelt
       expect(knoepfe.length).toBe(1);
       expect(knopf.closest('.steuerung')).toBeTruthy();
-      expect(knopf.querySelector('.knopf-emoji')!.textContent!.trim()).toBe('📥');
+      expect(knopf.querySelector('.knopf-emoji img')!.getAttribute('src')).toBe('perlen/ablegen.svg');
       expect(knopf.querySelector('.knopf-wort')!.textContent!.trim()).toBe('Fundstück ablegen');
 
       klicken(knopf);
@@ -576,7 +578,7 @@ describe('FangkorbComponent', () => {
       expect(zeile).not.toBeNull();
       expect(zeile.closest('[role="status"]')).not.toBeNull();
       expect(zeile.querySelector('.destillier-moment-titel')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        '⚗️In einem Satz. „Tempolimit spart sofort.“',
+        'In einem Satz. „Tempolimit spart sofort.“',
       );
       expect(zeile.querySelector('.destillier-moment-satz')!.textContent!.trim()).toBe(
         'Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.',

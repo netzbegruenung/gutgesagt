@@ -560,7 +560,10 @@ describe('ResultViewComponent: Nicht dabei?', () => {
   }
 
   function aehnliche(seite: HTMLElement): string[] {
-    return Array.from(seite.querySelectorAll('.aehnliche-aussage .aussage-text')).map((e) => (e.textContent ?? '').trim());
+    return Array.from(seite.querySelectorAll('.aehnliche-aussage .aussage-text')).map((e) =>
+      // Das Zitat steht in „…“; ohne sie bliebe der Text mit Zeichen stehen
+      (e.textContent ?? '').trim().replace(/^„(.*)“$/, '$1'),
+    );
   }
 
   it('sagt ohne Treffer, dass noch nichts drin ist, und zeigt aehnliche Aussagen', () => {
@@ -1570,7 +1573,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
 
       expect(umschalter.getAttribute('aria-expanded')).toBe('true');
       expect(seite.querySelector<HTMLElement>('#erkannt-liste')!.hidden).toBeFalse();
-      expect(texte(seite, '.erkannt-liste a')).toEqual(AEHNLICH.map((a) => a.text));
+      expect(texte(seite, '.erkannt-liste a')).toEqual(AEHNLICH.map((a) => `„${a.text}“`));
     });
   }
 
@@ -1796,7 +1799,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
       ],
     }), [anderAlsAlternative, ...AEHNLICH]);
 
-    expect(texte(seite, '.erkannt-liste a')).withContext('eingeklappte Aussage waehlbar').toContain(ANDERE);
+    expect(texte(seite, '.erkannt-liste a')).withContext('eingeklappte Aussage waehlbar').toContain(`„${ANDERE}“`);
     expect(seite.querySelector('app-themen-filter')).toBeNull();
     expect(themenDerTreffer(antwort({ k: [mitThema(andere('commentary', 'a-1', 0.8), ERNAEHRUNG)] }))
       .map((t) => t.schluessel)).withContext('ohne erkannte Aussage alle Themen').toEqual(['ernaehrung']);

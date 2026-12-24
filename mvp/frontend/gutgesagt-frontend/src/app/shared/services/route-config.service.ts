@@ -168,6 +168,13 @@ export class RouteConfigService {
           showContributeButton: false
         };
 
+      // Übungen einreichen und freigeben (Schalter uebung_einreichen)
+      case '/ueben/einreichen':
+        return { pageTitle: 'Übung einreichen', showBackButton: true, showContributeButton: false };
+
+      case '/redaktion':
+        return { pageTitle: 'Redaktion', showBackButton: true, showContributeButton: false };
+
       // Kontern-Häppchen der Woche (Schalter haeppchen), ohne Konto; am Desktop Titel und
       // Übung in einer Lesespalte („noch nicht so ganz balanced“, 09.12.2026)
       case ROUTES.HAEPPCHEN:

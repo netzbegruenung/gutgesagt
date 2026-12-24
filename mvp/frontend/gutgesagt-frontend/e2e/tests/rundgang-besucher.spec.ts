@@ -6,11 +6,12 @@ import { KONTO } from './konto';
  * Rundgang und Zurück im Browser: Zurück beendet den Rundgang, statt den Schritt auf der
  * vorigen Seite stehen zu lassen. Läuft als Besucher (Projekt „besucher“) und legt keine
  * Inhalte an; ohne Konto ist Selbst beitragen die Bildergeschichte auf /mit-konto, der Test
- * zum Menü meldet sich am Ende über die Direktanmeldung an.
+ * dazu meldet sich am Ende über die Direktanmeldung an.
  */
 test('Besucher: Zurück im Browser beendet den Rundgang, er lässt sich neu starten', async ({ page }) => {
   await page.goto('/search');
-  await page.getByRole('button', { name: 'Rundgang (1 Min.)' }).click();
+  await page.locator('app-footer .help-button').click();
+  await page.locator('app-help-dialog [data-rundgang-id="antwort-finden"]').click();
   await expect(page.locator('.blase h3')).toHaveText('Aussage eingeben');
   await page.locator('.blase .weiter').click();
   await expect(page.locator('.blase h3')).toHaveText('Passende Treffer', { timeout: 45_000 });
@@ -23,15 +24,13 @@ test('Besucher: Zurück im Browser beendet den Rundgang, er lässt sich neu star
   await expect(page.locator('app-rundgang .blase')).toHaveCount(0);
   await expect(page.locator('app-rundgang .sperre')).toHaveCount(0);
   await expect(page.locator('app-rundgang .kegel')).toHaveCount(0);
-  // Die Startseite ist wieder bedienbar, das Band kommt in diesem Besuch nicht zurück
-  const feld = page.locator('app-search.tuer-suche [name="searchQuery"]');
+  // Die Startseite ist wieder bedienbar
+  const feld = page.locator('app-search [name="searchQuery"]');
   await feld.fill('Windräder töten Vögel');
   await expect(feld).toHaveValue('Windräder töten Vögel');
-  await expect(page.getByRole('button', { name: 'Rundgang (1 Min.)' })).toHaveCount(0);
 
-  // Über „Mehr“ → „Rundgänge“ (Hilfe bei der Liste) neu starten: wieder ab Schritt 1
-  await page.locator('app-hauptnavigation .mehr-knopf').click();
-  await page.locator('.mehr-menue .mehr-rundgaenge').click();
+  // Über „Hilfe“ im Fuß neu starten: wieder ab Schritt 1
+  await page.locator('app-footer .help-button').click();
   await page.locator('app-help-dialog [data-rundgang-id="antwort-finden"]').click();
   await expect(page.locator('.blase h3')).toHaveText('Aussage eingeben');
 });
@@ -82,30 +81,17 @@ async function bildergeschichte(page: Page): Promise<void> {
   await kontrastPruefen(page, ['.mk-schritt-satz', '.mk-weiter-suchen']);
 }
 
-test('Besucher: Hilfe startet Selbst beitragen als Bildergeschichte', async ({ page }) => {
+test('Besucher: Hilfe startet Selbst beitragen als Bildergeschichte, nach der Anmeldung Mitschreiben', async ({ page }) => {
   await page.goto('/search');
-  // Ohne Konto steht Hilfe direkt in der unteren Leiste
-  await page.locator('app-hauptnavigation .hilfe-knopf').click();
+  // Ohne Konto steht Hilfe im Fuß
+  await page.locator('app-footer .help-button').click();
 
   const knopf = page.locator('app-help-dialog .rundgang-mitmachen');
-  await expect(knopf).toHaveText('Selbst beitragen (3 Bilder)');
+  await expect(knopf).toHaveText('Mitschreiben (3 Bilder)');
   await expect(knopf).not.toHaveAttribute('aria-disabled', 'true');
   await knopf.click();
   await expect(page.locator('app-help-dialog')).toHaveCount(0);
   await expect(page.locator('app-rundgang .blase')).toHaveCount(0);
-  await bildergeschichte(page);
-});
-
-test('Besucher: „Mehr“ → „Rundgänge“ startet Selbst beitragen als Bildergeschichte, nach der Anmeldung Beitragen', async ({ page }) => {
-  await page.goto('/search');
-  await page.locator('app-hauptnavigation .mehr-knopf').click();
-  await page.locator('.mehr-menue .mehr-rundgaenge').click();
-
-  const eintrag = page.locator('app-help-dialog .rundgang-mitmachen');
-  await expect(eintrag).toContainText('Selbst beitragen (3 Bilder)');
-  await expect(eintrag).not.toHaveAttribute('aria-disabled', 'true');
-  await eintrag.scrollIntoViewIfNeeded();
-  await eintrag.click();
   await bildergeschichte(page);
 
   // Im Dev-Stack ohne Keycloak über die Login-Auswahl; danach geht es nach Beitragen
@@ -114,5 +100,5 @@ test('Besucher: „Mehr“ → „Rundgänge“ startet Selbst beitragen als Bil
   await page.locator('input[formControlName="email"]').fill(KONTO.email);
   await page.locator('input[formControlName="password"]').fill(KONTO.passwort);
   await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/(contribute|einwilligung)/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/(mitschreiben\/fund|einwilligung)/, { timeout: 20_000 });
 });

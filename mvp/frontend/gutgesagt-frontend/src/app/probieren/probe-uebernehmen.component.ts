@@ -21,6 +21,8 @@ import { Probe } from './probe-speicher';
 import { PROBE_TEXTE, uebernahmeWortlaut } from './probe-texte';
 import { BEISPIEL_AUSSAGE } from './probe-beispiele';
 import { AUSSAGE_MIN_ZEICHEN } from '../services/statement.service';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /**
  * Nach dem Anmelden (Jura-Akte 09.12.2026, Bedingung 5): Erst kommen die Einwilligungen wie
@@ -34,7 +36,7 @@ import { AUSSAGE_MIN_ZEICHEN } from '../services/statement.service';
 @Component({
   selector: 'app-probe-uebernehmen',
   standalone: true,
-  imports: [Cc0HinweisComponent],
+  imports: [AussageBlaseComponent, ZeichenComponent, Cc0HinweisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="spalte">
@@ -45,13 +47,13 @@ import { AUSSAGE_MIN_ZEICHEN } from '../services/statement.service';
         <h2 class="titel" tabindex="-1" #titel>{{ wortlaut().frage }}</h2>
         <article class="karte probe" data-testid="probe-entwurf">
           @if (p.art === 'kommentar') {
-            <div class="kk"><span class="typ" aria-hidden="true">💬</span>
+            <div class="kk"><app-zeichen class="typ" z="antwort" />
               <div><span class="tag"><span aria-hidden="true">👁</span> Entwurf</span><h3>{{ p.titel }}</h3></div>
             </div>
             <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
             <p class="satz">{{ p.text }}</p>
           } @else {
-            <div class="kk"><span class="typ" aria-hidden="true">✨</span>
+            <div class="kk"><app-zeichen class="typ" z="fund" />
               <div><span class="tag"><span aria-hidden="true">👁</span> Entwurf</span><h3>{{ p.hinweis || p.link }}</h3></div>
             </div>
             <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
@@ -66,7 +68,7 @@ import { AUSSAGE_MIN_ZEICHEN } from '../services/statement.service';
             <label class="aussage-option">
               <input type="radio" name="aussage" value="beispiel" #ersteWahl
                      [checked]="wahl() === 'beispiel'" (change)="waehlen('beispiel')" data-testid="aussage-beispiel">
-              <span>„{{ beispielAussage }}“</span>
+              <span appAussageBlase>„{{ beispielAussage }}“</span>
             </label>
             <label class="aussage-option">
               <input type="radio" name="aussage" value="eigene"

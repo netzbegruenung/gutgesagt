@@ -7,6 +7,7 @@ import {
   MatSnackBarLabel,
   MatSnackBarRef,
 } from '@angular/material/snack-bar';
+import { ZeichenComponent } from '../../zeichen/zeichen.component';
 
 /** Was die Snackbar mit Symbol zeigt. */
 export interface IconSnackbarDaten {
@@ -26,11 +27,11 @@ export interface IconSnackbarDaten {
 @Component({
   selector: 'app-icon-snackbar',
   standalone: true,
-  imports: [MatButtonModule, MatSnackBarLabel, MatSnackBarActions, MatSnackBarAction],
+  imports: [ZeichenComponent, MatButtonModule, MatSnackBarLabel, MatSnackBarActions, MatSnackBarAction],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div matSnackBarLabel class="icon-snackbar-text">
-      <span class="icon-snackbar-icon" aria-hidden="true">{{ daten.icon }}</span>
+      <app-zeichen class="icon-snackbar-icon" [z]="daten.icon" />
       <span>{{ daten.text }}</span>
     </div>
     <div matSnackBarActions>

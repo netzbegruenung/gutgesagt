@@ -18,6 +18,7 @@ import {
   Haeppchen,
   HaeppchenAdminListe,
   HaeppchenArt,
+  HaeppchenEntwurf,
   HaeppchenInhalt,
   HaeppchenService,
 } from '../../services/haeppchen.service';
@@ -65,12 +66,12 @@ const ZUSTAND_TEXT: Record<HaeppchenZustand, string> = { frei: 'Freigegeben', en
 /** Symbol der Wochenübersicht je Zustand (Material Icons) */
 const ZUSTAND_ZEICHEN: Record<HaeppchenZustand, string> = { frei: 'check_circle', entwurf: 'edit_note', leer: 'radio_button_unchecked' };
 
-function leererInhalt(): HaeppchenInhalt {
+function leererInhalt(): HaeppchenEntwurf {
   return {
     kontext: '',
     aussage: '',
     antworten: [0, 1, 2].map(() => ({ text: '', urteil: '', etikett: '', mit_quelle: false })),
-    beste: 'b',
+    beste: null,
     restsatz: '',
     regel: '',
     beispiel: '',
@@ -177,6 +178,9 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
                   <span class="leise">{{ h.inhalt.kontext }}</span>
                   <p class="aussage">„{{ h.inhalt.aussage }}“</p>
                   <span>{{ h.inhalt.regel }}</span>
+                  @if (h.eingereicht) {
+                    <p class="leise" data-testid="eingereicht-hinweis">{{ EINGEREICHT }}</p>
+                  }
                 </div>
               }
             </li>
@@ -207,6 +211,25 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
         </p>
       </section>
 
+      @if (l.eingereichte_fruehere?.length) {
+        <details class="karte zu" data-testid="eingereichte-fruehere">
+          <summary>Eingereichte aus früheren Wochen ({{ l.eingereichte_fruehere!.length }})</summary>
+          <ul class="arten">
+            @for (h of l.eingereichte_fruehere; track h.woche + h.art) {
+              <li class="art" data-testid="eingereicht-frueher">
+                <span class="bild" aria-hidden="true">{{ artBild[h.art] }}</span>
+                <div class="name"><strong>{{ artName[h.art] }}</strong> <span class="leise">{{ wocheText(h.woche) }}</span></div>
+                <div class="knoepfe">
+                  <button mat-button type="button" (click)="entfernen(h)" [disabled]="speichernd"
+                          [attr.aria-label]="'Häppchen ' + artName[h.art] + ', ' + wocheText(h.woche) + ' entfernen'">Entfernen</button>
+                </div>
+                <p class="vorschau">„{{ h.inhalt.aussage }}“</p>
+              </li>
+            }
+          </ul>
+        </details>
+      }
+
       @if (bearbeitet; as b) {
         <section class="karte formular-karte" aria-labelledby="formular-titel" data-testid="haeppchen-formular-karte">
           <div class="kopf">
@@ -224,6 +247,9 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
           </div>
           @if (fh?.freigegeben) {
             <p class="leise hinweis-frei" data-testid="hinweis-frei">Freigegeben. Speichern macht es wieder zum Entwurf.</p>
+          }
+          @if (fh?.eingereicht) {
+            <p class="leise hinweis-frei" data-testid="formular-eingereicht">{{ EINGEREICHT }}</p>
           }
           <form class="formular" #formular="ngForm" (ngSubmit)="speichern()" data-testid="haeppchen-formular">
             @if (l.vorlagen[b.art]) {
@@ -276,7 +302,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>Wirkt am besten</mat-label>
-              <mat-select name="beste" [(ngModel)]="inhalt.beste" required>
+              <mat-select name="beste" [(ngModel)]="inhalt.beste" required [aria-describedby]="inhalt.beste ? '' : 'beste-fehlt'">
                 <mat-option value="a">A</mat-option>
                 <mat-option value="b">B</mat-option>
                 <mat-option value="c">C</mat-option>
@@ -315,8 +341,11 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
               <input matInput name="quelle" [(ngModel)]="inhalt.quelle" [maxlength]="l.grenzen['quelle']" required />
               <mat-hint>nur der Werktitel, keine Personennamen</mat-hint>
             </mat-form-field>
+            @if (!inhalt.beste) {
+              <p id="beste-fehlt" class="fehlt breit" data-testid="beste-fehlt">Wähl noch, welche Antwort am besten wirkt.</p>
+            }
             <div class="knoepfe">
-              <button mat-flat-button color="primary" type="submit" [disabled]="!vollstaendig() || speichernd"
+              <button mat-flat-button color="primary" type="submit" [attr.aria-describedby]="inhalt.beste ? null : 'beste-fehlt'" [disabled]="!vollstaendig() || speichernd"
                       data-testid="haeppchen-speichern">Als Entwurf speichern</button>
               <button mat-stroked-button type="button" (click)="schliessen()" data-testid="haeppchen-abbrechen">Abbrechen</button>
               @if (eintrag(b.woche, b.art); as h) {
@@ -343,6 +372,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
     `
       h2 { margin: 0 0 12px; }
       .leise { color: var(--text-leise); }
+      .fehlt { margin: 0; font-weight: 700; }
       .tuer {
         display: flex; align-items: center; gap: 16px; margin: 0 0 16px; padding: 12px 16px;
         border-radius: var(--border-radius-medium); border: 1px solid var(--hinweis-rand); background: var(--hinweis-tint);
@@ -374,6 +404,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
       .vorschau { grid-column: 2 / 4; padding: 8px 12px; background: var(--mulde); border-radius: var(--border-radius-medium); }
       .vorschau .aussage { margin: 2px 0; font-weight: 600; }
       .vorschau .leise { font-size: var(--schrift-meta); }
+      .vorschau p:last-child { margin-bottom: 0; }
       p.vorschau { margin: 0; font-size: var(--schrift-meta); }
       .knoepfe.schnell { margin: 0 16px 8px; }
       .knoepfe.schnell:empty { display: none; }
@@ -433,12 +464,13 @@ export class HaeppchenPflegeComponent implements OnInit {
   speichernd = false;
   /** Woche und Art im Formular; null: Formular zu */
   bearbeitet: { woche: string; art: HaeppchenArt } | null = null;
-  inhalt: HaeppchenInhalt = leererInhalt();
+  inhalt: HaeppchenEntwurf = leererInhalt();
   /** Die Wochen nach dieser, in der Übersicht „Nächste Wochen“ */
   naechsteWochen: string[] = [];
   /** Aktionen aufgeklappt; erst dann lädt ihre Liste */
   saalOffen = false;
 
+  protected readonly EINGEREICHT = 'Aus einer Einreichung. Zurückziehen löscht auch deine Änderungen.';
   protected readonly wocheText = wocheText;
   protected readonly wocheKurz = wocheKurz;
   protected readonly artName = ART_NAME;
@@ -493,6 +525,7 @@ export class HaeppchenPflegeComponent implements OnInit {
     const da = (s: string | null | undefined) => !!s && s.trim().length > 0;
     return (
       !!this.bearbeitet &&
+      !!i.beste &&
       [i.kontext, i.aussage, i.regel, i.beispiel, i.warum_begriff, i.warum, i.quelle].every(da) &&
       i.antworten.every((a) => da(a.text) && da(a.urteil))
     );
@@ -525,12 +558,13 @@ export class HaeppchenPflegeComponent implements OnInit {
   }
 
   speichern(): void {
-    if (!this.vollstaendig() || this.speichernd || !this.bearbeitet) {
+    const { beste } = this.inhalt;
+    if (!this.vollstaendig() || !beste || this.speichernd || !this.bearbeitet) {
       return;
     }
     const { woche, art } = this.bearbeitet;
     this.speichernd = true;
-    this.service.festlegen(woche, art, zumSpeichern(this.inhalt)).subscribe({
+    this.service.festlegen(woche, art, zumSpeichern({ ...this.inhalt, beste })).subscribe({
       next: (daten) => {
         this.speichernd = false;
         this.uebernehmen(daten);
@@ -625,6 +659,7 @@ export class HaeppchenPflegeComponent implements OnInit {
           this.liste = {
             ...this.liste,
             haeppchen: this.liste.haeppchen.filter((x) => !(x.woche === h.woche && x.art === h.art)),
+            eingereichte_fruehere: this.liste.eingereichte_fruehere?.filter((x) => !(x.woche === h.woche && x.art === h.art)),
           };
         }
         this.schliessen();
@@ -664,7 +699,7 @@ export class HaeppchenPflegeComponent implements OnInit {
     this.naechsteWochen = Array.from({ length: WOCHEN_VORAUS - 1 }, (_, i) => tagePlus(daten.woche, 7 * (i + 1)));
   }
 
-  private kopie(inhalt: HaeppchenInhalt): HaeppchenInhalt {
+  private kopie(inhalt: HaeppchenInhalt): HaeppchenEntwurf {
     return {
       ...leererInhalt(),
       ...inhalt,

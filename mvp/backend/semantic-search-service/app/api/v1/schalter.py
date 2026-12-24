@@ -75,6 +75,8 @@ class SchalterResponse(BaseModel):
     stufe: str = "aus"
     # Ob intern und 50/50 gehen
     gestaffelt: bool = True
+    # "release" (Release-Schalter) oder "option" (Instanz-Option)
+    zweck: str
 
 
 class InternEintrag(BaseModel):

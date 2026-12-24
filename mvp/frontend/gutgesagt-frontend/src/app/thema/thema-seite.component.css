@@ -57,11 +57,13 @@
 
 .karte {
   display: grid;
-  gap: 6px;
+  justify-items: start;
+  gap: 8px;
   padding: var(--spacing-md);
   background: var(--flaeche);
-  border: 1px solid var(--linie);
-  border-radius: var(--border-radius-medium);
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-large);
+  box-shadow: var(--ebene-1-schatten);
   color: var(--text);
   text-decoration: none;
   overflow-wrap: anywhere;

@@ -27,6 +27,7 @@ import {
   ergebnisSatz,
   nutzungText,
 } from './konter-probe';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /**
  * Konter-Probe (#786): eine Aussage, drei echte Antworten in verschiedenen Stilen. Wer
@@ -42,7 +43,7 @@ import {
   selector: 'app-konter-probe',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatProgressSpinnerModule, KartenlisteComponent],
+  imports: [AussageBlaseComponent, RouterLink, MatButtonModule, MatProgressSpinnerModule, KartenlisteComponent],
   templateUrl: './konter-probe.component.html',
   styleUrls: ['./konter-probe.component.css'],
 })
@@ -78,7 +79,7 @@ export class KonterProbeComponent implements OnInit {
   readonly hatWeitere = computed(() => this.index() + 1 < (this.proben()?.length ?? 0));
 
   private readonly ergebnis = viewChild<ElementRef<HTMLElement>>('ergebnis');
-  private readonly spruch = viewChild<ElementRef<HTMLElement>>('spruch');
+  private readonly spruch = viewChild('spruch', { read: ElementRef<HTMLElement> });
 
   private readonly ende$ = new Subject<void>();
   private readonly wiederholung = new LadeWiederholung(this.ende$);

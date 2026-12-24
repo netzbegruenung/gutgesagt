@@ -35,6 +35,11 @@ type Ebene = 'start' | 'hilfe' | 'einstellungen';
         <button type="button" class="zeile" data-testid="blatt-einstellungen" (click)="zu('einstellungen')">
           <img class="zeichen" src="perlen/einstellungen.svg" alt="" width="28" height="28"><span class="wort">Einstellungen</span><span class="weiter" aria-hidden="true">›</span>
         </button>
+        @if (konto.redaktion()) {
+          <a class="zeile" data-testid="redaktion-eintrag" href="/redaktion" (click)="gehe($event, '/redaktion')">
+            <img class="zeichen" src="perlen/mitschreiben.svg" alt="" width="28" height="28"><span class="wort">Redaktion</span><span class="weiter" aria-hidden="true">›</span>
+          </a>
+        }
         @if (konto.admin()) {
           <a class="zeile" data-testid="admin-eintrag" href="/admin/dashboard" (click)="gehe($event, '/admin/dashboard')">
             <img class="zeichen" src="perlen/admin.svg" alt="" width="28" height="28"><span class="wort">Admin<app-offene-meldungen-zahl></app-offene-meldungen-zahl></span><span class="weiter" aria-hidden="true">›</span>

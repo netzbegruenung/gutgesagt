@@ -9,6 +9,7 @@ import { HAND, SCHATTEN } from '../shared/marke/hand';
 import { BlockiertAusblenden } from '../services/blockieren.service';
 import { TEXTE } from '../start-raster/raster';
 import { WeitereKarte } from './weitere-karten';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
 export const AEHNLICHE_FRAGEN = 'Ähnliche Fragen';
@@ -23,7 +24,7 @@ export const ZUERST = 3;
 @Component({
   selector: 'app-weitere-karten',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [AussageBlaseComponent, NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (g of gruppen(); track g.art) {
@@ -34,7 +35,7 @@ export const ZUERST = 3;
             <li class="kachel antwort hover-drehen" data-testid="weitere-karte">
               <!-- Die Frage nur, wenn sie eine andere ist als die der Seite (Maintainer 22.12.2026) -->
               @if (k.art === 'aehnlich') {
-                <div class="nachricht frage">
+                <div appAussageBlase class="nachricht frage">
                   <h3 class="zeilen"><ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ k, text: '„' + k.aussage + '“' }" /></h3>
                 </div>
               }

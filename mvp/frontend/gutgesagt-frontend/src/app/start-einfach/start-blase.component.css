@@ -30,7 +30,7 @@
   background: var(--blase);
   border-radius: calc(11 * var(--k));
   box-shadow: 0 0 0 calc(0.75 * var(--k)) var(--blase-rand), 0 2px 5px var(--schatten),
-    0 var(--schatten-tiefe) calc(2 * var(--schatten-tiefe)) -4px var(--schatten), var(--start-blase-schein, 0 0 transparent);
+    0 var(--schatten-tiefe) calc(2 * var(--schatten-tiefe)) -4px var(--schatten);
 }
 
 .zipfel {
@@ -269,6 +269,43 @@ p {
     width: 22px;
     height: 22px;
   }
+}
+
+/* ----- Nachtröhre (23.12.2026): nur die Startblase, im Dunkeln. Röhre 2 px, Schein nur nach innen,
+   keine Kante. --gg-blase lässt sie beim Wechsel angehen (styles/sonne.css) */
+.zuendet {
+  position: absolute;
+  left: 0;
+  top: 20%;
+  width: 15px;
+  height: 58%;
+  opacity: 0;
+  background: linear-gradient(90deg, #0c2d20 0 2px, #06241a 2px 45%, transparent);
+  mask-image: linear-gradient(transparent, #000 14% 86%, transparent);
+}
+
+:host-context(html[data-theme='dark']) .form {
+  --roehre: color-mix(in srgb, #46f59a calc(var(--gg-blase) * 100%), #1f5a40);
+}
+
+:host-context(html[data-theme='dark']) .flaeche {
+  background: #06241a;
+  box-shadow: inset 0 0 0 2px var(--roehre), inset 0 0 18px 7px rgb(70 245 154 / calc(var(--gg-blase) * 0.42));
+}
+
+:host-context(html[data-theme='dark']) .zipfel {
+  fill: #06241a;
+  stroke: var(--roehre);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+
+:host-context(html[data-theme='dark']) .zipfel path {
+  d: path('M11 52.6 L8 63 L23.5 53.4');
+}
+
+:host-context(html[data-theme='dark']) .zipfel.rand {
+  display: none;
 }
 
 @media (forced-colors: active) {

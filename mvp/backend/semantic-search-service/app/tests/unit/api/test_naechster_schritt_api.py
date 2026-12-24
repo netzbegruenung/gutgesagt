@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from api.v1.naechster_schritt import Quellen, get_quellen, router
+from services.beitrag_fuer_aufrufer import Aufrufer
 from core.config import Settings
 from dependencies import get_settings
 from services.naechster_schritt import Brachflaeche
@@ -58,14 +59,15 @@ class FalscheQuellen:
     async def beitraege(self, person):
         return await self._wert("beitraege")
 
-    async def frische_antworten(self, person):
+    async def frische_antworten(self, aufrufer):
+        assert aufrufer.kennung == "kim-1"
         return await self._wert("frische_antworten")
 
     async def brachflaeche(self):
         return await self._wert("brachflaeche")
 
-    async def fangkorb_offen(self, person):
-        assert person == "kim-1"
+    async def fangkorb_offen(self, aufrufer):
+        assert aufrufer.kennung == "kim-1"
         return await self._wert("fangkorb_offen")
 
     async def ohne_thema(self):
@@ -237,13 +239,37 @@ def test_gescheiterter_fangkorb_laesst_nur_seine_regel_aus(werte):
     assert [v["art"] for v in vorschlaege] == ["brachflaeche"]
 
 
-def test_quelle_fangkorb_zaehlt_nur_offene_von_anderen():
+@pytest.fixture
+def blockiert(monkeypatch):
+    """kim-1 blockiert anna (GLOSSARY.md "Blockieren")."""
+    monkeypatch.setattr(
+        "api.v1.naechster_schritt.blockierte_kennungen",
+        lambda a: frozenset({"anna"} if a.kennung == "kim-1" else ()),
+    )
+
+
+def test_quelle_frische_antworten_ohne_blockierte(blockiert, monkeypatch):
+    repository = Mock(count_neue_von_anderen=AsyncMock(return_value=4))
+    monkeypatch.setattr(
+        "api.v1.naechster_schritt.get_content_repository", lambda _: repository
+    )
+    quellen = Quellen(Mock(), Settings(), Mock())
+
+    assert asyncio.run(quellen.frische_antworten(Aufrufer("kim-1"))) == 4
+    aufruf = repository.count_neue_von_anderen.await_args
+    assert aufruf.args[0] == "kim-1"
+    assert aufruf.kwargs == {"ohne": frozenset({"anna"})}
+
+
+def test_quelle_fangkorb_zaehlt_nur_offene_von_anderen_ohne_blockierte(blockiert):
     einwuerfe = Mock()
     einwuerfe.count_von_anderen.return_value = 7
     quellen = Quellen(einwuerfe, Settings(), Mock())
 
-    assert asyncio.run(quellen.fangkorb_offen("kim-1")) == 7
-    einwuerfe.count_von_anderen.assert_called_once_with("kim-1", nur_offene=True)
+    assert asyncio.run(quellen.fangkorb_offen(Aufrufer("kim-1"))) == 7
+    einwuerfe.count_von_anderen.assert_called_once_with(
+        "kim-1", nur_offene=True, ohne=frozenset({"anna"})
+    )
 
 
 def test_antwort_nennt_keine_kennung(werte):
