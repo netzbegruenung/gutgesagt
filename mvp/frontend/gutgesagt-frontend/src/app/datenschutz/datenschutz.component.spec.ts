@@ -2239,7 +2239,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   });
 
   // Jura 16.12.2026, Punkte 5–7: „Hinweis geben“, eigene Nachricht an die meldende Person, Hinweis als Feedback
-  it('„Hinweis geben“: Nachricht an die meldende Person, Inhalt am Feedback, „direkt am Treffer“', () => {
+  it('„Hinweis geben“: Nachricht an die meldende Person, Inhalt am Feedback, „direkt auf der Ergebnisseite“', () => {
     const seite = seiteMit();
     expect(abschnittIn(seite, 'Meldungen von Beiträgen')).toContain(
       'Beide Mails verschickt der Dienst automatisch. Aus deiner Meldung enthalten sie nur den Titel des Beitrags. ' +
@@ -2249,7 +2249,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(abschnittIn(seite, 'Feedback')).toContain(
       'Kommt dein Text über „Melden“ an einer Karte, speichern wir dazu, um welchen Beitrag oder welche Aussage es geht.',
     );
-    expect(seite.textContent!.replace(/\s+/g, ' ')).toContain('kannst du uns das direkt am Treffer sagen, auch ohne Konto.');
+    expect(seite.textContent!.replace(/\s+/g, ' ')).toContain('kannst du uns das direkt auf der Ergebnisseite sagen, auch ohne Konto.');
   });
 
   it('feedback_gestoert (Not-Aus): der Absatz unter „Feedback“ steht ohne Schalter', () => {

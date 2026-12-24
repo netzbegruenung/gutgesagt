@@ -368,7 +368,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   readonly testeingabeBeispiel = TESTEINGABE_BEISPIEL;
   private readonly dialog = inject(MatDialog);
   private readonly host = inject(ElementRef);
-  /** Not-Aus suche_rueckmeldung, erst gefragt, wenn Treffer dastehen (FunktionenService.an). */
+  /** Not-Aus suche_rueckmeldung, erst gefragt, wenn ein Ergebnis dasteht (FunktionenService.an). */
   private suchRueckmeldungSchalter: Signal<boolean> | null = null;
   /**
    * Karten, zu denen diese Suche schon eine Suchrueckmeldung geschickt hat; nur im

@@ -9,6 +9,9 @@ import { TeamBeimPruefen } from '../shared/einladung/team-einladung';
 import { TEAM_MERKER_SCHLUESSEL, teamMerkerAblegen, teamMerkerLesen } from './team-merker';
 import { VERHALTENSREGELN } from '../shared/leitbild';
 import { BuehneService } from '../shared/buehne/buehne.service';
+import { of, throwError, Observable } from 'rxjs';
+import { HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
+import { HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 
 const URL = `${environment.baseUrl}/api/v1/einladungen`;
 const SITZUNG = `${environment.baseUrl}/api/check-session`;
@@ -41,6 +44,8 @@ describe('EinladungComponent mit Team', () => {
   let fixture: ComponentFixture<EinladungComponent>;
   let http: HttpTestingController;
   let router: Router;
+  let woche: jasmine.Spy<() => Observable<HaeppchenWoche | null>>;
+  let geuebt: number;
 
   function starten(fragment: string | null) {
     TestBed.configureTestingModule({
@@ -51,6 +56,8 @@ describe('EinladungComponent mit Team', () => {
         provideNoopAnimations(),
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { fragment } } },
+        { provide: HaeppchenService, useValue: { woche } },
+        { provide: HaeppchenGeraet, useValue: { geuebt: () => geuebt } },
       ],
     });
     fixture = TestBed.createComponent(EinladungComponent);
@@ -62,6 +69,8 @@ describe('EinladungComponent mit Team', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    woche = jasmine.createSpy('woche').and.returnValue(of(null));
+    geuebt = 0;
   });
 
   afterEach(() => {
@@ -521,6 +530,75 @@ describe('EinladungComponent mit Team', () => {
       expect(satz).toContain('Was hat dich zuletzt sprachlos gemacht?');
       // Gewinn ohne Versprechen: Zum Start der Vorhut ist der Bestand noch klein
       expect(satz).not.toMatch(/meist|immer|verfehlt/i);
+    });
+
+    describe('erste Übung', () => {
+      const WOCHE = { woche: '2026-12-21', haeppchen: [{ art: 'antworten' }], regeln_gesamt: 1 } as unknown as HaeppchenWoche;
+
+      function beitreten(neu = true) {
+        starten('Code123');
+        pruefen({ einloesbar: true, team: team() }, true);
+        klick('team-ja');
+        http
+          .expectOne(`${URL}/beitreten`)
+          .flush({ team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026' }, nummer: 37, neu });
+        fixture.detectChanges();
+      }
+
+      const uebung = () => el().querySelector<HTMLAnchorElement>('[data-testid="erste-uebung"]');
+
+      it('ist der dritte, nachrangige Knopf zum Üben', () => {
+        woche.and.returnValue(of(WOCHE));
+        beitreten();
+
+        const knoepfe = Array.from(el().querySelectorAll<HTMLAnchorElement>('.team-knoepfe a'));
+        expect(knoepfe.map((k) => k.textContent?.trim()))
+          .toEqual(['Antwort suchen', 'Zu meinen Teams', 'Erste Übung (1 Minute)']);
+        expect(uebung()!.hasAttribute('mat-stroked-button')).toBeTrue();
+        expect(uebung()!.getAttribute('href')).toBe('/ueben');
+      });
+
+      it('steht auch nach dem Rücksprung vom Anlegen des Kontos da', () => {
+        woche.and.returnValue(of(WOCHE));
+        teamMerkerAblegen({ code: 'Code123', kennung: 'team-2026-11-26', oeffentlich: false });
+        starten('Code123');
+        pruefen({ einloesbar: true, team: team({ eigene_nummer: 37 }) }, true);
+
+        expect(uebung()).not.toBeNull();
+      });
+
+      it('fehlt ohne Häppchen (Schalter aus, diese Woche keins)', () => {
+        for (const antwort of [null, { ...WOCHE, haeppchen: [] }]) {
+          TestBed.resetTestingModule();
+          woche.and.returnValue(of(antwort));
+          beitreten();
+          expect(uebung()).toBeNull();
+        }
+      });
+
+      it('fehlt, wenn die Häppchen nicht ladbar sind', () => {
+        woche.and.returnValue(throwError(() => ({ status: 503 })));
+        beitreten();
+
+        expect(uebung()).toBeNull();
+      });
+
+      it('fehlt und fragt nicht, wenn dieses Gerät schon geübt hat', () => {
+        geuebt = 2;
+        woche.and.returnValue(of(WOCHE));
+        beitreten();
+
+        expect(uebung()).toBeNull();
+        expect(woche).not.toHaveBeenCalled();
+      });
+
+      it('fehlt und fragt nicht, wer schon dabei ist', () => {
+        woche.and.returnValue(of(WOCHE));
+        beitreten(false);
+
+        expect(uebung()).toBeNull();
+        expect(woche).not.toHaveBeenCalled();
+      });
     });
 
     it('zeigt neu im Team die vier Verhaltensregeln kurz, je eine Zeile mit Emoji, ohne Bestätigungsklick (14.12.2026)', () => {
