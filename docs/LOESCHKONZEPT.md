@@ -856,7 +856,8 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
   „Content … deleted“ aus dem Anwendungsprotokoll sichern und diese IDs danach erneut löschen.
   Grenzen: Ausgetragene Herkunftsnotizen stehen so nicht im Protokoll; ist der Host weg, ist es
   auch das Protokoll; kommt die 14-Tage-Frist für Anwendungsprotokolle, reicht es nicht mehr für
-  28 Tage.
+  28 Tage. Ganz gelöschte Sätze und Übungen stehen nicht im Protokoll; nach einem Restore können
+  sie wieder auftauchen.
 - **Logs.** Einzelne Zeilen zu entfernen ist nicht vorgesehen. Was darin stehen kann,
   am Code geprüft am 26.10.2026 (Stand nach #284):
   - **Kennungen:** Ab INFO steht in BFF und Semantic-Service keine Kennung im Klartext,
