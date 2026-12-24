@@ -38,6 +38,7 @@ import { RundgangAngebotComponent } from './rundgang/rundgang-angebot.component'
 import { PunkteflugComponent } from './shared/punkteflug/punkteflug.component';
 
 import { ZuletztGenutztService } from './shared/zuletzt-genutzt.service';
+import { WinterSchneeComponent } from './shared/winter/winter-schnee.component';
 
 /** Tab-Titel der Startseite und aller Seiten ohne eigenen Namen, wie <title> in index.html. */
 export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
@@ -60,6 +61,7 @@ export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
     PunkteflugComponent,
     ProbeBandComponent,
     RichtungKopfComponent,
+    WinterSchneeComponent,
 ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
