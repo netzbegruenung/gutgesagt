@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -29,6 +30,7 @@ describe('SortierrundeComponent', () => {
   let http: HttpTestingController;
   let hinweisZeigen: jasmine.Spy;
   let schalter: boolean | null;
+  let gemeinsam = false;
 
   function element(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
@@ -74,6 +76,7 @@ describe('SortierrundeComponent', () => {
   beforeEach(async () => {
     hinweisZeigen = jasmine.createSpy('hinweisZeigen');
     schalter = true;
+    gemeinsam = false;
     await TestBed.configureTestingModule({
       imports: [SortierrundeComponent],
       providers: [
@@ -82,7 +85,7 @@ describe('SortierrundeComponent', () => {
         provideRouter([]),
         provideNoopAnimations(),
         { provide: FEIER_BEWEGUNG, useValue: false },
-        { provide: FunktionenService, useValue: { stand$: () => of(schalter) } },
+        { provide: FunktionenService, useValue: { stand$: () => of(schalter), an: () => signal(gemeinsam) } },
       ],
     }).compileComponents();
     const zustand = TestBed.inject(Art9EinwilligungZustand);
@@ -101,6 +104,43 @@ describe('SortierrundeComponent', () => {
     expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.fortschritt(1));
     expect(element().querySelectorAll('.thema-chip').length).toBe(2);
     expect(element().querySelector('.thema-chip img')?.getAttribute('src')).toBe('themen/klima.svg');
+  });
+
+  describe('„Themen gemeinsam zuordnen“', () => {
+    beforeEach(() => {
+      gemeinsam = true;
+      fixture = TestBed.createComponent(SortierrundeComponent);
+    });
+
+    it('behauptet leer nicht, alle Aussagen hätten ein Thema', () => {
+      starten([]);
+      expect(element().textContent).toContain('für dich nichts einzuordnen');
+      expect(element().textContent).not.toContain('haben schon ein Thema');
+    });
+
+    it('deckt nach der eigenen Wahl auf, ohne „falsch“, und zählt erst dann weiter', () => {
+      starten([aussage(1), aussage(2), aussage(3)]);
+      expect(element().querySelector('[data-testid="sortierrunde-aufgedeckt"]')).toBeNull();
+      tippen('Klima');
+      tippen(SORTIERRUNDE_TEXTE.weiter);
+      const anfrage = http.expectOne(ZUORDNEN_URL);
+      expect(anfrage.request.body.wahl).toBeTrue();
+      anfrage.flush({
+        statement_id: aussage(1).statement_id,
+        themen: [],
+        uebernommen: true,
+        stimme: { meine: ['klima'], andere: [{ ...THEMEN[1], anzahl: 2 }], eigene: false },
+      });
+      fixture.detectChanges();
+
+      const aufgedeckt = element().querySelector('[data-testid="sortierrunde-aufgedeckt"]')!;
+      expect(aufgedeckt.textContent).toContain('Deine Wahl: Klima.');
+      expect(aufgedeckt.textContent).toContain('(2)');
+      expect(element().textContent).not.toMatch(/falsch/i);
+      expect(spruch()).toContain('Aussage 1');
+      tippen('Nächste Aussage');
+      expect(spruch()).toContain('Aussage 2');
+    });
   });
 
   it('Weiter erst mit mindestens einem Thema', () => {

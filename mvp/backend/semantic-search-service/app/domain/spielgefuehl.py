@@ -36,24 +36,30 @@ class Stufe(str, Enum):
 # Knoepfe bleiben gleich gross und ohne Vorauswahl.
 REIHENFOLGE: Tuple[Stufe, ...] = (Stufe.RANGLISTE, Stufe.FUER_MICH, Stufe.AUS)
 
-AKTUELLER_WORTLAUT = "spielgefuehl-2026-12-18"
+AKTUELLER_WORTLAUT = "spielgefuehl-2026-12-23"
 """
 Der Wortlaut, den die Frage zeigt, unabhaengig von den Schaltern: die kurze Fassung vom
-18.12. (Jura 17.12.) mit denselben Zwecken wie ``-12-09`` (Punkte, Meilensteine,
+18.12. (Jura 17.12.), deren Einleitung seit dem 23.12. auch die Uebungen als Quelle der
+Punkte nennt (Jura 23.12.), sonst mit denselben Zwecken wie ``-12-09`` (Punkte, Meilensteine,
 Quest-Punkte, Rangliste, Pruefung gegen Absprachen mit Zustimmungen), die ausdrueckliche
 Erklaerung einmal im Fuss statt in jeder Stufe.
 """
 
 QUEST_WORTLAUTE: FrozenSet[str] = frozenset(
-    {"spielgefuehl-2026-11-28", "spielgefuehl-2026-12-09", AKTUELLER_WORTLAUT}
+    {
+        "spielgefuehl-2026-11-28",
+        "spielgefuehl-2026-12-09",
+        "spielgefuehl-2026-12-18",
+        AKTUELLER_WORTLAUT,
+    }
 )
 """
 Die Wortlaute, die Quest-Punkte nennen: Quest-Punkte bekommt nur, wer zu einem davon ab
 ``fuer_mich`` eingewilligt hat, und nur fuer Antworten ab dieser Einwilligung
 (``quest_einwilligung_seit``). Eigens aufgezaehlt, nicht aus ``GLEICHE_ZWECKE``
-abgeleitet (Jura 17.12., b3): Wer bis zur neuen Antwort auf ``-11-28`` oder ``-12-09``
-steht, behaelt seine Quest-Punkte, und ein Wechsel zu ``-12-18`` unterbricht die
-Einwilligung nicht.
+abgeleitet (Jura 17.12., b3): Wer bis zur neuen Antwort auf ``-11-28``, ``-12-09``
+oder ``-12-18`` steht, behaelt seine Quest-Punkte, und ein Wechsel zu ``-12-23``
+unterbricht die Einwilligung nicht.
 """
 
 STIMMEN_WORTLAUTE: FrozenSet[str] = (
@@ -65,12 +71,29 @@ Zustimmungen fliessen nur bei Paaren in die Muster-Hinweise ein, in denen beide 
 zu einem davon ab ``fuer_mich`` eingewilligt haben (``stimmen_eingewilligt``).
 """
 
+UEBUNGEN_WORTLAUTE: FrozenSet[str] = frozenset({"spielgefuehl-2026-12-23"})
+"""
+Die Wortlaute, die Uebungen als Quelle der Punkte nennen: Freigegebene eingereichte
+Uebungen zaehlen fuer Punkte und den Meilenstein "Erste Uebung" nur, wenn die juengste
+Antwort zu einem davon ab ``fuer_mich`` steht (``uebungen_eingewilligt``), dann auch die
+frueher freigegebenen (Jura 23.12.). Eine neue Fassung, die Uebungen nennt, kommt dazu.
+"""
+
+THEMEN_WORTLAUTE: FrozenSet[str] = frozenset({"spielgefuehl-2026-12-23"})
+"""
+Die Wortlaute, die Punkte fuer gleich gewaehlte Themen nennen ("Themen gemeinsam
+zuordnen", Jura 23.12.): Solche Punkte gibt es nur, wenn die juengste Antwort zu einem
+davon ab ``fuer_mich`` steht.
+"""
+
 GLEICHE_ZWECKE: FrozenSet[str] = frozenset({AKTUELLER_WORTLAUT})
 """
 Die Wortlaute, zu denen eine Antwort nicht neu gefragt wird (``neu_fragen``): nur der
 aktuelle. ``-11-28`` und ``-12-09`` haben zwar dieselben Zwecke, werden aber einmal
 weich neu gefragt, weil sich der Text deutlich geaendert hat (Sebastian 17.12.: "Weich,
-als Paket an Jura"): Bis zur neuen Antwort gilt die bisherige Stufe weiter
+als Paket an Jura"), ``-12-18``, weil ihre Einleitung die Uebungen nicht nannte (Jura
+23.12.; Punkte fuers Ueben zaehlen dort weiter, die fuer eingereichte Uebungen nicht,
+``UEBUNGEN_WORTLAUTE``): Bis zur neuen Antwort gilt die bisherige Stufe weiter
 (``GELTENDE_WORTLAUTE``), die App zeigt sie und fragt darunter ohne Vorauswahl.
 """
 
@@ -342,11 +365,28 @@ WORTLAUTE["spielgefuehl-2026-12-18"] = Wortlaut(
     },
 )
 
+# Jura 23.12.: Die Einleitung zaehlt die Quellen der Punkte auf, die Uebungen fehlten, und
+# nennt die Punkte fuer gleich gewaehlte Themen (noch vor dem ersten Prod-Release mit
+# -12-23, sonst braeuchte es eine neue Kennung). -12-18 bleibt als Nachweis wortgleich
+# stehen.
+WORTLAUTE["spielgefuehl-2026-12-23"] = replace(
+    WORTLAUTE["spielgefuehl-2026-12-18"],
+    einleitung=(
+        "Aus deinen Antworten, Fundstücken und Übungen, deinem Zustimmen und Ablehnen und "
+        "wie andere deine Antworten nutzen und ihnen zustimmen, berechnen wir Punkte und "
+        "Meilensteine, im Team auch Quest-Punkte, wenn das Team sein Wochenziel schafft "
+        "und du in der Woche selbst eine Antwort gespeichert hast; dafür zählt nur die "
+        "Summe des Teams. Gibst du Aussagen Themen, vergleichen wir deine Wahl mit der "
+        "anderer und geben dir Punkte, wenn ihr dasselbe wählt. Daran lässt sich ablesen, "
+        "dass und wie stark du dich bei Gut gesagt engagierst."
+    ),
+)
+
 # Zu welchen Wortlauten eine Antwort gilt; eine neue Fassung mit mehr Zwecken fragt
 # hart neu, indem sie die alte hier herausnimmt. Alle tragen Punkte, Meilensteine und
 # die Rangliste. Neu gefragt wird trotzdem weich (``neu_fragen``): zu -26 und -27, damit
 # die Person die Zwecke Quest-Punkte und Zustimmungen sieht, zu -11-28 und -12-09, damit
-# sie die kurze Fassung sieht. Bis zur neuen Antwort gilt die alte Kennung fuer das, was
+# sie die kurze Fassung sieht, zu -12-18, damit sie die Uebungen genannt sieht. Bis zur neuen Antwort gilt die alte Kennung fuer das, was
 # sie nennt.
 GELTENDE_WORTLAUTE: FrozenSet[str] = (
     frozenset({"spielgefuehl-2026-11-26", "spielgefuehl-2026-11-27"}) | QUEST_WORTLAUTE
@@ -377,7 +417,7 @@ def neu_fragen(wortlaut: str, stufe: Stufe) -> bool:
     einem anderen Wortlaut als dem aktuellen (``GLEICHE_ZWECKE``), unabhaengig von den
     Schaltern: ``-26`` und ``-27`` wegen der Zwecke Quest-Punkte und Zustimmungen
     (juristische Vorgabe vom 27.11.), ``-11-28`` und ``-12-09`` wegen der kurzen Fassung
-    ``-12-18`` (Jura 17.12.). Weich: Bis zur Antwort wirkt die bisherige Stufe weiter
+    (Jura 17.12.), ``-12-18`` wegen der Uebungen in der Einleitung (Jura 23.12.). Weich: Bis zur Antwort wirkt die bisherige Stufe weiter
     (services/spielgefuehl_service.py ``stand``). ``aus`` willigt in nichts ein und wird
     nicht neu gefragt.
     """
@@ -389,8 +429,14 @@ def stimmen_eingewilligt(wortlaut: str, stufe: Optional[Stufe]) -> bool:
     return wortlaut in STIMMEN_WORTLAUTE and punkte_wirksam(stufe)
 
 
+def uebungen_eingewilligt(wortlaut: str, stufe: Optional[Stufe]) -> bool:
+    """Ob freigegebene eingereichte Uebungen der Person Punkte bringen duerfen."""
+    return wortlaut in UEBUNGEN_WORTLAUTE and punkte_wirksam(stufe)
+
+
 def quest_einwilligung_seit(
     antworten: Iterable[Tuple[str, Stufe, datetime]],
+    wortlaute: FrozenSet[str] = QUEST_WORTLAUTE,
 ) -> Optional[datetime]:
     """
     Seit wann die Person ohne Unterbrechung zu einem der ``QUEST_WORTLAUTE`` ab
@@ -404,7 +450,14 @@ def quest_einwilligung_seit(
     """
     seit: Optional[datetime] = None
     for wortlaut, stufe, zeitpunkt in antworten:
-        if wortlaut not in QUEST_WORTLAUTE or not punkte_wirksam(stufe):
+        if wortlaut not in wortlaute or not punkte_wirksam(stufe):
             break
         seit = zeitpunkt
     return seit
+
+
+def themen_einwilligung_seit(
+    antworten: Iterable[Tuple[str, Stufe, datetime]],
+) -> Optional[datetime]:
+    """Wie ``quest_einwilligung_seit``, fuer die ``THEMEN_WORTLAUTE``."""
+    return quest_einwilligung_seit(antworten, THEMEN_WORTLAUTE)

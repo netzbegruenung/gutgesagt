@@ -147,14 +147,21 @@ test.describe('Netz: Wechsel ohne Sprung (1280 px)', () => {
 
     const aussage = knoten(page, 'k-aussage');
     const zielAussage = await aussage.getAttribute('data-knoten');
-    const klickAussage = await messen(page, () => aussage.locator('circle.treffer').click(), new RegExp(`/aussage/${zielAussage}$`));
+    const klickAussage = await messen(page, async () => {
+      // Der erste Tipp hebt hervor, „Öffnen“ führt hin
+      await aussage.locator('circle.treffer').click();
+      await page.locator('app-netz .wahl-oeffnen').click();
+    }, new RegExp(`/aussage/${zielAussage}$`));
     expect(klickAussage).toMatchObject({ gleichesNetz: true, bilderOhneNetz: 0, bilderMitLadekreis: 0 });
 
     const beitrag = knoten(page, 'k-beitrag');
     const zielBeitrag = await beitrag.getAttribute('data-knoten');
     await beitrag.focus();
     const scrollVorBeitrag = await page.evaluate(() => window.scrollY);
-    const klickBeitrag = await messen(page, () => page.keyboard.press('Enter'), new RegExp(`/beitrag/${zielBeitrag}$`));
+    const klickBeitrag = await messen(page, async () => {
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Enter');
+    }, new RegExp(`/beitrag/${zielBeitrag}$`));
     // Der Wechsel der Seitenart baut weder Seite noch Netz neu auf, das Netz bleibt an seiner Stelle
     expect(klickBeitrag).toMatchObject({ gleichesNetz: true, bilderOhneNetz: 0, bilderMitLadekreis: 0, fokus: zielBeitrag });
     expect(klickBeitrag.netzVersatzMax).toBeLessThanOrEqual(4);

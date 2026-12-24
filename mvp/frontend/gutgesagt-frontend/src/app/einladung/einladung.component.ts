@@ -30,6 +30,7 @@ import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { mitNeuversuch, voruebergehend } from '../shared/neuversuch';
 import { stimme } from '../shared/buehne/buehne.service';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /**
  * Stände der Seite. Ohne Konto: eingeben … gesendet, bei einer Einladung mit Team mit dem
@@ -200,6 +201,7 @@ export function codeAusEingabe(eingabe: string): string | null {
   selector: 'app-einladung',
   standalone: true,
   imports: [
+    ZeichenComponent,
     CommonModule,
     FormsModule,
     RouterModule,

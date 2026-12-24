@@ -338,7 +338,7 @@ describe('SpielgefuehlComponent', () => {
     const optionen = Array.from(el().querySelectorAll('.spielgefuehl-option'));
     const zeilen = (o: Element) =>
       Array.from(o.querySelectorAll('.spielgefuehl-kurz-zeile')).map((z) => z.textContent!.replace(/, $/, '').trim());
-    expect(zeilen(optionen[1])).toEqual(['📊 Zeile B vom Server', '🔒 Zeile A vom Server']);
+    expect(zeilen(optionen[1])).toEqual(['📊 Zeile B vom Server', 'Zeile A vom Server']);
     expect(zeilen(optionen[2])).toEqual(['⭕ Nur eine Zeile', 'Zweite ohne Symbol']);
     // Ohne Zeilen im Wortlaut (frühere Fassung) keine (Review #1088 Befund 8)
     expect(zeilen(optionen[0])).toEqual([]);
@@ -376,11 +376,25 @@ describe('SpielgefuehlComponent', () => {
         expect(karte.classList).toContain('spielgefuehl--frage');
         expect(el().querySelector('[data-testid="stand"]')).toBeNull();
         expect(knopf('neu-fragen').textContent).toBe(
-          'Wir haben den Text kürzer und einfacher gefasst. Bitte wähl noch einmal – bis dahin gilt deine bisherige Wahl: „Nur für mich“.',
+          'Wir haben den Text kürzer und einfacher gefasst und nennen jetzt auch die Übungen. Bitte wähl noch einmal – bis dahin gilt deine bisherige Wahl: „Nur für mich“.',
         );
         expect(stufenRadios().some((r) => r.checked)).toBeFalse();
         expect(knopf('speichern').disabled).toBeTrue();
         expect(radio('stufe-aus')).not.toBeNull();
+      });
+    }
+
+    for (const [bisher, neu] of [
+      ['spielgefuehl-2026-12-18', 'Wir nennen im Text jetzt auch die Übungen.'],
+      ['spielgefuehl-2026-12-09', 'Wir haben den Text kürzer und einfacher gefasst und nennen jetzt auch die Übungen.'],
+    ]) {
+      it(`sagt, was sich seit ${bisher} geändert hat (Jura 23.12.2026)`, () => {
+        mitModus('frage');
+        laden(stand({ stufe: 'fuer_mich', neu_fragen: true, bisheriger_wortlaut: bisher }));
+
+        expect(knopf('neu-fragen').textContent).toBe(
+          `${neu} Bitte wähl noch einmal – bis dahin gilt deine bisherige Wahl: „Nur für mich“.`,
+        );
       });
     }
 
@@ -391,7 +405,7 @@ describe('SpielgefuehlComponent', () => {
       laden(daten);
 
       expect(knopf('neu-fragen').textContent).toBe(
-        'Wir haben den Text kürzer und einfacher gefasst. Bitte wähl noch einmal – bis dahin gilt deine bisherige Wahl.',
+        'Wir haben den Text kürzer und einfacher gefasst und nennen jetzt auch die Übungen. Bitte wähl noch einmal – bis dahin gilt deine bisherige Wahl.',
       );
       expect(knopf('neu-fragen').textContent).not.toContain('„“');
       expect(knopf('stand-nicht-angeboten').textContent).toContain('Die Rangliste ist gerade ausgeschaltet');

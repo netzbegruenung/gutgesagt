@@ -188,8 +188,9 @@ describe('RanglisteComponent', () => {
     laden(stand({ gefragt: true, teilnehmen: true, eigene_punkte: 30 }));
 
     expect(el().querySelector('[data-testid="platz"]')).toBeNull();
-    expect(knopf('zu-wenige').textContent).toContain('sobald 10 mitmachen');
-    expect(knopf('zu-wenige').textContent).toContain('Deine Punkte in dieser Saison: 30');
+    expect(knopf('fortschritt').textContent).toContain('Die Rangliste startet ab 10.');
+    expect(knopf('fortschritt').textContent).not.toContain('Noch keine');
+    expect(knopf('eigene-punkte').textContent).toContain('30 Punkte');
   });
 
   it('Anzeigename nur auf aktive Wahl, standardmäßig der Ranglistenname', () => {
@@ -297,40 +298,50 @@ describe('RanglisteComponent', () => {
       return el().querySelector('[role="progressbar"]');
     }
 
+    /** Unter zehn kein Platz, kein Abstand („Noch 10 bis Platz 2“). */
+    function nichtsUeberAndere(): void {
+      expect(el().querySelector('[data-testid="platz"]')).toBeNull();
+      expect(el().textContent).not.toMatch(/Platz|Noch \d/);
+    }
+
     function einladung(): HTMLAnchorElement | null {
       return el().querySelector('[data-testid="einladung"] a');
     }
 
-    it('wer mitspielt, sieht ab sechs „N von 10“ mit Leiste, ohne Einladung', () => {
-      laden(stand({ buehne: true, gefragt: true, teilnehmen: true, eigene_punkte: 12, fortschritt: { teilnehmende: 7, ab: 6 } }));
+    it('wer mitspielt, sieht ab fünf „N von 10“ mit Leiste, ohne Einladung', () => {
+      laden(stand({ buehne: true, gefragt: true, teilnehmen: true, eigene_punkte: 12, fortschritt: { teilnehmende: 7, ab: 5 } }));
 
       const text = el().querySelector('[data-testid="fortschritt"]')!.textContent!.replace(/\s+/g, ' ');
-      expect(text).toContain('7 von 10 machen schon mit, die Rangliste startet ab 10.');
+      expect(text).toContain('7 von 10 spielen mit');
       // Nicht nur Farbe: Zahl im Text, die Leiste mit Wert für Screenreader
       expect(balken()!.getAttribute('aria-valuenow')).toBe('7');
       expect(balken()!.getAttribute('aria-valuemin')).toBe('0');
       expect(balken()!.getAttribute('aria-valuemax')).toBe('10');
       expect(balken()!.getAttribute('aria-valuetext')).toBe('7 von 10');
       expect(balken()!.getAttribute('aria-label')).toBeTruthy();
-      expect(el().textContent).toContain('Deine Punkte in dieser Saison: 12.');
+      expect(el().textContent).toContain('12 PunkteDeine Punkte in dieser Saison');
       expect(einladung()).toBeNull();
-      expect(el().querySelector('[data-testid="zu-wenige"]')).toBeNull();
+      nichtsUeberAndere();
     });
 
-    it('wer mitspielt, sieht unter sechs weiter nur den bisherigen Satz, ohne Zahl und Leiste', () => {
-      laden(stand({ buehne: true, gefragt: true, teilnehmen: true, eigene_punkte: 12, fortschritt: { teilnehmende: null, ab: 6 } }));
+    it('wer mitspielt, sieht unter fünf die eigenen Punkte und „Noch keine 10“, ohne Zahl und Leiste', () => {
+      laden(stand({ buehne: true, gefragt: true, teilnehmen: true, eigene_punkte: 12, fortschritt: { teilnehmende: null, ab: 5 } }));
 
-      expect(el().querySelector('[data-testid="zu-wenige"]')!.textContent).toContain('Die Rangliste erscheint, sobald 10 mitmachen.');
+      expect(el().querySelector('[data-testid="eigene-punkte"]')!.textContent).toContain('12 Punkte');
+      const text = el().querySelector('[data-testid="fortschritt"]')!.textContent!;
+      expect(text).toContain('Noch keine 10 spielen mit');
+      expect(text).not.toMatch(/\d+ von/);
       expect(balken()).toBeNull();
+      nichtsUeberAndere();
       expect(einladung()).toBeNull();
     });
 
-    it('wer nicht mitspielt, sieht ab sechs Zahl, Leiste und eine Einladung zur Spielgefühl-Wahl', () => {
-      laden(stand({ buehne: true, gefragt: false, teilnehmen: false, fortschritt: { teilnehmende: 6, ab: 6 } }));
+    it('wer nicht mitspielt, sieht ab fünf Zahl, Leiste und eine Einladung zur Spielgefühl-Wahl', () => {
+      laden(stand({ buehne: true, gefragt: false, teilnehmen: false, fortschritt: { teilnehmende: 5, ab: 5 } }));
 
       const text = el().querySelector('[data-testid="fortschritt"]')!.textContent!.replace(/\s+/g, ' ');
-      expect(text).toContain('6 von 10 machen schon mit, die Rangliste startet ab 10.');
-      expect(balken()!.getAttribute('aria-valuenow')).toBe('6');
+      expect(text).toContain('5 von 10 spielen mit');
+      expect(balken()!.getAttribute('aria-valuenow')).toBe('5');
       expect(el().querySelector('[data-testid="einladung"]')!.textContent).toContain('Mach mit, wenn du magst.');
       expect(einladung()!.getAttribute('href')).toBe('/einwilligung#spielgefuehl');
       // Keine Vorauswahl, keine eigene Frage, kein Name: nur der Weg zur Wahl
@@ -339,20 +350,39 @@ describe('RanglisteComponent', () => {
       expect(el().querySelector('[data-testid="platz"]')).toBeNull();
     });
 
-    it('wer nicht mitspielt, sieht unter sechs den Satz von Jura ohne Zahl und Leiste', () => {
-      laden(stand({ buehne: true, gefragt: false, teilnehmen: null, voraussetzungen: false, fortschritt: { teilnehmende: null, ab: 6 } }));
+    it('wer nicht mitspielt, sieht unter fünf „Noch keine 10“ ohne Zahl und Leiste', () => {
+      laden(stand({ buehne: true, gefragt: false, teilnehmen: null, voraussetzungen: false, fortschritt: { teilnehmende: null, ab: 5 } }));
 
-      const text = el().querySelector('[data-testid="einladung"]')!.textContent!.replace(/\s+/g, ' ');
-      expect(text).toContain('Die Rangliste startet ab 10. Mach mit, wenn du magst.');
+      const text = el().querySelector('[data-testid="rangliste"]')!.textContent!.replace(/\s+/g, ' ');
+      expect(text).toContain('Noch keine 10 spielen mit');
+      expect(text).toContain('Mach mit, wenn du magst.');
+      expect(el().querySelector('[data-testid="eigene-punkte"]')).toBeNull();
       expect(text).not.toMatch(/\d+ von/);
       expect(balken()).toBeNull();
       expect(einladung()).not.toBeNull();
     });
 
+    it('sagt „1 Punkt“ im Singular', () => {
+      laden(stand({ buehne: true, gefragt: true, teilnehmen: true, eigene_punkte: 1, fortschritt: { teilnehmende: null, ab: 5 } }));
+      expect(el().querySelector('.rangliste-gross')!.textContent).toBe('1 Punkt');
+    });
+
+    it('nimmt teil, sammelt aber keine Punkte: nur der Weg bis zehn', () => {
+      laden(stand({ buehne: true, gefragt: true, teilnehmen: true, eigene_punkte: null, fortschritt: { teilnehmende: 8, ab: 5 } }));
+      expect(el().querySelector('[data-testid="eigene-punkte"]')).toBeNull();
+      expect(balken()!.getAttribute('aria-valuenow')).toBe('8');
+    });
+
+    it('ohne laufende Saison steht nur das da', () => {
+      laden(stand({ buehne: true, gefragt: true, teilnehmen: true, saison: null, eigene_punkte: null }));
+      expect(el().querySelector('[data-testid="keine-saison"]')!.textContent).toContain('Gerade läuft keine Saison.');
+      expect(el().querySelector('[data-testid="fortschritt"]')).toBeNull();
+    });
+
     it('führt auf Wunsch zur Wahl auf derselben Seite', () => {
       fixture.componentRef.setInput('wahlPfad', '/fortschritt');
       fixture.componentRef.setInput('wahlAnker', 'spielgefuehl-wahl');
-      laden(stand({ buehne: true, teilnehmen: false, fortschritt: { teilnehmende: 8, ab: 6 } }));
+      laden(stand({ buehne: true, teilnehmen: false, fortschritt: { teilnehmende: 8, ab: 5 } }));
 
       expect(einladung()!.getAttribute('href')).toBe('/fortschritt#spielgefuehl-wahl');
     });
@@ -360,7 +390,7 @@ describe('RanglisteComponent', () => {
     it('meldet, ob die Einladung steht', () => {
       const meldungen: boolean[] = [];
       fixture.componentInstance.einladungSichtbar.subscribe((x) => meldungen.push(x));
-      laden(stand({ buehne: true, teilnehmen: false, fortschritt: { teilnehmende: 8, ab: 6 } }));
+      laden(stand({ buehne: true, teilnehmen: false, fortschritt: { teilnehmende: 8, ab: 5 } }));
 
       expect(meldungen).toEqual([true]);
     });

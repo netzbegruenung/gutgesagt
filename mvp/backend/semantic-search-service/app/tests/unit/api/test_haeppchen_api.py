@@ -330,6 +330,23 @@ def test_gezaehlt_nur_freigegebene_dieser_woche_ohne_anmeldung(speicher):
     assert zaehler.zahlen == {(MONTAG, "antworten"): 1}
 
 
+@pytest.mark.parametrize("auswertung", [False, True])
+def test_gezaehlt_je_tag_nur_mit_der_auswertung(speicher, auswertung):
+    speicher[(MONTAG, "antworten")] = STARTINHALT["antworten"]
+    speicher.frei.add((MONTAG, "antworten"))
+    zaehler = Zaehler()
+    zaehler.zaehlen_tag = Mock()
+    schalter, client = _zaehl_client(True, zaehler)
+    wirksam = lambda name, *_: auswertung if name == "mehr_auswertung" else True
+    with schalter, patch.object(modul, "schalter_wirksam", wirksam):
+        client.post(
+            f"{WOCHE_URL[:-6]}/gezaehlt",
+            json={"woche": "2026-12-07", "art": "antworten"},
+        )
+
+    assert zaehler.zaehlen_tag.call_count == int(auswertung)
+
+
 def test_gezaehlt_schalter_aus_nie_404_und_nichts_gezaehlt(speicher):
     speicher[(MONTAG, "antworten")] = STARTINHALT["antworten"]
     speicher.frei.add((MONTAG, "antworten"))

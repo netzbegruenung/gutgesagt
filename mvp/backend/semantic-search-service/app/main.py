@@ -43,6 +43,10 @@ from api.v1.update_mail import (
 from api.v1.image import router as image_router
 from api.v1.einwurf import router as einwurf_router
 from api.v1.seeding import router as seeding_router
+from api.v1.uebung_einreichen import redaktion_router as uebung_redaktion_router
+from api.v1.uebung_einreichen import router as uebung_einreichen_router
+from api.v1.uebung_wunsch import admin_router as uebung_wunsch_admin_router
+from api.v1.uebung_wunsch import router as uebung_wunsch_router
 from api.v1.usage import router as usage_router
 from api.v1.naechster_schritt import router as naechster_schritt_router
 from api.v1.einwilligungs_moment import router as einwilligungs_moment_router
@@ -66,6 +70,7 @@ from api.v1.erster_weg import admin_router as erste_wege_admin_router
 from api.v1.erster_weg import router as erster_weg_router
 from api.v1.wochenzahlen import router as wochenzahlen_router
 from api.v1.vorgaenge import router as vorgaenge_router
+from api.v1.einstiegs_auswertung import router as einstieg_router
 from api.v1.saisons import admin_router as saisons_admin_router
 from api.v1.saisons import router as saisons_router
 from api.v1.haeppchen import admin_router as haeppchen_admin_router
@@ -498,15 +503,31 @@ app.include_router(spickzettel_router, prefix="/api/v1/spickzettel", tags=["spie
 
 # Blockieren (Schalter blockieren, App-Stores): wen ich nicht mehr sehe
 app.include_router(blockieren_router, prefix="/api/v1/blockieren", tags=["blockieren"])
+# "Das will ich" (Schalter uebung_wunsch): Wunsch, selbst Uebungen vorzuschlagen
+app.include_router(uebung_wunsch_router, prefix="/api/v1/uebung-wunsch", tags=["spiel"])
+app.include_router(
+    uebung_wunsch_admin_router,
+    prefix="/api/v1/moderation/uebung-wuensche",
+    tags=["moderation"],
+)
+# Uebungen einreichen (Schalter uebung_einreichen) und die Freigabe durch die Redaktion
+app.include_router(
+    uebung_einreichen_router, prefix="/api/v1/uebung-einreichen", tags=["spiel"]
+)
+app.include_router(
+    uebung_redaktion_router, prefix="/api/v1/redaktion/uebungen", tags=["redaktion"]
+)
 # Neutraler Sammelpfad (#799): die Art der Meldung steht nur im Body.
 app.include_router(ereignis_router, prefix="/api/v1/ereignis", tags=["ereignis"])
 # Ankuenfte je Kampagnenwort und Tag: Melden ohne Anmeldung, das Wort nur im Body;
 # die Zahlen nur fuer Admins (api/v1/ankunft.py)
 app.include_router(ankunft_router, prefix="/api/v1/ankunft", tags=["ankunft"])
 app.include_router(ankuenfte_admin_router, prefix="/api/v1/ankuenfte", tags=["ankunft"])
+# Einstiegs-Auswertung (Schalter mehr_auswertung): nur Admins
+app.include_router(einstieg_router, prefix="/api/v1/metrics", tags=["metrics"])
 # Vorgangszaehler: nur die Admin-Zahlen; gezaehlt wird in den Endpunkten selbst
 app.include_router(vorgaenge_router, prefix="/api/v1/metrics", tags=["metrics"])
-# Erster Weg je Kampagnenwort und Tag (Schalter k_erster_weg): wie die Ankunft, dazu
+# Erster Weg je Kampagnenwort und Tag (k_erster_weg): wie die Ankunft, dazu
 # der Schritt im Body; Summen nur fuer Admins (api/v1/erster_weg.py)
 app.include_router(erster_weg_router, prefix="/api/v1/erster-weg", tags=["ankunft"])
 app.include_router(

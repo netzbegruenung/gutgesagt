@@ -6,7 +6,7 @@ geuebte Haeppchen je Kalenderwoche, unter ``/wochenzahlen/tage`` je Tag ohne Hae
 
 from dataclasses import asdict
 from datetime import date
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -48,6 +48,7 @@ class TageszahlResponse(BaseModel):
     beitraege: int
     einwuerfe: int
     saetze: int
+    haeppchen: Optional[int] = None
 
 
 class TageszahlenResponse(BaseModel):

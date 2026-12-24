@@ -35,6 +35,12 @@ def test_dienst_im_betrieb_loescht_die_merkliste():
         modul, "get_loeschauftrag_repository", MagicMock()
     ), patch.object(
         modul, "get_merkliste_repository", return_value=merkliste
+    ), patch.object(
+        modul, "get_spickzettel_repository", MagicMock()
+    ), patch.object(
+        modul, "get_uebung_einreichung_repository", MagicMock()
+    ), patch.object(
+        modul, "get_themen_stimmen_repository", MagicMock()
     ):
         dienst = modul.get_art9_einwilligung_service()
         assert dienst._merkliste is merkliste
@@ -64,6 +70,10 @@ def test_dienst_im_betrieb_loescht_den_spickzettel():
         modul, "get_merkliste_repository", MagicMock()
     ), patch.object(
         modul, "get_spickzettel_repository", return_value=spickzettel
+    ), patch.object(
+        modul, "get_uebung_einreichung_repository", MagicMock()
+    ), patch.object(
+        modul, "get_themen_stimmen_repository", MagicMock()
     ):
         dienst = modul.get_art9_einwilligung_service()
         assert dienst._spickzettel is spickzettel

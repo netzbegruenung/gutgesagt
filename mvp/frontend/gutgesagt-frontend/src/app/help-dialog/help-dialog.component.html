@@ -89,7 +89,7 @@
 
     <!-- Die Saetze stehen in der Registry, wie bei der Typwahl auf der Beitragen-Seite -->
     <ng-container *ngFor="let typ of typen">
-        <h4>Was ist {{ typ.artikel }} {{ typ.emoji }} {{ typ.label }}?</h4>
+        <h4>Was ist {{ typ.artikel }} <app-zeichen [z]="typ.emoji ?? ''" /> {{ typ.label }}?</h4>
         <p>{{ typ.beschreibung }}</p>
     </ng-container>
 
@@ -113,7 +113,7 @@
         <h3 id="hilfe-miteinander-titel" tabindex="-1">{{ miteinanderTitel }}</h3>
         <ul class="verhaltensregeln" role="list">
             @for (regel of verhaltensregeln; track regel.text) {
-                <li><span class="anker" aria-hidden="true">{{ regel.emoji }}</span>{{ regel.text }}</li>
+                <li><app-zeichen class="anker" [z]="regel.emoji" />{{ regel.text }}</li>
             }
         </ul>
         <p>Siehst du etwas, das dagegen verstößt? Melde es im Menü ⋮ an der Karte.</p>

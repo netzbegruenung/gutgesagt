@@ -36,7 +36,16 @@ Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Pake
 k_erster_weg (19.12.2026), bis Jura ihn freigibt (hoechstens zehn, Sebastian 14.12.2026).
 team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026, Weg A:
 im Alltag nur der Vortag); es blieben sechs Schalter; mit
-wege_monatsdeckel (#1148) sind es sieben.
+wege_monatsdeckel (#1148) sind es sieben, mit uebung_wunsch, uebung_einreichen (22.12.2026),
+fortschritt_zeile und formular_reiter (23.12.2026) elf, mit themen_gemeinsam und
+mehr_auswertung dreizehn. Seit dem 23.12.2026 sind k_erster_weg und wege_monatsdeckel
+Basisfunktionen (Entscheidung Maintainer): elf Schalter; k_erster_weg mit Not-Aus (NOTAUS).
+
+Zweck (Entscheidung Maintainer 23.12.2026): Jeder Schalter ist entweder ein Release-Schalter
+(RELEASE: rollt eine neue Funktion ein und faellt danach weg) oder eine Instanz-Option
+(INSTANZ_OPTION: bleibt, damit jede Instanz sich einrichten kann). Obergrenze, Admin-Wert,
+Stufen und Bereiche sind fuer beide gleich; die Grenze von hoechstens zehn gilt nur noch fuer
+Release-Schalter. Derzeit fuenf Release-Schalter und sechs Instanz-Optionen.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -205,6 +214,11 @@ def vergleichsgruppe(
     return NEU if in_neuer_gruppe(wert.salz, person.kennung) else BISHER
 
 
+# Zweck eines Schalters (Moduldocstring)
+RELEASE = "release"
+INSTANZ_OPTION = "option"
+
+
 @dataclass(frozen=True)
 class Schalterart:
     name: str
@@ -224,6 +238,8 @@ class Schalterart:
     gruppe: str = ""
     # Name auf der Admin-Seite
     titel: str = ""
+    # RELEASE oder INSTANZ_OPTION (GLOSSARY.md "Release-Schalter", "Instanz-Option")
+    zweck: str = ""
     # Rechtlich freigegeben, obwohl ein Hinweis steht (der Hinweis sagt dann, was
     # weiter gilt): Die Admin-Seite zeigt den Schalter nicht als "wartet auf Recht".
     rechtlich_freigegeben: bool = False
@@ -243,6 +259,8 @@ class Schalterart:
             raise ValueError(f"Unbekannte Gruppe {self.gruppe!r} fuer {self.name}")
         if not self.titel:
             raise ValueError(f"Ohne Titel: {self.name}")
+        if self.zweck not in (RELEASE, INSTANZ_OPTION):
+            raise ValueError(f"Ohne Zweck: {self.name}")
 
 
 # Pakete (Schalter-Umbau 27.11., GLOSSARY.md "Paket"): je Paket ein Schalter, der die
@@ -261,6 +279,7 @@ PAKET_SCHALTER: Tuple[Schalterart, ...] = ()
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_duelle",
+        zweck=INSTANZ_OPTION,
         gruppe=TEAMS,
         titel="Duell der Woche",
         # Paart Teams im woechentlichen Lauf ohne Person: nicht je Person schaltbar
@@ -287,6 +306,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="spickzettel_konto",
+        zweck=INSTANZ_OPTION,
         gruppe=SPIELEN,
         titel="Spickzettel im Konto",
         # DSE-Absatz, VVT, LK und DSFA-Satz sind auf main (Jura-Kurzpruefung 19.12.2026);
@@ -312,6 +332,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="update_mail",
+        zweck=INSTANZ_OPTION,
         gruppe=ZAEHLEN,
         titel="Update-Mail (Neuigkeiten per Mail)",
         einzeln=True,
@@ -340,6 +361,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="blockieren",
+        zweck=INSTANZ_OPTION,
         gruppe=BEITRAEGE,
         titel="Personen blockieren",
         # Jura-Kurzprüfung 10.12.2026: grün mit Bedingungen (DSE-Absatz, Zweckbindung
@@ -365,6 +387,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="fund_als_herkunft",
+        zweck=RELEASE,
         gruppe=BEITRAEGE,
         titel="Fund als Herkunft anhängen",
         einzeln=True,
@@ -384,52 +407,147 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
-        name="k_erster_weg",
-        gruppe=ZAEHLEN,
-        titel="Erster Weg je Kampagnenwort",
-        # Kein Teil von k_begruessung: Das Paket ist seit dem 14.12.2026 Basisfunktion
-        # ohne Schalter, und der Zaehler erweitert die Zahl der Ankuenfte, darum eine
-        # eigene Jura-Kurzpruefung. Einzeln, bis sie durch ist.
+        name="uebung_einreichen",
+        zweck=INSTANZ_OPTION,
+        gruppe=SPIELEN,
+        titel="Übungen einreichen",
         einzeln=True,
-        # Zaehlt ohne Person (keine Kennung, auch ohne Anmeldung): nicht je Person schaltbar
-        gestaffelt=False,
-        feld="k_erster_weg_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV",
+        # Jura 23.12.2026: Auflagen eingebaut, auch Punkte nur mit passender Einwilligung
+        rechtlich_freigegeben=True,
+        feld="uebung_einreichen_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_UEBUNG_EINREICHEN_AKTIV",
         erklaerung=(
-            "Erster Weg je Kampagnenwort: Öffnet jemand die App mit einem Kampagnenwort "
-            "der Liste, zählt einmal je geöffneter Seite der erste Schritt danach (eine "
-            "Perle des Wegweisers, gesucht, kopiert oder gepostet) als Zahl je Wort, Tag "
-            "und Schritt. Ohne Kennung, Konto, Adresse, Beitrag oder Suchtext. Admins sehen "
-            "in der Übersicht die Summen der letzten 30 Tage, erst ab 5; gelöscht nach "
-            "zwölf Monaten."
+            "Angemeldete reichen Übungen ein; die Redaktion (und Admins) gibt sie frei "
+            "oder lehnt sie mit Grund ab, nie die eigene. Freigegebene erscheinen nach und "
+            "nach als Häppchen, je Woche und Art eines. Gespeichert werden Kennung, Text, "
+            "Entscheidung und Zeit. Die Warteschlange läuft erst auf Stufe an."
         ),
         einschalt_hinweis=(
-            "Vor dem Einschalten: Jura-Kurzprüfung (Fachfrage im PR) und der DSE-Satz, der "
-            "mit dem Schalter erscheint und den Satz der Ankünfte anpasst"
+            "Rechtlich geprüft (Jura-Kurzprüfung 23.12.2026). Vor dem Einschalten: Jemand "
+            "hat die Rolle Redaktion und sagt Vertraulichkeit zu. Zuerst „Das will ich“ aus und dort alle Stimmen löschen, dann gleich auf "
+            "„an“ (nicht intern oder 50/50). Meldungen kommen per Mail: von Hand bestätigen und mit Grund beantworten"
         ),
-        # App und Datenschutzerklaerung fragen ihn ohne Anmeldung
+        # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
     ),
     Schalterart(
-        name="wege_monatsdeckel",
-        gruppe=ZAEHLEN,
-        titel="Lagebild: höchstens neun je Person",
+        name="themen_gemeinsam",
+        zweck=RELEASE,
+        gruppe=BEITRAEGE,
+        titel="Themen gemeinsam zuordnen",
         einzeln=True,
-        # Schuetzt eine gemeinsame Zahl: gilt fuer alle oder niemanden
+        # Nur KI-Pruefung (Durchsicht und Zweitreview 23.12.2026), Freigabe der Texte offen
+        dsfa_hinweis=True,
+        # Die Themen gelten fuer alle gleich: nur aus und an
         gestaffelt=False,
-        feld="wege_monatsdeckel_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_WEGE_MONATSDECKEL_AKTIV",
+        feld="themen_gemeinsam_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_THEMEN_GEMEINSAM_AKTIV",
         erklaerung=(
-            "Im Lagebild der Wege am Mist zählt jede Person höchstens neunmal im Monat, "
-            "damit niemand allein eine Zahl über die Schwelle von zehn bringt. Dafür hält "
-            "der Arbeitsspeicher je Kennung eine Zahl bis zum Monatsende, ohne Weg und "
-            "Fund; ein Neustart setzt sie zurück."
+            "Themen gemeinsam zuordnen: Ein Thema gilt, sobald zwei Konten es gewählt "
+            "haben; eine vorhandene Zuordnung weicht erst, wenn drei etwas anderes "
+            "wählen. Admins setzen Themen weiter direkt. Gespeichert werden Kennung, "
+            "Aussage, Themen, erste Wahl und Tag (höchstens 400 Tage). Punkte nur mit "
+            "Spielgefühl."
+        ),
+        einschalt_hinweis=(
+            "Jura 23.12.2026 (KI, mit Zweitreview, eingearbeitet). Erst einschalten, wenn "
+            "der Wortlaut spielgefuehl-2026-12-23 mit den Themen-Punkten auf dem Server "
+            "ist"
+        ),
+        # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="uebung_wunsch",
+        zweck=RELEASE,
+        gruppe=SPIELEN,
+        titel="Das will ich (Übungen vorschlagen)",
+        einzeln=True,
+        # Jura 22.12.2026: Auflagen eingebaut
+        rechtlich_freigegeben=True,
+        feld="uebung_wunsch_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_UEBUNG_WUNSCH_AKTIV",
+        erklaerung=(
+            "Das will ich: Auf der leeren Übungs-Seite sagen Angemeldete mit einem Tipp, "
+            "dass sie selbst Übungen vorschlagen wollen; erneut tippen nimmt es zurück. "
+            "Gespeichert werden Kennung und Tag, eine Stimme je Konto. Die Zahl sehen "
+            "alle erst ab 5."
+        ),
+        einschalt_hinweis=(
+            "Rechtlich geprüft (Jura-Kurzprüfung 22.12.2026). Bevor „Übungen einreichen“ "
+            "angeht: ausschalten und unten alle Stimmen löschen"
+        ),
+        # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="fortschritt_zeile",
+        zweck=RELEASE,
+        gruppe=SPIELEN,
+        titel="Stille Zeile „Punkte sammeln?“",
+        # Jura 23.12.2026: ok mit Fassung; an schaltet erst der Maintainer
+        einzeln=True,
+        rechtlich_freigegeben=True,
+        feld="fortschritt_zeile_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_FORTSCHRITT_ZEILE_AKTIV",
+        erklaerung=(
+            "Nach der ersten geschafften Übung steht für Angemeldete, die beim "
+            "Spielgefühl noch nichts gewählt haben, unten eine ruhige Zeile „Punkte "
+            "sammeln, nur für dich?“. Sie führt zur Spielgefühl-Frage auf „Fortschritt“; "
+            "eingewilligt wird erst dort. Gespeichert wird für die Zeile nichts."
+        ),
+        einschalt_hinweis=(
+            "Jura 23.12.2026: erlaubt mit dem Wortlaut des Spielgefühls, der die Übungen "
+            "nennt, und dem Satz in der Datenschutzerklärung; beides ist dabei"
+        ),
+        # Die Übungsseite fragt ihn ueber /api/v1/funktionen
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="formular_reiter",
+        zweck=RELEASE,
+        gruppe=BEITRAEGE,
+        titel="Reiter im Beitragsformular",
+        # Keine neuen Daten, keine Rechtsfrage. Einzeln: Wann er angeht, entscheidet der
+        # Maintainer (Entscheidung 23.12.2026), nicht der Bereichsschalter.
+        einzeln=True,
+        rechtlich_freigegeben=True,
+        feld="formular_reiter_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_FORMULAR_REITER_AKTIV",
+        erklaerung=(
+            "Reiter im Beitragsformular: „Antwort schreiben“ öffnet direkt das Formular, "
+            "ohne die Seite zur Wahl des Typs davor. Antwort, Hintergrund, Bild und Post "
+            "sind Reiter über dem Formular; ein Wechsel behält das Geschriebene. Feste "
+            "Regeln wählen den Reiter zum Fund vor. Themen stehen eingeklappt. "
+            "Gespeichert wird nichts Neues."
+        ),
+        # Destillier-Ablauf und Formulare fragen ihn ueber /api/v1/funktionen
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="mehr_auswertung",
+        zweck=INSTANZ_OPTION,
+        gruppe=ZAEHLEN,
+        titel="Mehr Auswertung: Einstieg und Häppchen je Tag",
+        einzeln=True,
+        # Gemeinsame Summen: fuer alle oder niemanden
+        gestaffelt=False,
+        feld="mehr_auswertung_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_MEHR_AUSWERTUNG_AKTIV",
+        erklaerung=(
+            "Einstiegs-Auswertung „Wie weit kommen Leute?“: Admins sehen je Eintrittswoche "
+            "gerundete Summen, wie weit neue Konten kommen, erst ab 10 Konten, gerechnet "
+            "beim Abruf. Dazu zählen geübte Häppchen auch je Tag und Art, ohne Kennung. Gezählt werden nur Eintrittswochen "
+            "nach dem Einschalten."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Jura 22.12.2026 (Kurzprüfung): erlaubt, aber nur zusammen mit dem Satz in "
-            "der Datenschutzerklärung. Ohne ihn nicht einschalten."
+            "Jura 23.12.2026: nur mit dem neuen Wortlaut der Einwilligung und den Sätzen "
+            "in der Datenschutzerklärung; beide erscheinen mit dem Schalter. Vor Prod die "
+            "Rechtstexte freigeben."
         ),
+        # Datenschutzerklaerung fragt ihn ohne Anmeldung
+        oeffentlich=True,
     ),
 )
 
@@ -474,6 +592,10 @@ BASIS = frozenset(
         # Stundenbloecke nur an Veranstaltungstagen (team_live_von bis team_live_bis,
         # services/team_fortschritt_service.py)
         "team_live",
+        # Ohne Schalter fest eingebaut (Entscheidung Maintainer 23.12.2026, "wieso denn
+        # ueberhaupt als Schalter?"): der Monatsdeckel im Lagebild der Braunbrocken-Wege;
+        # sein Satz in der Datenschutzerklaerung steht fest. k_erster_weg: NOTAUS.
+        "wege_monatsdeckel",
     }
 )
 
@@ -491,6 +613,9 @@ NOTAUS: Dict[str, str] = {
     "null_treffer_anzahl": "null_treffer_anzahl_aktiv",
     "herkunft_pruefen": "herkunft_pruefen_aktiv",
     "suche_rueckmeldung": "suche_rueckmeldung_aktiv",
+    # Erster Weg je Kampagnenwort, fest eingebaut mit Not-Aus (Maintainer 23.12.2026,
+    # Restrisiko § 25 TDDDG)
+    "k_erster_weg": "k_erster_weg_aktiv",
 }
 
 
@@ -553,6 +678,8 @@ class Schalterstand:
     stufe: str = AUS
     # Ob intern und 50/50 gehen (Schalterart.gestaffelt)
     gestaffelt: bool = True
+    # RELEASE oder INSTANZ_OPTION (Schalterart.zweck)
+    zweck: str = RELEASE
 
 
 AdminWert = Union[bool, str, Stufenwert]
@@ -989,6 +1116,7 @@ def _stand(
         voraussetzung=VORAUSSETZUNG.get(art.name),
         stufe=_stufe_von(art.name, werte).stufe,
         gestaffelt=art.gestaffelt,
+        zweck=art.zweck,
     )
 
 

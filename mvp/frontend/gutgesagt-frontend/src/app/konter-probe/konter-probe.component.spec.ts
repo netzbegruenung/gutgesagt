@@ -130,7 +130,7 @@ describe('KonterProbeComponent', () => {
   it('zeigt Aussage und drei Antworten mit Namen der Tonlage, ohne Nutzung vor dem Tipp', () => {
     erstellen(of([probe()]));
 
-    expect(text('[data-testid="spruch"]')).toBe('Wärmepumpen lohnen sich nie');
+    expect(text('[data-testid="spruch"]')).toBe('„Wärmepumpen lohnen sich nie“');
     const knoepfe = alle('[data-testid="tipp"]');
     expect(knoepfe.length).toBe(3);
     expect(knoepfe.map((k) => k.querySelector('.stil')!.textContent!.trim())).toEqual(['sachlich', 'humorvoll', 'freundlich']);
@@ -199,7 +199,7 @@ describe('KonterProbeComponent', () => {
     (fixture.nativeElement.querySelector('[data-testid="naechste"]') as HTMLElement).click();
     fixture.detectChanges();
 
-    expect(text('[data-testid="spruch"]')).toBe('Zweiter Spruch');
+    expect(text('[data-testid="spruch"]')).toBe('„Zweiter Spruch“');
     expect(alle('[data-testid="tipp"]').length).toBe(3);
     alle('[data-testid="tipp"]')[0].click();
     fixture.detectChanges();

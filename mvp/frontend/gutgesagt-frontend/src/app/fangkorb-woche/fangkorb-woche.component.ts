@@ -10,6 +10,7 @@ import { SatzFeedComponent } from '../satz-feed/satz-feed.component';
 import { ROUTES } from '../shared/constants/app.constants';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { AUS_NACHLADEN_MS, nachladeStrom } from '../shared/selbst-nachladen';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** Eine grobe Zahl als Text: „einige“, „3“, „rund 10“; ohne Wert (keine) null. */
 export function grobeZahlText(zahl: GrobeZahl): string | null {
@@ -57,13 +58,13 @@ export function fangkorbZeile(woche: FangkorbWoche): string | null {
   selector: 'app-fangkorb-woche',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, SatzFeedComponent],
+  imports: [ZeichenComponent, RouterLink, SatzFeedComponent],
   template: `
     @if (sichtbar(); as w) {
       <section class="fangkorb-woche" aria-labelledby="fangkorb-woche-titel" data-testid="fangkorb-woche">
         <!-- Titel und Satz in einer Zeile (Geschwaetzigkeit 09.12.2026): der Korb sagt „Fangkorb“ -->
         <h3 id="fangkorb-woche-titel" class="fangkorb-woche-titel" data-testid="fangkorb-woche-zeile">
-          <span class="fangkorb-woche-icon" role="img" aria-label="Fundstücke">{{ icon }}</span>
+          <span class="fangkorb-woche-icon" role="img" aria-label="Fundstücke"><app-zeichen [z]="icon" /></span>
           {{ w.zeile }}
         </h3>
         @if (w.themen.length > 0) {

@@ -26,6 +26,8 @@ import { BeitragskarteStubComponent } from '../../beitragskarte/beitragskarte.st
 import { KartenDaten } from '../../beitragskarte/karten-daten';
 import { ThemenService } from '../../services/themen.service';
 import { AuthService } from '../../auth/auth.service';
+import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
+import { Meilenstein } from '../../services/usage-tracking.service';
 
 const KLIMA = { schluessel: 'klima', name: 'Klima', motiv: 'themen/klima.svg' };
 
@@ -61,11 +63,14 @@ describe('BeitragGespeichertComponent', () => {
   let routerEvents: Subject<unknown> | null;
   /** Baut den AudioContext für „Ton bei Erfolgen“; null: kein Lautsprecher im Test. */
   let audio: jasmine.Spy;
+  let hinweis: jasmine.SpyObj<MeilensteinHinweisService>;
+  let neueMeilensteine: Observable<Meilenstein[]>;
 
   beforeEach(() => {
     audio = jasmine.createSpy('audio').and.returnValue(null);
     localStorage.removeItem(FEIER_TON_SCHLUESSEL);
     nav = {};
+    neueMeilensteine = of([]);
     routerEvents = null;
     karteStub = BeitragskarteStubComponent;
     geladenerEinwurf = of({ id: 'e-1', ist_eigener_einwurf: true } as Einwurf);
@@ -101,6 +106,9 @@ describe('BeitragGespeichertComponent', () => {
     themenService.vonAussage.and.returnValue(of([KLIMA]));
     einwurfService.einwurfLaden.and.callFake(() => geladenerEinwurf);
 
+    hinweis = jasmine.createSpyObj<MeilensteinHinweisService>('MeilensteinHinweisService', ['neueErreichte', 'merken', 'pruefen']);
+    hinweis.neueErreichte.and.callFake(() => neueMeilensteine);
+
     await TestBed.configureTestingModule({
       imports: [BeitragGespeichertComponent],
       providers: [
@@ -114,6 +122,7 @@ describe('BeitragGespeichertComponent', () => {
         { provide: NavigationService, useValue: navigation },
         { provide: EinwurfService, useValue: einwurfService },
         { provide: ThemenService, useValue: themenService },
+        { provide: MeilensteinHinweisService, useValue: hinweis },
         {
           provide: AuthService,
           useValue: { userInfo$: of({ isAuthenticated: true, userId: 'u-1', userName: null, claims: null }) },
@@ -164,6 +173,40 @@ describe('BeitragGespeichertComponent', () => {
     expect(commentaryService.getCommentaryById).toHaveBeenCalledOnceWith('k-1');
     expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     expect(seite().querySelector('.gespeichert-karte')!.textContent).toContain('Wärmepumpe lohnt sich');
+  });
+
+  it('nennt neue Meilensteine als letzte Zeile mit Weg dorthin und merkt sie erst dann', async () => {
+    const antwort = new Subject<Meilenstein[]>();
+    neueMeilensteine = antwort;
+    await oeffnen();
+    expect(seite().querySelector('.meilenstein-region[role=status]')).not.toBeNull();
+    expect(seite().querySelector('.meilenstein-zeile')).toBeNull();
+    expect(hinweis.merken).not.toHaveBeenCalled();
+
+    const neu = [{ kennung: 'gegenrede-1', name: 'Erste Gegenrede', erreicht: true } as Meilenstein];
+    antwort.next(neu);
+    fixture.detectChanges();
+
+    expect(seite().querySelector('.meilenstein-zeile span')!.textContent).toBe('Meilenstein erreicht: Erste Gegenrede');
+    expect(seite().querySelector('.meilenstein-zeile a')!.getAttribute('href')).toBe('/fortschritt?tab=meilensteine');
+    expect(hinweis.merken).toHaveBeenCalledOnceWith(neu);
+    // Unter Karte und Knöpfen: Die späte Antwort verschiebt nichts
+    expect(seite().querySelector('.gespeichert')!.lastElementChild!.classList).toContain('meilenstein-region');
+
+    fixture.destroy();
+    expect(hinweis.pruefen).not.toHaveBeenCalled();
+  });
+
+  it('vor der Antwort verlassen: merkt nichts und überlässt sie dem Hinweis auf der nächsten Seite', async () => {
+    const antwort = new Subject<Meilenstein[]>();
+    neueMeilensteine = antwort;
+    await oeffnen();
+    fixture.destroy();
+
+    expect(hinweis.pruefen).toHaveBeenCalledTimes(1);
+    antwort.next([{ kennung: 'gegenrede-1', name: 'Erste Gegenrede', erreicht: true } as Meilenstein]);
+
+    expect(hinweis.merken).not.toHaveBeenCalled();
   });
 
   it('sagt unter dem Beitrag, dass Löschen jederzeit geht (ux-offen P2 P36)', async () => {
@@ -509,9 +552,9 @@ describe('BeitragGespeichertComponent', () => {
       const titel = moment.querySelector('h2') as HTMLElement;
       expect(titel.textContent!.trim()).toBe('Aus dem Fund ist ein Beitrag geworden.');
       expect(zeilen()).toEqual([
-        '📥 gefunden von Mira K.',
-        '⚗️ auf den Punkt gebracht von dir',
-        '🖋️ Antwort von dir',
+        'gefunden von Mira K.',
+        'auf den Punkt gebracht von dir',
+        'Antwort von dir',
       ]);
       expect(document.activeElement).toBe(titel);
       expect(seite().querySelector('[aria-live="polite"].luecke-zu-ansage')!.textContent!.trim()).toBe(
@@ -549,14 +592,14 @@ describe('BeitragGespeichertComponent', () => {
       );
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
 
-      expect(zeilen()[1]).toBe('⚗️ auf den Punkt gebracht von Lena');
+      expect(zeilen()[1]).toBe('auf den Punkt gebracht von Lena');
     });
 
     it('nennt beim eigenen Einwurf "von dir" und führt zu den eigenen Einwürfen', async () => {
       geladenerEinwurf = of(ausgeformt({ ist_eigener_einwurf: true }));
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
 
-      expect(zeilen()[0]).toBe('📥 gefunden von dir');
+      expect(zeilen()[0]).toBe('gefunden von dir');
       expect(seite().querySelector('.fund-moment .zu-meinen-einwuerfen')).not.toBeNull();
     });
 

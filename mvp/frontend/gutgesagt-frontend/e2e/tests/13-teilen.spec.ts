@@ -23,6 +23,7 @@ const KOMMENTAR = {
   status: 'visible',
   references: [],
   references_count: 0,
+  usage_count: 12,
   // Stimmzaehler sichtbar: die breiteste Kartenleiste (Review zu #675)
   guete: null,
   stimmen_hilfreich: 12,
@@ -85,7 +86,7 @@ async function mocken(page: Page): Promise<{ nutzungen: () => number }> {
     }
     if (r.request().method() === 'POST' && /\/usage\/content\/[^/]+\/usage/.test(url)) {
       nutzungen++;
-      return r.fulfill({ json: { success: true, message: 'ok', usage_count: 1 } });
+      return r.fulfill({ json: { success: true, message: 'ok', usage_count: 13 } });
     }
     return r.fulfill({ status: 404, json: {} });
   });

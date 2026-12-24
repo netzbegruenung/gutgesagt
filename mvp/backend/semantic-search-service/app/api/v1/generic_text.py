@@ -260,7 +260,11 @@ async def add_generic_text(
                 # (#455); scheitert das Zuordnen, bleibt alles andere, wie es ist.
                 if request.statement_id is None and request.themen:
                     themen = await themen_beim_anlegen(
-                        themen_service, statement_id, request.themen
+                        themen_service,
+                        statement_id,
+                        request.themen,
+                        x_user,
+                        request.themen_wahl,
                     )
             except AussageNichtGefunden:
                 # Erwartbar (Aussage geloescht, alter Link): ohne Traceback.

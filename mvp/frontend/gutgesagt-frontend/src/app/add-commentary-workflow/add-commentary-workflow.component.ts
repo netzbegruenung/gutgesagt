@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -10,26 +10,21 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
 import { BuehneService } from '../shared/buehne/buehne.service';
+import { FORMULAR_FLAECHE_ID, FormularReiterComponent, reiterId } from '../beitragsformular/reiter/formular-reiter.component';
+import { ReiterWechsel } from '../beitragsformular/reiter/reiter-wechsel';
 import { AddCommentaryComponent } from '../add-commentary/add-commentary.component';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
 import { StatementService } from '../services/statement.service';
 import { LoggingService } from '../services/logging.service';
 import { ContentRefreshService } from '../services/content-refresh.service';
-import { AUSSAGE_PARAM, SUCHTEXT_PARAM, gespeichertPfad } from '../shared/formular-adresse';
+import { gespeichertPfad } from '../shared/formular-adresse';
 import { StateManagementService } from '../services/state-management.service';
 import {
   BeitragGespeichert,
-  GESUCHT_PARAM,
   GespeichertZustand,
-  SUCHE_PARAM,
-  THEMA_PARAM,
-  VON_HIER_FEHLT_EINE_ANTWORT,
-  VON_PARAM,
-  gesuchtAus,
+  rueckwegNachSpeichern,
   themenAus,
   vonBraunbrocken,
-  themaAus,
-  vonHierFehltEineAntwort,
 } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import {
   DestillierUebergabeService,
@@ -72,7 +67,8 @@ export const AUSSAGE_IN_DEINEN_WORTEN = 'Was wird hier behauptet? Schreib die Au
     MatIconModule,
     MatButtonModule,
     ...SHARED_IMPORTS,
-    AddCommentaryComponent
+    AddCommentaryComponent,
+    FormularReiterComponent,
   ]
 })
 export class AddCommentaryWorkflowComponent implements OnInit {
@@ -95,6 +91,18 @@ export class AddCommentaryWorkflowComponent implements OnInit {
   get vorlage(): Vorlage | null {
     return this.vorlageAusAdresse.vorlage;
   }
+  /** Die Reiter ueber dem Formular (Schalter formular_reiter). */
+  readonly reiter: ReiterWechsel = new ReiterWechsel('commentary', () => ({
+    formular: this.formular,
+    vorbefuellung: this.vorbefuellung,
+    // Laedt die Aussage noch, fragt das andere Formular selbst nach ihr.
+    adressAussage: this.isLoadingStatement
+      ? null
+      : { statement_id: this.statementId, statement_text: this.statementText },
+  }));
+  @ViewChild(AddCommentaryComponent) formular?: AddCommentaryComponent;
+  readonly flaeche = FORMULAR_FLAECHE_ID;
+  readonly reiterId = reiterId('commentary');
   statementId: string = '';
   statementText: string = '';
   isLoadingStatement: boolean = false;
@@ -108,12 +116,8 @@ export class AddCommentaryWorkflowComponent implements OnInit {
    * eigene. Er geht als draft_id in die Verknuepfung (Entscheidung 28.11.2026).
    */
   satzId: string | null = null;
-  /** Aus der Suche geoeffnet (?aussage= oder ?searchQuery=); dann mit der Anfrage, soweit bekannt. */
-  private ausSuche: { anfrage: string | null } | null = null;
-  /** Ueber "Antworten" aus "Hier fehlt eine Antwort" geoeffnet (?von=). */
-  private ausHierFehltEineAntwort = false;
-  /** Kam „Antworten“ von einer Themenseite (?thema=), fuehrt auch die Ergebnisseite dorthin zurueck. */
-  private thema: string | null = null;
+  /** Wohin die Ergebnisseite zurueckfuehrt (Suche, „Hier fehlt eine Antwort“). */
+  private rueckweg: Record<string, string> = {};
   /**
    * Ueber den Weg „Antworten“ an einem Braunbrocken geoeffnet (?von=braunbrocken, Sebastian
    * 18.12.2026): der Hinweis „in deinen Worten“ am leeren Aussagefeld und die Themen des
@@ -121,8 +125,6 @@ export class AddCommentaryWorkflowComponent implements OnInit {
    */
   braunbrockenHinweis: string | null = null;
   themenVorschlag: string[] | null = null;
-  /** Wie viele Personen ohne Treffer gesucht haben (?gesucht=); 0, wenn unbekannt. */
-  private gesucht = 0;
 
   private readonly buehne = inject(BuehneService);
 
@@ -166,6 +168,11 @@ export class AddCommentaryWorkflowComponent implements OnInit {
    * Hinweis, statt eines Fehlers, an dem es nur "Erneut versuchen" gaebe.
    */
   private aussageLaden(params: ParamMap) {
+    // Nach einem Reiterwechsel ist sie schon geladen; das Formular nimmt ohnehin die von dort.
+    const geladen = this.reiter.stand?.adressAussage;
+    if (geladen) {
+      return of(geladen);
+    }
     this.isLoadingStatement = true;
     this.aussageHinweis = null;
     return this.statementService.aussageAusAdresse(params).pipe(
@@ -177,14 +184,17 @@ export class AddCommentaryWorkflowComponent implements OnInit {
     );
   }
 
+
   private einwurfUebernehmen(einwurfId: string | null, satzId: string | null = null): void {
     if (einwurfId === this.einwurfId && satzId === this.satzId) {
       return;
     }
     this.einwurfId = einwurfId;
     this.satzId = einwurfId ? satzId : null;
-    this.vorbefuellung = null;
-    if (einwurfId) {
+    this.vorbefuellung = this.reiter.geladenerFund(einwurfId);
+    if (this.vorbefuellung) {
+      this.satzId = this.vorbefuellung.satzId ?? null;
+    } else if (einwurfId) {
       this.uebergabe.vorbefuellungLaden(einwurfId, this.satzId).subscribe({
         next: (vorbefuellung) => {
           this.vorbefuellung = vorbefuellung;
@@ -196,11 +206,6 @@ export class AddCommentaryWorkflowComponent implements OnInit {
     }
   }
 
-  /** Die Nachfrage aus "Hier fehlt eine Antwort" fuer "Luecke zu" auf der Ergebnisseite. */
-  private gesuchtParam(): Record<string, string> {
-    return this.gesucht > 0 ? { [GESUCHT_PARAM]: String(this.gesucht) } : {};
-  }
-
   private herkunftMerken(params: ParamMap): void {
     const ausBraunbrocken = vonBraunbrocken(params);
     this.braunbrockenHinweis = ausBraunbrocken ? AUSSAGE_IN_DEINEN_WORTEN : null;
@@ -208,17 +213,7 @@ export class AddCommentaryWorkflowComponent implements OnInit {
     if (themen.join(',') !== (this.themenVorschlag ?? []).join(',')) {
       this.themenVorschlag = themen.length ? themen : null;
     }
-    this.ausHierFehltEineAntwort = vonHierFehltEineAntwort(params);
-    this.thema = this.ausHierFehltEineAntwort ? themaAus(params) : null;
-    this.gesucht = this.ausHierFehltEineAntwort ? gesuchtAus(params) : 0;
-    if (this.ausHierFehltEineAntwort || (!params.get(AUSSAGE_PARAM) && !params.get(SUCHTEXT_PARAM))) {
-      this.ausSuche = null;
-      return;
-    }
-    // Mit ?searchQuery= steht die Anfrage in der Adresse; mit ?aussage=<id> nur
-    // im Zustand der Suche, solange die Sitzung laeuft.
-    const anfrage = params.get(SUCHTEXT_PARAM)?.trim() || this.stateService.currentState.searchQuery?.trim() || null;
-    this.ausSuche = { anfrage };
+    this.rueckweg = rueckwegNachSpeichern(params, this.stateService.currentState.searchQuery);
   }
 
   /**
@@ -244,12 +239,7 @@ export class AddCommentaryWorkflowComponent implements OnInit {
       return;
     }
 
-    const queryParams = this.ausSuche
-      ? { [VON_PARAM]: 'suche', ...(this.ausSuche.anfrage ? { [SUCHE_PARAM]: this.ausSuche.anfrage } : {}) }
-      : this.ausHierFehltEineAntwort
-        ? { [VON_PARAM]: VON_HIER_FEHLT_EINE_ANTWORT, ...(this.thema ? { [THEMA_PARAM]: this.thema } : {}), ...this.gesuchtParam() }
-        : {};
-    this.zurErgebnisseite(ergebnis.id, queryParams, zustand);
+    this.zurErgebnisseite(ergebnis.id, this.rueckweg, zustand);
   }
 
   /**

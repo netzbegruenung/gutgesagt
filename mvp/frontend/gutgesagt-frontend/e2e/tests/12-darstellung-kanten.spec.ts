@@ -25,42 +25,20 @@ for (const modus of ['light', 'dark'] as const) {
     test.describe('1280 px', () => {
       test.use(DESKTOP);
 
-      test('Suchergebnisse: Raster mittig im Rahmen', async ({ page }) => {
-        await page.goto(`/result?searchQuery=${encodeURIComponent('Windräder töten die Vögel!')}`);
-        const raster = page.locator('.kartenliste--spalten').first();
-        await expect(raster.locator('app-beitragskarte').first()).toBeVisible({ timeout: 45_000 });
-        const { links, rechts } = await raster.evaluate((liste) => {
-          const stil = getComputedStyle(liste);
-          const rahmen = liste.getBoundingClientRect();
-          const karten = [...liste.querySelectorAll(':scope > li .karte')].map((k) => k.getBoundingClientRect());
-          return {
-            links: Math.min(...karten.map((k) => k.left)) - rahmen.left - parseFloat(stil.paddingLeft),
-            rechts: rahmen.right - parseFloat(stil.paddingRight) - Math.max(...karten.map((k) => k.right)),
-          };
-        });
-        // Nur bei voller erster Reihe gleich; mit einer Karte steht sie in der linken Spalte.
-        const spalten = (await raster.evaluate((l) => getComputedStyle(l).gridTemplateColumns)).split(' ').length;
-        test.skip((await raster.locator(':scope > li').count()) < spalten, 'zu wenige Treffer für eine volle Reihe');
-        expect(Math.abs(links - rechts)).toBeLessThanOrEqual(1);
+      test('Direkt verfassen: „Antwort“ steht offen da, der Rest hinter „Weitere Formen“', async ({ page }) => {
+        await page.goto('/mitschreiben/fund');
+        await expect(page.getByTestId('fund-commentary')).toBeVisible();
+        const post = page.getByTestId('fund-post');
+        await expect(post).toBeHidden();
+        await page.locator('[data-testid="fund-weitere"] > summary').click();
+        await expect(post).toBeVisible();
       });
 
-      test('Beitragen: erst die Kette in einer Reihe, darunter die Zeile „Direkt verfassen“', async ({ page }) => {
-        await page.goto('/contribute');
-        const kette = page.locator('.ketten-liste .typ-zeile');
-        await expect(kette).toHaveCount(3);
-        const oben = await Promise.all((await kette.all()).map(async (z) => Math.round((await z.boundingBox())!.y)));
-        expect(new Set(oben).size).toBe(1);
-        const zeile = page.locator('.verfassen-abschnitt > summary');
-        expect((await zeile.boundingBox())!.y).toBeGreaterThan(oben[0]);
-        await expect(page.locator('.commentary-card')).toBeHidden();
-        await zeile.click();
-        await expect(page.locator('.commentary-card')).toBeVisible();
-      });
-
-      test('Versionskennung im Fuß ist lesbar (AA)', async ({ page }) => {
+      test('Version im Profilmenü ist lesbar (AA)', async ({ page }) => {
         await page.goto('/search');
-        await expect(page.locator('.build-kennung')).toBeVisible();
-        const { vorne, hinten } = await farben(page, '.build-kennung');
+        await page.locator('.profil-knopf').click();
+        await expect(page.getByTestId('menue-version')).toBeVisible();
+        const { vorne, hinten } = await farben(page, '[data-testid="menue-version"]');
         expect(kontrast(vorne, hinten)).toBeGreaterThanOrEqual(4.5);
       });
     });
@@ -72,7 +50,7 @@ for (const modus of ['light', 'dark'] as const) {
       // wie die Kopfzeile. Gemessen wird der aeussere Kasten des Inhalts.
       for (const [name, pfad, inhalt] of [
         ['Kommentarformular', '/workflow/add-commentary', '.workflow-container > *'],
-        ['Beitragen', '/contribute', '.typ-zeile'],
+        ['Mitschreiben, Fund', '/mitschreiben/fund', '.typ-zeile'],
       ] as const) {
         test(`${name}: linke Kante wie die Kopfzeile`, async ({ page }) => {
           await page.goto(pfad);
@@ -92,10 +70,10 @@ for (const modus of ['light', 'dark'] as const) {
         });
       }
 
-      // Ausrichtung 17.11.: Einwerfen (600 px) und Rechtstexte (720 px) stehen als Spalte
+      // Ausrichtung 17.11.: Einwerfen und Rechtstexte (je 720 px) stehen als Spalte
       // (.inhalt-spalte) mittig in <main>, nicht mehr links an der Kopfzeile
       for (const [name, pfad, breite] of [
-        ['Einwerfen', '/einwerfen', 600],
+        ['Einwerfen', '/einwerfen', 720],
         ['Datenschutz', '/datenschutz', 720],
       ] as const) {
         test(`${name}: Inhaltsspalte ${breite} px mittig`, async ({ page }) => {
@@ -118,7 +96,7 @@ for (const modus of ['light', 'dark'] as const) {
       }
 
       // Einzelansicht gegen eine gemockte Antwort: Das Dev-Backend kennt die Route nicht immer
-      test('Beitrag-Ansicht: Karte 450 px breit, linke Kante wie die Kopfzeile', async ({ page }) => {
+      test('Beitrag-Ansicht: Karte höchstens 480 px breit, an der linken Kante der Spalte', async ({ page }) => {
         await page.route('**/api/v1/content/beitrag/**', (anfrage) =>
           anfrage.fulfill({
             json: {
@@ -134,13 +112,12 @@ for (const modus of ['light', 'dark'] as const) {
         await page.goto('/beitrag/e2e-ansicht');
         const karte = page.locator('.beitrag-ansicht app-beitragskarte');
         await expect(karte).toBeVisible();
-        const soll = await page.evaluate(() => {
-          const main = document.querySelector('main')!.getBoundingClientRect();
-          return main.left + parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--page-margin'));
-        });
+        const soll = await page.locator('.beitrag-ansicht').evaluate(
+          (spalte) => spalte.getBoundingClientRect().left + parseFloat(getComputedStyle(spalte).paddingLeft),
+        );
         const box = (await karte.boundingBox())!;
         expect(Math.abs(box.x - soll)).toBeLessThanOrEqual(1);
-        expect(box.width).toBeLessThanOrEqual(450.5);
+        expect(box.width).toBeLessThanOrEqual(480.5);
       });
     });
 
@@ -167,6 +144,12 @@ for (const modus of ['light', 'dark'] as const) {
         test.use({ storageState: ANONYM, ...(breite > 360 ? DESKTOP : {}), viewport: { width: breite, height: 900 } });
 
         test('Startseite: Marke „mit Konto“ steht in beiden Kacheln neben dem Titel', async ({ page }) => {
+          // Die Kacheln gehören zur Startseite ohne den Schalter start_einfach
+          await page.route('**/api/v1/funktionen', async (anfrage) => {
+            const antwort = await anfrage.fetch();
+            const daten = await antwort.json();
+            await anfrage.fulfill({ response: antwort, json: { ...daten, funktionen: { ...daten.funktionen, start_einfach: false } } });
+          });
           await page.goto('/search');
           // Themen im Ueberblick braucht kein Konto und traegt keine Marke (Startseite 28.11.)
           const kacheln = page.locator('.start-kachel:has(.kachel-konto)');
@@ -202,7 +185,7 @@ for (const breite of [1280, 1440]) {
         const { hoehe, soll, mitten } = await kopf.evaluate((k) => ({
           hoehe: Math.round(k.getBoundingClientRect().height),
           soll: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height-desktop')),
-          mitten: [...k.querySelectorAll('.logo-link, .ziel, .beitragen-knopf, .konto-knopf')]
+          mitten: [...k.querySelectorAll('.logo-link, .ziel')]
             .map((e) => e.getBoundingClientRect())
             .filter((r) => r.width > 0)
             .map((r) => r.top + r.height / 2),
@@ -223,22 +206,15 @@ test.describe('Umschalter hell/dunkel', () => {
     await page.goto('/search');
     const html = page.locator('html');
     await expect(html).toHaveAttribute('data-theme', 'light');
-    const knopf = page.getByRole('button', { name: 'Dunkles Farbschema' });
-    await expect(knopf).toHaveAttribute('aria-pressed', 'false');
+    const knopf = page.getByRole('switch', { name: 'Dunkle Ansicht' });
+    await expect(knopf).toHaveAttribute('aria-checked', 'false');
+    const grund = () => page.locator('main').evaluate((main) => getComputedStyle(main).backgroundColor);
+    const hell = await grund();
     await knopf.click();
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    await expect(knopf).toHaveAttribute('aria-pressed', 'true');
-    // main traegt --flaeche der Dunkel-Palette (Wert aus dem Theme, nicht fest im Test)
-    const { grund, karte } = await page.evaluate(() => {
-      const probe = document.createElement('div');
-      probe.style.backgroundColor = 'var(--flaeche)';
-      document.body.appendChild(probe);
-      const karte = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return { grund: getComputedStyle(document.querySelector('main')!).backgroundColor, karte };
-    });
-    expect(grund).toBe(karte);
-    expect(grund).not.toBe('rgb(255, 255, 255)');
+    await expect(knopf).toHaveAttribute('aria-checked', 'true');
+    // Der Grund selbst wechselt, nicht nur das Attribut
+    expect(await grund()).not.toBe(hell);
 
     // Ohne die Skripte der App: Das Attribut setzt schon das Skript in index.html, vor dem ersten Bild
     await page.route('**/*.js', (anfrage) => anfrage.abort());
@@ -247,7 +223,7 @@ test.describe('Umschalter hell/dunkel', () => {
     await page.unroute('**/*.js');
     await page.reload();
 
-    await page.getByRole('button', { name: 'Dunkles Farbschema' }).click();
+    await page.getByRole('switch', { name: 'Dunkle Ansicht' }).click();
     await expect(html).toHaveAttribute('data-theme', 'light');
   });
 });

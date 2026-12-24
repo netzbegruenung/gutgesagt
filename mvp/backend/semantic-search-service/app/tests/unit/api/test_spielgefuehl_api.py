@@ -88,6 +88,7 @@ def test_frage_mit_wortlaut_in_der_reihenfolge_gemeinschaft_zuerst(
         WORTLAUTE[AKTUELLER_WORTLAUT].namenswahl_warnung
     )
     assert daten["neu_fragen"] is False
+    assert daten["bisheriger_wortlaut"] is None
     # J7: die Kurzzeilen je Stufe aus dem Wortlaut, in Reihenfolge
     assert [s["kurz"] for s in wortlaut["stufen"]] == [
         list(WORTLAUTE[AKTUELLER_WORTLAUT].kurzzeilen[Stufe(s["stufe"])])
@@ -99,13 +100,19 @@ def test_frage_mit_wortlaut_in_der_reihenfolge_gemeinschaft_zuerst(
 def test_stand_in_der_wartezeit_mit_stufe_und_neu_fragen(dienst):
     # Jura 17.12. (b1): Die bisherige Stufe wirkt und steht im Stand, dazu neu_fragen.
     dienst.stand.return_value = SpielgefuehlStand(
-        Stufe.FUER_MICH, None, None, False, neu_fragen=True
+        Stufe.FUER_MICH,
+        None,
+        None,
+        False,
+        neu_fragen=True,
+        bisheriger_wortlaut="spielgefuehl-2026-12-18",
     )
 
     daten = _client().get(URL, headers=KIM).json()
 
     assert daten["stufe"] == "fuer_mich"
     assert daten["neu_fragen"] is True
+    assert daten["bisheriger_wortlaut"] == "spielgefuehl-2026-12-18"
 
 
 def test_alter_wortlaut_422(dienst):

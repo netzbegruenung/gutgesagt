@@ -2,6 +2,7 @@ from abc import abstractmethod
 import datetime
 import json
 from typing import (
+    FrozenSet,
     AbstractSet,
     Callable,
     Any,
@@ -679,11 +680,15 @@ class QdrantBaseRepository(
             return 0
 
     async def count_neue_von_anderen(
-        self, user_id: str, seit: datetime.datetime, content_types: Sequence[str]
+        self,
+        user_id: str,
+        seit: datetime.datetime,
+        content_types: Sequence[str],
+        ohne: FrozenSet[str] = frozenset(),
     ) -> int:
         """
         Sichtbare Eintraege der Typen ``content_types``, angelegt seit ``seit``, ohne
-        die von ``user_id``: die Kachel "neue Beitraege" auf der Startseite. Dieselbe
+        die von ``user_id`` und den Kennungen in ``ohne`` (blockierte Personen): die Kachel "neue Beitraege" auf der Startseite. Dieselbe
         Sichtbarkeit wie get_recent ("Frisch aus der Community"), auf das sie fuehrt.
 
         ``created`` steht als ISO-Zeichenkette im Payload; Qdrant vergleicht sie als
@@ -704,7 +709,9 @@ class QdrantBaseRepository(
             FieldCondition(key="created", range=DatetimeRange(gte=seit)),
         ]
         must_not = list(sichtbar.must_not or []) + [
-            FieldCondition(key="original_author", match=MatchValue(value=user_id))
+            FieldCondition(
+                key="original_author", match=MatchAny(any=sorted({user_id, *ohne}))
+            )
         ]
         result = await self._shared_manager.async_client.count(
             collection_name=self._shared_manager.collection_name,
@@ -762,6 +769,58 @@ class QdrantBaseRepository(
             exact=True,
         )
         return result.count
+
+    async def autoren_und_zeiten(
+        self, kennungen: Sequence[str], content_types: Sequence[str]
+    ) -> list:
+        """
+        (Autorkennung, Anlagezeit) aller Eintraege der Typen ``content_types`` von
+        ``kennungen``, auch verborgene, ohne Startbestand und Suchanfragen
+        (Einstiegs-Auswertung der Admins). Ein Fehler geht an den Aufrufer.
+        """
+        from qdrant_client.models import FieldCondition, Filter, MatchAny, MatchValue
+
+        if not kennungen:
+            return []
+        filter_ = Filter(
+            must=[
+                FieldCondition(
+                    key="content_type", match=MatchAny(any=list(content_types))
+                ),
+                FieldCondition(
+                    key="original_author", match=MatchAny(any=list(kennungen))
+                ),
+            ],
+            must_not=_search_query_origin_conditions()
+            + [
+                FieldCondition(
+                    key="origin",
+                    match=MatchValue(value=ContentOrigin.INITIAL_DATA.value),
+                )
+            ],
+        )
+        ergebnis = []
+        offset = None
+        while True:
+            punkte, offset = await self._shared_manager.async_client.scroll(
+                collection_name=self._shared_manager.collection_name,
+                scroll_filter=filter_,
+                limit=1000,
+                offset=offset,
+                with_payload=["original_author", "created"],
+                with_vectors=False,
+            )
+            for punkt in punkte:
+                payload = punkt.payload or {}
+                if payload.get("created"):
+                    zeit = datetime.datetime.fromisoformat(
+                        str(payload["created"]).replace("Z", "+00:00")
+                    )
+                    if zeit.tzinfo is None:
+                        zeit = zeit.replace(tzinfo=datetime.timezone.utc)
+                    ergebnis.append((payload["original_author"], zeit))
+            if offset is None:
+                return ergebnis
 
     async def angelegt_seit(
         self,

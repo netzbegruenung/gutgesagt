@@ -35,6 +35,8 @@ export interface Schalter {
   stufe?: Stufe;
   /** Ob intern und 50/50 gehen; false: nur aus und an. Ältere Server: fehlt (nur aus und an). */
   gestaffelt?: boolean;
+  /** Release-Schalter oder Instanz-Option (Glossar). Ältere Server: fehlt, dann Option. */
+  zweck?: 'release' | 'option';
 }
 
 export type Stufe = 'aus' | 'intern' | 'haelfte' | 'an';

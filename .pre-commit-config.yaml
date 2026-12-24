@@ -9,7 +9,7 @@ repos:
         pass_filenames: false
 
       - id: python-lint
-        name: "Lint Python code with Ruff (T201: kein print)"
+        name: "Lint Python code with Ruff (kein print, keine unbekannten Namen)"
         entry: bash -c 'cd mvp/backend/semantic-search-service && if [ -f "./venv/Scripts/python.exe" ]; then PYTHON="./venv/Scripts/python.exe"; else PYTHON="./venv/bin/python"; fi && $PYTHON -m ruff check app/'
         language: system
         files: ^mvp/backend/semantic-search-service/.*\.py$
@@ -25,6 +25,13 @@ repos:
       - id: retired-words
         name: Retired words (scripts/retired-words.txt)
         entry: python3 scripts/retired_words.py --staged
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: namen-im-code
+        name: First names of people (scripts/namen_im_code.py)
+        entry: python3 scripts/namen_im_code.py --staged
         language: system
         pass_filenames: false
         always_run: true

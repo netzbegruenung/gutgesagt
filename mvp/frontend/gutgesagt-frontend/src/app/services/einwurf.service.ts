@@ -92,8 +92,8 @@ export type EinwurfStatus = 'open' | 'in_progress' | 'processed' | 'discarded' |
 /** Die beiden Ziele, die der Destillier-Ablauf setzen darf. */
 export type DestillierStatus = 'discarded' | 'processed';
 
-/** Die Beitragstypen, die aus dem Destillier-Ablauf entstehen (ContentType im Backend). */
-export type BeitragsTyp = 'commentary' | 'generic_text' | 'post';
+/** Die Beitragstypen, die aus dem Destillier-Ablauf entstehen (ContentType im Backend); image nur mit formular_reiter. */
+export type BeitragsTyp = 'commentary' | 'generic_text' | 'post' | 'image';
 
 /**
  * Ein Satz zu einem Einwurf. Fuer alle Angemeldeten sichtbar, die Kennung der Person

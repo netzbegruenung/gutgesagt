@@ -41,6 +41,8 @@ export interface Art9EinwilligungStand {
   eingewilligt: boolean;
   /** Kennung des Wortlauts, dem die Person zugestimmt hat, auch nach einem Widerruf. */
   wortlaut: string | null;
+  /** Der Text dazu, auch wenn die App inzwischen einen anderen zeigt. */
+  wortlaut_text?: string | null;
   eingewilligt_am: string | null;
   widerrufen_am: string | null;
   aktueller_wortlaut: Art9Wortlaut;

@@ -427,7 +427,10 @@
         Interesse: zeigen, was die Community schreibt).
       </p>
       <!-- Themen-Runde (Schalter sortierrunde): Wortlaut der Jura-Kurzprüfung vom 01.12.2026; Name an einer Stelle -->
-      <p *ngIf="sortierrunde()" data-testid="dse-sortierrunde">{{ sortierrundeSatz }}</p>
+      <p *ngIf="sortierrunde()" data-testid="dse-sortierrunde">{{ themenGemeinsam() ? sortierrundeGemeinsamSatz : sortierrundeSatz }}</p>
+      <!-- Themen gemeinsam zuordnen (Schalter themen_gemeinsam): Wortlaut Jura-Kurzprüfung 23.12.2026 -->
+      <p *ngIf="themenStimmenZeigen()" data-testid="dse-themen-gemeinsam"><strong>Themen zu Aussagen:</strong> {{ themenGemeinsamSatz }}<span *ngIf="!themenGemeinsam()" data-testid="dse-themen-aus">
+        {{ themenAusSatz }} <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>.</span></p>
       <h3>Gegenlesen beim Schreiben</h3>
       <p>
         Während du einen Beitrag schreibst, liest die Plattform ihn etwa eine Sekunde nach
@@ -602,11 +605,10 @@
         <ng-container *ngIf="kAnkuenfte()">
           <span data-testid="dse-ankuenfte">Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem
           einmal je geöffneter Seite eins zur Zahl dieses Worts an diesem Tag, ohne Kennung, ohne Adresse
-          und ohne Bezug zu dir<ng-container *ngIf="!kErsterWeg()"> oder dazu, was du danach tust</ng-container>. So sehen wir, welche Wege zu Gut gesagt
+          und ohne Bezug zu dir. So sehen wir, welche Wege zu Gut gesagt
           führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach zwölf Monaten.</span>&ngsp;
-          <!-- Erster Weg je Kampagnenwort (Schalter k_erster_weg): Wortlaut der Jura-Kurzprüfung
-               19.12.2026, aber „je Tag“ (Entscheidung Maintainer 19.12.2026: „B Je Tag lassen“);
-               erscheint erst mit dem Schalter -->
+          <!-- Erster Weg je Kampagnenwort (fest eingebaut seit 23.12.2026, Satz nur ohne Not-Aus): Wortlaut der Jura-Kurzprüfung
+               19.12.2026, aber „je Tag“ (Entscheidung Maintainer 19.12.2026: „B Je Tag lassen“) -->
           <span *ngIf="kErsterWeg()" data-testid="dse-erster-weg">Ebenso zählen wir je Wort und Tag, womit
           eine solche Seite beginnt: ob zuerst eine Richtung gewählt, gesucht, eine Antwort kopiert oder
           geteilt oder „Ja, gepostet“ gemeldet wird. Es zählt nur der erste dieser Schritte, als Zahl ohne
@@ -646,6 +648,23 @@
         höchstens etwa eine Viertelstunde lang, wie oft von einer Adresse aus eine Einladung geprüft
         oder eingelöst werden kann; die Zahlen selbst hängen nicht an der Adresse. So sehen wir, wo
         Leute abbrechen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach zwölf Monaten.
+      </p>
+      <!-- Einstiegs-Auswertung (Schalter mehr_auswertung), Wortlaut Jura 23.12.2026 -->
+      <p *ngIf="mehrAuswertung()" data-testid="dse-einstieg">
+        <strong>Wie weit kommen Leute?</strong> Um zu sehen, wo der Einstieg hakt, zählen wir für jede
+        Woche, in der Konten erstmals den Nutzungsbedingungen zugestimmt haben, wie viele davon in die
+        Verarbeitung besonderer Daten eingewilligt, etwas beigetragen (Beitrag, Einwurf oder Satz), an
+        verschiedenen Tagen beigetragen haben und in der dritten oder vierten Woche (die Woche der ersten
+        Zustimmung als erste gezählt) wieder aktiv waren (Beitrag, Einwurf, Satz oder, nur wenn du dafür Punkte sammelst, eine Kontern-Übung), und, wenn auf 5 gerundet mindestens fünfzehn Konten etwas
+        beigetragen haben, nach wie vielen Tagen typischerweise (Median) der erste Beitrag kam. Beiträge zählen wir dabei nur, wenn
+        deine Einwilligung diese Zahlen nennt. Das sehen nur Admins, nur als gerundete Summen ohne
+        Kennung. Suchen und Bewertungen fließen nicht ein. Gespeichert wird dafür nichts zusätzlich,
+        außer bei einem Widerspruch: Dann merken wir uns die Kennung deines Kontos und den Tag des
+        Eingangs, bis dein Konto gelöscht ist (Art. 6 Abs. 1 lit. c i. V. m. Art. 21 DSGVO). Hast du
+        deine Einwilligung zu besonderen Daten widerrufen, zählt dein Konto nicht mit. Rechtsgrundlage:
+        Art. 6 Abs. 1 lit. f und, soweit es deine politische Haltung berührt, Art. 9 Abs. 2 lit. j
+        DSGVO in Verbindung mit § 27 BDSG (Statistik). Du kannst dieser Auswertung jederzeit
+        widersprechen (Art. 21 DSGVO), etwa per E-Mail.
       </p>
       <!-- Fangkorb diese Woche (Wortlaut Jura 08.12.2026) -->
       <p *ngIf="!satzFeed()" data-testid="dse-fangkorb-woche">
@@ -1032,6 +1051,7 @@
         <p><ng-container *ngIf="!spielgefuehlBuehne()">{{ spielgefuehlOhneRangliste }} </ng-container>{{ spielgefuehlSchluss }}</p>
       </div>
       <p data-testid="dse-spielgefuehl-sockel">{{ spielgefuehlSockel }}</p>
+      <p *ngIf="themenStimmenZeigen() && spielgefuehlBuehne()" data-testid="dse-themen-punkte">{{ themenPunkteSatz }}</p>
       <!-- Weg zum Widerruf (Art. 7 Abs. 3 DSGVO), auch ohne Schalter: Sprung zum Kasten unter „Deine Rechte“ -->
       <p data-testid="dse-widerruf-verweis">
         <a href="#einwilligung-widerrufen" (click)="springen($event, 'einwilligung-widerrufen')">Einwilligung widerrufen</a>
@@ -1051,7 +1071,7 @@
         Beitrag und Tag; wer das war, wissen und speichern wir nicht. Deinen Punktestand
         <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">, außer du spielst in der
         Rangliste mit; dann sehen ihn auch die anderen Mitspielenden (siehe unten)</ng-container>. Wir speichern ihn nicht, sondern berechnen ihn bei
-        jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>.
+        jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="uebungEinreichenZeigen()"> und deinen freigegebenen Übungen</ng-container><ng-container *ngIf="themenStimmenZeigen() && spielgefuehlBuehne()"> und deinen Themen-Wahlen</ng-container><ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>.
         <!-- Punkteflug (#564), Wortlaut Jura 10.12.2026 (Level als Darstellung der Punkte, gedeckt
              von spielgefuehl-2026-12-09 und -12-18); nur mit dem Schalter punkteflug -->
         <span *ngIf="punkteflug() && spielgefuehlBuehne()" data-testid="dse-punkteflug">Aus deinen Punkten
@@ -1217,6 +1237,37 @@
           bewahren wir wie hier beschrieben auf, und ist sie länger als drei Monate aus, löschen wir
           sie.</span>
       </p>
+      <!-- "Das will ich" (Schalter uebung_wunsch; Maintainer 22.12.2026): Jura 22.12.2026, Kurzprüfung -->
+      <p *ngIf="uebungWunschZeigen()" id="das-will-ich" tabindex="-1" data-testid="dse-uebung-wunsch">
+        <strong>Das will ich.</strong> Tippst du auf der leeren Übungs-Seite auf „Das will ich“,
+        speichern wir deine Kennung und den Tag, höchstens eine Stimme je Konto. Damit sehen wir,
+        wie viele selbst Übungen vorschlagen möchten. Wer die Stimme abgegeben hat, zeigen wir
+        niemandem, nur die Zahl, und die erst ab fünf. Tippst du noch einmal, löschen wir deine
+        Stimme sofort, ebenso mit deinem Konto. Ist der Knopf nicht mehr zu sehen, weil es eine
+        Übung gibt oder die Funktion aus ist, schreib an <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>; dann löschen wir sie von Hand. Ist das Vorschlagen gebaut oder geben wir es auf,
+        löschen wir alle Stimmen. Rechtsgrundlage ist unser berechtigtes Interesse, vor dem Bau zu
+        erfahren, wie groß der Bedarf ist (Art. 6 Abs. 1 lit. f DSGVO). Du kannst widersprechen
+        (Art. 21 DSGVO); dann löschen wir deine Stimme.
+      </p>
+      <!-- Übungen einreichen (Schalter uebung_einreichen): Jura 23.12.2026, Kurzprüfung -->
+      <p *ngIf="uebungEinreichenZeigen()" id="uebung-einreichen" data-testid="dse-uebung-einreichen">
+        <strong>Übungen einreichen.</strong> Reichst du eine Übung ein, speichern wir deine Kennung,
+        den Text, die gezeigte Fassung des CC0-Hinweises, den Zeitpunkt und die Entscheidung der
+        Redaktion (samt Kennung der Person, die entschieden hat, und bei einer Ablehnung dem Grund).
+        Die Redaktion und Admins lesen den Text, deinen Namen zeigt ihnen diese Liste nicht. Wird die
+        Übung freigegeben, erscheint sie später für alle, ohne Namen und ohne Kennung, und du
+        bekommst Punkte dafür, wenn du Punkte sammelst und dem Text zum Spielgefühl zugestimmt hast,
+        der Übungen nennt. Du kannst deine Übung löschen, solange sie
+        nicht erschienen ist; ist die Seite dafür nicht mehr verlinkt, schreib uns, dann löschen
+        wir sie von Hand. Den Eintrag zu einer erschienenen Übung behalten wir, solange dein Konto
+        besteht, weil deine Punkte daraus berechnet werden. Lehnen wir deine Übung ab oder nehmen sie
+        zurück und hältst du das für falsch, schreib uns; dann prüfen wir es noch einmal. Abgelehnte Übungen löschen wir nach 90 Tagen. Mit deinem Konto oder
+        wenn du deine Einwilligung nach Artikel 9 widerrufst, löschen wir deine Einreichungen; eine
+        schon erschienene Übung bleibt ohne Bezug zu dir. Stimmt mit einer Übung etwas nicht,
+        auch rechtlich, nutze „Melden“ bei der Übung oder schreib an
+        <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>. Rechtsgrundlage sind der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO) und, soweit
+        dein Text eine politische Meinung zeigt, deine Einwilligung (Art. 9 Abs. 2 lit. a DSGVO).
+      </p>
     </section>
 
     <mat-divider></mat-divider>
@@ -1299,11 +1350,12 @@
       </p>
       <!-- Blockieren (Schalter blockieren): Wortlaut der Jura-Kurzprüfung vom 10.12.2026, wörtlich, mit der
            Jura-Korrektur vom selben Tag (Posts und Bilder bleiben sichtbar);
-           Satz zum geöffneten Beitrag: Jura 22.12.2026, Kurzprüfung -->
+           Satz zum direkt geöffneten Beitrag oder Fundstück: Jura 23.12.2026 -->
       <p *ngIf="blockierenZeigen()" data-testid="dse-blockieren">
         <strong>Blockieren.</strong> Blockierst du jemanden, speichern wir, wen und seit wann, damit du
         Kommentare, Hintergrundinfos, Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder
-        bleiben sichtbar. Auch ein Beitrag, den du gerade direkt geöffnet hast, bleibt sichtbar. Die Person erfährt davon nichts, und
+        bleiben sichtbar<!-- Jura 23.12.2026 --><ng-container *ngIf="uebungEinreichenZeigen()">, ebenso ihre erschienenen Übungen, die wir ohne Namen zeigen</ng-container>. Öffnest du einen Beitrag oder ein Fundstück direkt, bleibt er oder es sichtbar; Sätze
+        dieser Person blenden wir auch am Fundstück aus. Die Person erfährt davon nichts, und
         außer dir sieht niemand die Liste. Du hebst es in „Meine Antworten“ unter „Blockiert“ auf. Mit deinem
         oder ihrem Konto wird der Eintrag gelöscht, ebenso, wenn wir die Funktion drei Monate lang
         ausgeschaltet haben. Grundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die
@@ -1544,6 +1596,10 @@
         zu deinem Konto, wann du „Ignorieren“ wählst und wann du die Wege eines Braunbrockens
         lädst, nicht bei welchem. Das liegt nur im Arbeitsspeicher und verschwindet höchstens
         etwa elf Minuten nach deinem letzten Mal (Art. 6 Abs. 1 lit. f DSGVO).
+        <!-- Monatsdeckel (#1148), wörtlich aus der Jura-Kurzprüfung 23.12.2026 -->
+        Damit niemand allein die Zahlen bestimmt, merken wir uns bis zum Monatsende nur im Arbeitsspeicher zu
+        deiner Kennung, wie oft wir dich mitgezählt haben (höchstens neunmal), nicht bei welchem Weg und nicht
+        bei welchem Fund (Art. 6 Abs. 1 lit. f DSGVO).
       </p>
       <!-- Jura-Akte 17.12.2026, Frage 3: keine Vorbelegung, eigene Worte; Jura 18.12.2026: M4 (Widerspruch).
            Sebastian 18.12.2026: „Antworten“ führt ins normale Beitragsformular, Aussage und Antwort in einem
@@ -1815,12 +1871,14 @@
         Übst du eine Kontern-Übung (in dieser Erklärung auch „Kontern-Häppchen“), merkt sich dein Browser unter dem festen Schlüssel
         „gutgesagt-haeppchen“ die Regeln in deinem Spickzettel, welche Häppchen-Arten du in den
         letzten <strong>acht Wochen</strong> geübt hast und, wenn du „Später“ wählst, an welcher
-        Stelle du warst und was du schon getippt hast. Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast. Welche
+        Stelle du warst und was du schon getippt hast. Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast.<!-- Stille Zeile (Schalter fortschritt_zeile): Wortlaut Jura 23.12.2026 --><span
+          *ngIf="fortschrittZeile()" data-testid="dse-fortschritt-zeile"> War es deine erste Übung, bieten wir dir danach an, Punkte zu sammeln.</span> Welche
         Antwort du getippt hast, wertet nur dein Browser aus. Der Eintrag enthält keine Kennung und
         keinen Prüfwert, geht nicht an uns<!-- Jura 10.12.2026 (SOLL zu #1008) --><span *ngIf="spickzettelZeigen()"
           data-testid="dse-haeppchen-geraet-konto">, außer du nutzt den Spickzettel im Konto (siehe unten),</span> und zählt nicht für Punkte, Rangliste oder Team. Hast
-        du ein Häppchen zu Ende geübt, zählen wir auf unserem Server nur eins dazu, je Woche und
-        Art, ohne Kennung, ohne deinen Tipp und ohne Angabe, ob er passte. Ältere
+        du ein Häppchen zu Ende geübt, zählen wir auf unserem Server nur eins dazu, je<!-- Jura 23.12.2026: mit dem Tageszähler je Tag und je Woche -->
+        <ng-container *ngIf="mehrAuswertung()">&ngsp;Tag und je</ng-container>&ngsp;Woche und Art, ohne Kennung, ohne deinen Tipp und ohne Angabe, ob er passte.<!-- Jura 23.12.2026: Frist des Tageszählers -->
+        <ng-container *ngIf="mehrAuswertung()">&ngsp;Die Zahlen je Tag löschen wir nach zwölf Monaten.</ng-container> Ältere
         Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
         löschen kannst du ihn mit den Websitedaten dieser Seite.
       </p>
@@ -1871,6 +1929,7 @@
         Art. 9 Abs. 2 lit. j DSGVO in Verbindung mit § 27 BDSG (Statistik). Du kannst dem nach
         Art. 21 Abs. 6 DSGVO widersprechen, etwa per
         <a href="mailto:{{ KONTAKT_MAIL }}">E-Mail</a>.
+        <span *ngIf="mehrAuswertung()" data-testid="dse-einstieg-punkte">Diese Zeilen zählen auch bei ‚Wie weit kommen Leute?‘ mit.</span>
       </p>
       <!-- Spickzettel im Konto (Schalter spickzettel_konto), Jura 10.12.2026: unter der Art.-9-Einwilligung wie die geübten Häppchen -->
       <p *ngIf="spickzettelZeigen()" data-testid="dse-spickzettel-konto">
@@ -2079,17 +2138,20 @@
         Willigst du ein, speichern wir deine Kennung, <strong>den Zeitpunkt und die Kennung
         des Wortlauts</strong>, dem du zugestimmt hast (sein Stand-Datum, bei einem zweiten
         Wortlaut vom selben Tag mit einem Buchstaben dahinter), damit wir
-        nachweisen können, worin du eingewilligt hast. Ändern wir den Wortlaut so, dass er mehr
-        umfasst, ein Widerruf weiter reicht oder wir Zwecke daraus streichen, fragen wir dich beim
-        nächsten Besuch neu; deine
-        frühere Einwilligung zählt dann nicht mehr, du kannst sie aber weiter widerrufen.
+        nachweisen können, worin du eingewilligt hast. Ändern wir den Wortlaut so, dass ein Widerruf weiter reicht oder wir Zwecke daraus
+        streichen, fragen wir dich beim nächsten Besuch neu; deine frühere Einwilligung zählt dann
+        nicht mehr, du kannst sie aber weiter widerrufen. Kommt ein weiterer Zweck dazu, nutzen wir
+        deine Mitwirkung dafür erst, wenn du dem neuen Wortlaut zugestimmt hast; bis dahin gilt dein
+        bisheriger Wortlaut unverändert.
         Gehst du ohne Einwilligung weiter, speichern wir das mit der Fassung des
         Einwilligungstexts an deinem Konto, damit wir dich nicht bei jedem Öffnen wieder fragen.
         Willigst du später ein, entfällt der Vermerk; mit deinem Konto wird er gelöscht.
         Stimmst du den Nutzungsbedingungen zu, speichern wir deine Kennung, den Zeitpunkt und den
         Stand der Nutzungsbedingungen, dem du zugestimmt hast, damit wir nachweisen können, welche
         Bedingungen für dich gelten, auf Grundlage unseres berechtigten Interesses, das nachweisen
-        zu können (Art. 6 Abs. 1 lit. f DSGVO).
+        zu können (Art. 6 Abs. 1 lit. f DSGVO).<span *ngIf="mehrAuswertung()" data-testid="dse-einstieg-zustimmung">
+          Aus den Zeitpunkten zählen wir außerdem in Summen, wie weit Leute beim Einstieg kommen
+          (siehe ‚Wie weit kommen Leute?‘).</span>
       </p>
       <p>
         <strong>Widerrufen</strong> kannst du jederzeit im Profilmenü unter „Datenschutz-Einstellungen“.
@@ -2225,10 +2287,16 @@
           oder Verteidigung von Rechtsansprüchen.
         </p>
         <!-- Art. 21 Abs. 6 (Statistik): Wortlaut Jura 13.12.2026, wörtlich -->
-        <p *ngIf="haeppchenPunkte()" data-testid="dse-widerspruch-statistik">
+        <p *ngIf="haeppchenPunkte() && !mehrAuswertung()" data-testid="dse-widerspruch-statistik">
           Der Auswertung der geübten Häppchen zu Statistikzwecken (siehe ‚Kontern-Häppchen‘)
           kannst du nach Artikel 21 Absatz 6 DSGVO jederzeit widersprechen; wir zählen dein
           Konto dann nicht mehr mit.
+        </p>
+        <!-- Mit der Einstiegs-Auswertung: Wortlaut Jura 23.12.2026 -->
+        <p *ngIf="mehrAuswertung()" data-testid="dse-widerspruch-statistik">
+          Den Auswertungen zu Statistikzwecken (siehe ‚Kontern-Häppchen‘ und ‚Wie weit kommen
+          Leute?‘) kannst du nach Artikel 21 Absatz 6 DSGVO jederzeit widersprechen; wir zählen
+          dein Konto dann in keiner davon mit.
         </p>
         <p>
           Für einen Widerspruch genügt eine formlose Nachricht an

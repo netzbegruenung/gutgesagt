@@ -32,9 +32,9 @@ describe('beitragsKette', () => {
     const zeilen = beitragsKette([einwurf()], 'b-1', false, 'Bert B.');
 
     expect(zeilen?.map((z) => `${z.icon} ${z.wer} ${z.name}`)).toEqual([
-      '📥 gefunden von Anna A.',
-      '⚗️ auf den Punkt gebracht von Yara Y.',
-      '🖋️ Antwort von Bert B.',
+      'fund gefunden von Anna A.',
+      'satz auf den Punkt gebracht von Yara Y.',
+      'antwort Antwort von Bert B.',
     ]);
   });
 
@@ -120,7 +120,7 @@ describe('BeitragKetteComponent', () => {
       .join('')
       .replace(/\s+/g, ' ')
       .trim();
-    expect(sichtbar).toBe('📥 gefunden von Anna A. · ⚗️ auf den Punkt gebracht von Yara Y. · 🖋️ Antwort von Bert B.');
+    expect(sichtbar).toBe('gefunden von Anna A. · auf den Punkt gebracht von Yara Y. · Antwort von Bert B.');
     // Vorgelesen wird ein Satz in einem versteckten Text, kein aria-label am Absatz
     expect(kette.querySelector('.cdk-visually-hidden')!.textContent).toBe(
       'Gefunden von Anna A., auf den Punkt gebracht von Yara Y., Antwort von Bert B.',

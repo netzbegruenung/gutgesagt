@@ -47,8 +47,12 @@ EINZEL_NAMEN = {
     "update_mail",
     "blockieren",
     "fund_als_herkunft",
-    "k_erster_weg",
-    "wege_monatsdeckel",
+    "uebung_wunsch",
+    "uebung_einreichen",
+    "fortschritt_zeile",
+    "formular_reiter",
+    "themen_gemeinsam",
+    "mehr_auswertung",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
 BASIS_NAMEN = {
@@ -78,6 +82,8 @@ BASIS_NAMEN = {
     "wochen_serie",
     # v1.8.0 (Sebastian 19.12.2026, Jura 19.12.2026 Weg A)
     "team_live",
+    # 23.12.2026 ohne Schalter fest eingebaut
+    "wege_monatsdeckel",
 }
 HEIKEL = {
     "update_mail",
@@ -85,10 +91,10 @@ HEIKEL = {
     "team_duelle",
     # Fundstueck-Feature: Fund als Herkunft am Beitrag einer anderen Person, Jura-Frage offen
     "fund_als_herkunft",
-    # Erster Weg je Kampagnenwort: Jura-Kurzpruefung steht aus (19.12.2026)
-    "k_erster_weg",
-    # Zahl je Kennung im Arbeitsspeicher (#1148): nur zusammen mit dem DSE-Satz (Jura 22.12.2026)
-    "wege_monatsdeckel",
+    # Themen gemeinsam zuordnen: Jura 23.12.2026 (KI, mit Zweitreview), Freigabe der Texte offen
+    "themen_gemeinsam",
+    # Einstiegs-Auswertung (Jura 23.12.2026): Rechtstexte vor Prod freigeben
+    "mehr_auswertung",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
 # und die Teile, die am 14.12. zuerst in ein Paket gingen.
@@ -153,13 +159,45 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 # --- Bestand nach der Schalter-Diaet ---------------------------------------------
 
 
-def test_hoechstens_zehn_schalter():
-    # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg
-    # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion), mit
-    # wege_monatsdeckel (#1148).
+RELEASE_NAMEN = {
+    "fund_als_herkunft",
+    "themen_gemeinsam",
+    "uebung_wunsch",
+    "fortschritt_zeile",
+    "formular_reiter",
+}
+OPTIONEN_NAMEN = {
+    "team_duelle",
+    "spickzettel_konto",
+    "update_mail",
+    "blockieren",
+    "uebung_einreichen",
+    "mehr_auswertung",
+}
+
+
+def test_jeder_schalter_ist_release_schalter_oder_instanz_option():
+    zweck = {n: a.zweck for n, a in SCHALTER.items()}
+    assert {n for n, z in zweck.items() if z == "release"} == RELEASE_NAMEN
+    assert {n for n, z in zweck.items() if z == "option"} == OPTIONEN_NAMEN
+
+
+def test_bereichsschalter_setzt_nur_einen_zweck():
+    # Die Admin-Seite zeigt Release-Schalter und Optionen getrennt: "Alle an" eines
+    # Abschnitts darf den anderen nicht mitsetzen
+    for gruppe in GRUPPEN:
+        zwecke = {
+            a.zweck for a in SCHALTER.values() if a.gruppe == gruppe and not a.einzeln
+        }
+        assert len(zwecke) <= 1, gruppe
+
+
+def test_hoechstens_zehn_release_schalter():
+    # Ziel max 10 (14.12.2026), seit 23.12.2026 nur noch fuer Release-Schalter
+    assert len(RELEASE_NAMEN) <= 10
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 7 <= 10
+    assert len(SCHALTER) == 11
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -228,12 +266,9 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
 def test_oeffentlich_alle_dazu_teile_und_basis():
     # gegenlesen_ton war als Schalter nicht oeffentlich; als Basisfunktion meldet
     # GET /api/v1/funktionen ihn wie alle Basisfunktionen als an (19.12.2026).
-    # wege_monatsdeckel wirkt nur im Suchdienst, die App fragt ihn nicht.
     assert (
         set(oeffentliche_schalter())
-        == (PAKET_NAMEN | EINZEL_NAMEN - {"wege_monatsdeckel"})
-        | set(TEIL_VON)
-        | BASIS_NAMEN
+        == (PAKET_NAMEN | EINZEL_NAMEN) | set(TEIL_VON) | BASIS_NAMEN
     )
 
 
@@ -385,6 +420,7 @@ def test_notaus_genau_diese():
         "null_treffer_anzahl",
         "herkunft_pruefen",
         "suche_rueckmeldung",
+        "k_erster_weg",
     }
 
 
@@ -467,9 +503,19 @@ def test_update_mail_code_frei_recht_erst_mit_avv():
 
 ZUORDNUNG = {
     TEAMS: {"team_duelle"},
-    SPIELEN: {"spickzettel_konto"},
-    BEITRAEGE: {"blockieren", "fund_als_herkunft"},
-    ZAEHLEN: {"update_mail", "k_erster_weg", "wege_monatsdeckel"},
+    SPIELEN: {
+        "spickzettel_konto",
+        "uebung_wunsch",
+        "uebung_einreichen",
+        "fortschritt_zeile",
+    },
+    BEITRAEGE: {
+        "blockieren",
+        "fund_als_herkunft",
+        "formular_reiter",
+        "themen_gemeinsam",
+    },
+    ZAEHLEN: {"update_mail", "mehr_auswertung"},
     # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung
     VERANSTALTUNG: set(),
 }
@@ -484,16 +530,22 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 
 def test_einzeln():
     # update_mail und team_duelle warten auf Recht, spickzettel_konto schaltet der
-    # Maintainer selbst ein, fund_als_herkunft, k_erster_weg und
-    # wege_monatsdeckel warten auf Jura oder ihren Satz in der DSE: Der
+    # Maintainer selbst ein, fund_als_herkunft wartet auf Jura,
+    # fortschritt_zeile auf den Maintainer: Der
     # Bereichsschalter setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "fund_als_herkunft",
-        "k_erster_weg",
-        "wege_monatsdeckel",
+        "mehr_auswertung",
         "update_mail",
         "team_duelle",
         "spickzettel_konto",
+        "uebung_wunsch",
+        "uebung_einreichen",
+        "fortschritt_zeile",
+        # Wann er angeht, entscheidet der Maintainer
+        "formular_reiter",
+        # Die Themen gelten fuer alle gleich; Einschalten erst mit dem Wortlaut
+        "themen_gemeinsam",
     }
 
 
@@ -570,6 +622,7 @@ def test_bereich_teilfehler_nennt_gesetzte_und_vergisst_den_cache(monkeypatch):
         erklaerung="Nur fuer den Test",
         gruppe=BEITRAEGE,
         titel="Zweiter Testschalter",
+        zweck="option",
     )
     monkeypatch.setattr(modul, "SCHALTER", {**SCHALTER, zweiter.name: zweiter})
     werte = {"blockieren": True, "test_zweiter": True}

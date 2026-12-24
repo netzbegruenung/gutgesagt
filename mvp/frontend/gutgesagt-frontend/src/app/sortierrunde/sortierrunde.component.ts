@@ -21,7 +21,8 @@ import { take } from 'rxjs/operators';
 
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
-import { AussageZumSortieren, SortierrundeResponse, Thema } from '../services/dtos/themenDtos';
+import { AussageZumSortieren, SortierrundeResponse, Thema, ThemenStimme } from '../services/dtos/themenDtos';
+import { THEMEN_GEMEINSAM, THEMEN_STIMME_TEXTE } from '../shared/themen/themen-stimme-texte';
 import { FunktionenService } from '../services/funktionen.service';
 import { ThemenService } from '../services/themen.service';
 import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
@@ -29,6 +30,7 @@ import { FeierKeimComponent } from '../shared/feier/feier-keim.component';
 import { FUND_PFAD } from '../wegweiser/richtung';
 import { antwortenText } from '../garten/garten.service';
 import { SORTIERRUNDE_AUSSAGEN, SORTIERRUNDE_TEXTE } from './sortierrunde-texte';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /** Was die Seite gerade zeigt. */
 export type Zustand = 'laedt' | 'aus' | 'fehler' | 'leer' | 'spielen' | 'fertig';
@@ -39,8 +41,9 @@ export type Zustand = 'laedt' | 'aus' | 'fehler' | 'leer' | 'spielen' | 'fertig'
  * anderen, die mit den meisten Antworten zuerst. „Passt keins“ holt den nächsten und
  * speichert nichts; nach drei zugeordneten kommt der Abschluss mit „Noch eine Runde?“.
  *
- * Gespeichert wird nur die Zuordnung, nicht, wer sie gewählt hat (Datenschutzerklärung,
- * Jura-Kurzprüfung 01.12.2026). Die Runde bringt keine Punkte und merkt sich nichts im
+ * Ohne „Themen gemeinsam zuordnen“ wird nur die Zuordnung gespeichert, nicht, wer sie gewählt
+ * hat. Mit dem Schalter ist jede Wahl eine Stimme des Kontos; nach „Weiter“ steht da, was
+ * andere gewählt haben, erst dann geht es weiter. Die Runde merkt sich nichts im
  * Browser: Übersprungene Aussagen kennt nur diese Seite, bis sie verlassen wird. Weil sie
  * beim Server vorn bleiben, schickt die Seite beim Nachladen deren Zahl mit (`ab`), keine
  * IDs. Zuordnen braucht die Art.-9-Einwilligung; ohne sie steht oben der Hinweiskasten,
@@ -53,7 +56,7 @@ export type Zustand = 'laedt' | 'aus' | 'fehler' | 'leer' | 'spielen' | 'fertig'
   selector: 'app-sortierrunde',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatProgressSpinnerModule, EinwilligungHinweisComponent, ThemenAuswahlComponent, FeierKeimComponent],
+  imports: [AussageBlaseComponent, RouterLink, MatButtonModule, MatProgressSpinnerModule, EinwilligungHinweisComponent, ThemenAuswahlComponent, FeierKeimComponent],
   templateUrl: './sortierrunde.component.html',
   styleUrls: ['./sortierrunde.component.css'],
 })
@@ -65,6 +68,10 @@ export class SortierrundeComponent implements OnInit {
   private readonly einwilligung = inject(Art9EinwilligungZustand);
 
   readonly texte = SORTIERRUNDE_TEXTE;
+  readonly stimmeTexte = THEMEN_STIMME_TEXTE;
+  readonly gemeinsam = this.funktionen.an(THEMEN_GEMEINSAM);
+  /** Nach der eigenen Wahl: was gilt und was andere gewählt haben. */
+  readonly aufgedeckt = signal<{ aussage: AussageZumSortieren; stimme: ThemenStimme; meine: Thema[]; themen: Thema[] } | null>(null);
   readonly zurueck = FUND_PFAD;
   readonly antwortenText = antwortenText;
   readonly je = SORTIERRUNDE_AUSSAGEN;
@@ -125,6 +132,7 @@ export class SortierrundeComponent implements OnInit {
           this.uebernehmen(runde);
           this.erledigt.set(0);
           this.gewaehlt.set([]);
+          this.aufgedeckt.set(null);
           this.allesSortiert.set(false);
           if (this.vorrat().length) {
             this.zustand.set('spielen');
@@ -145,16 +153,22 @@ export class SortierrundeComponent implements OnInit {
   weiter(): void {
     const aussage = this.aktuell();
     const themen = this.gewaehlt();
-    if (!aussage || !themen.length || this.speichert()) {
+    if (!aussage || !themen.length || this.speichert() || this.aufgedeckt()) {
       return;
     }
     this.speichert.set(true);
     this.meldung.set(null);
     this.themenService
-      .inDerRundeZuordnen(aussage.statement_id, themen)
+      .inDerRundeZuordnen(aussage.statement_id, themen, this.gemeinsam() === true)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (antwort) => {
+          if (antwort.stimme) {
+            this.speichert.set(false);
+            const meine = this.themen().filter((t) => antwort.stimme!.meine.includes(t.schluessel));
+            this.aufgedeckt.set({ aussage, stimme: antwort.stimme, meine, themen: antwort.themen });
+            return;
+          }
           // Auch wenn jemand schneller war: Die Aussage hat jetzt Themen, die Arbeit zählt.
           if (!antwort.uebernommen) {
             this.meldung.set(this.texte.schneller(antwort.themen.map((t) => t.name).join(', ')));
@@ -172,6 +186,17 @@ export class SortierrundeComponent implements OnInit {
           this.meldung.set(this.texte.speicherFehler);
         },
       });
+  }
+
+  /** Vom Aufgedeckten zur nächsten Aussage. */
+  aufgedecktWeiter(): void {
+    const offen = this.aufgedeckt();
+    if (!offen) {
+      return;
+    }
+    this.aufgedeckt.set(null);
+    this.erledigt.update((n) => n + 1);
+    this.naechster(offen.aussage);
   }
 
   /** „Passt keins“: die nächste Aussage, gespeichert wird nichts. */

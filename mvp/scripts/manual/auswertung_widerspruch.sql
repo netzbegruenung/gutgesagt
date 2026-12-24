@@ -1,5 +1,6 @@
 -- Widerspruch gegen die Auswertung fuer Admins eintragen ("Kommen Leute wieder?",
--- #1019, Art. 21 Abs. 6 DSGVO; VVT T16 "Auswertung fuer Admins").
+-- #1019, Art. 21 Abs. 6 DSGVO; VVT T16 "Auswertung fuer Admins"). Derselbe Vermerk gilt
+-- fuer "Wie weit kommen Leute?" (VVT T25).
 --
 -- Wenn ein Widerspruch per E-Mail kommt: die Kennung des Kontos mit dieser Adresse im
 -- Realm (bei zwei Kennungen nach dem Umstellen auf den Realm beide, je ein Lauf). Ab dem

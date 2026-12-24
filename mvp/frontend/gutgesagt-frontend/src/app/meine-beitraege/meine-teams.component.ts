@@ -60,6 +60,7 @@ import {
   BestaetigungsDialogComponent,
   BestaetigungsDialogDaten,
 } from '../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /**
  * Stand von „Leute einladen“ je Team: lädt, ein offener Teamlink (Adresse und Stufe der freien
@@ -124,7 +125,7 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
 @Component({
   selector: 'app-meine-teams',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatDialogModule, MatSlideToggleModule, RouterLink, TeamPilleComponent, TeamDuellComponent],
+  imports: [ZeichenComponent, CommonModule, MatButtonModule, MatDialogModule, MatSlideToggleModule, RouterLink, TeamPilleComponent, TeamDuellComponent],
   templateUrl: './meine-teams.component.html',
   styleUrls: ['./meine-teams.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

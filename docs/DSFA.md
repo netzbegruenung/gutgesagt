@@ -714,7 +714,7 @@ bewerten** (8.7).
 - **Zustimmungen (Basisfunktion ohne Schalter):** Gegenseitige Zustimmungen als
   weiteres Merkmal der Muster-Hinweise, mit denselben Garantien: Paar-Prüfwerte ohne
   Kontozuordnung, Schlüssel nur im Arbeitsspeicher, 7 Tage; Hinweis 56 Tage. Ausgewertet nur bei
-  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27`, `-11-28`, `-12-09` oder `-12-18`) zugestimmt haben
+  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27`, `-11-28`, `-12-09`, `-12-18` oder `-12-23`) zugestimmt haben
   (rechtliche Einschätzung vom 27.11.), geprüft beim Erzeugen und beim Zeigen; Ablehnungen zählen nicht. Kein Einfluss auf
   Punkte oder Rangliste. Bewertet im Nachtrag Spielgefühl und Wirkung, Zeile V30
   (`docs/DSFA_NACHTRAG_SPIELGEFUEHL.md`, #860); in Abschnitt 3 (Nutzungsnetz) noch nicht
@@ -1130,12 +1130,12 @@ gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**
   `ss/utils/rate_limiter.py:164`), ein Neustart setzt
   alle zurück.
 - **Empfänger:** niemand; die Person sieht nur die Meldung am Deckel.
-- **Derselbe Zähler für das Lagebild der Braunbrocken-Wege (#1148; nur mit
-  Schalter `wege_monatsdeckel`, aus; Jura 22.12.2026, Kurzprüfung: Art. 6 Abs. 1
-  lit. f; der Satz in der Datenschutzerklärung und das Einschalten kommen zusammen):** je
+- **Derselbe Zähler für das Lagebild der Braunbrocken-Wege (#1148; Jura 22. und
+  23.12.2026, Kurzprüfung: Art. 6 Abs. 1 lit. f):** je
   Kennung eine Zahl für den laufenden UTC-Monat, höchstens neun, ohne Weg und Einwurf, nur im
   Arbeitsspeicher bis zum Monatswechsel (`wege_monatsdeckel`, `ss/utils/tagesdeckel.py`). Zweck:
-  Niemand bringt allein eine Zelle über die Schwelle von zehn. Darüber gibt es keine Meldung.
+  Niemand bringt allein eine Zelle über die Schwelle von zehn (außer nach einem Neustart,
+  der den Zähler leert). Darüber gibt es keine Meldung.
 - **Risiko:** gering.
 
 #### V32 Suchrückmeldung (Entwurf 30.11.2026; Basisfunktion mit Not-Aus `suche_rueckmeldung`)
@@ -1269,6 +1269,26 @@ aus 8.3.
 Blockieren, nur selbst sichtbar, Risiko gering (Jura-Kurzprüfung 10.12.2026; Daten,
 Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T1, LOESCHKONZEPT.md).
 
+#### V37 „Das will ich“ (Schalter `uebung_wunsch` aus)
+
+Eine zurücknehmbare Stimme je Konto (Kennung und Tag), nach außen nur die Zahl ab fünf,
+keine Liste, auch nicht für Admins. Risiko gering: kein Inhalt, keine Haltung; die Zahl nennt
+niemanden. An der Schwelle lässt sich ableiten, dass es neben der eigenen genau vier weitere
+Stimmen gibt, nicht von wem. Rechtsgrundlage und Fristen:
+VERARBEITUNGSVERZEICHNIS.md T16b, LOESCHKONZEPT.md. Jura 22.12.2026, Kurzprüfung.
+
+#### V38 Übungen einreichen (Schalter `uebung_einreichen` aus)
+
+Selbst geschriebene Übungen werden nach Freigabe durch die Redaktion öffentlich, ohne Namen.
+Risiken: politische Meinung aus dem Text (Art. 9, deshalb nur mit Einwilligung, Widerruf löscht);
+personenbezogene Daten Dritter oder rechtswidriger Inhalt (Freigabe vor jeder Veröffentlichung,
+Hinweis über dem Knopf, Zurückziehen durch die Redaktion, Link „Melden“ an jeder erschienenen
+Einreichung als Mail an die Kontaktadresse nach Art. 16 DSA, von Hand bestätigt und mit Grund
+beantwortet; bei einer Ablehnung steht der Weg zum Widerspruch);
+Zuordnung Person zu Text (die Redaktion sieht keine Namen, das Häppchen trägt keine Kennung).
+Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T16c, LOESCHKONZEPT.md. Jura
+23.12.2026, Kurzprüfung.
+
 #### Nicht gebaut
 
 Nachtrag 16.12.2026: Rangliste und Quests sind gebaut und haben keinen Schalter (Nachtrag
@@ -1299,6 +1319,7 @@ empfiehlt sie schon vor dem Einschalten der Punkte.
 | R10 | **Teamzugehörigkeit** (V23): Zuordnung Person – Gruppe – Ort | eigene Einwilligung vor dem Speichern, keine Kennung der Einladung, nur selbst sichtbar, Admins nur Zahlen; Anzeige am Namen nur mit zweiter, eigener Einwilligung, nur für Angemeldete (Jura 09.12.2026); Team-Summe: von der Einwilligung team-2026-11-25 umfasst; nur Teammitglieder, ab 5, gerundet, abgeschlossene Wochen. | bisher Risiko, hinnehmbar, solange nur selbst sichtbar; **neu zu bewerten** (8.7) |
 | R11 | **Feed**: Sätze ohne Namen öffentlich auf der Startseite (V33); Angemeldete sehen denselben Satz im Fangkorb mit Namen, ein Satz kann die Aussage Dritter fast wörtlich wiedergeben und ist über Suchmaschinen auffindbar | Einwilligung je Satz mit Erklärung in Ich-Form, Standard aus, Widerruf mit einem Klick; nur Satz, Thema, Netzwerk als Wort, grobes Alter; Wartezeit vor dem Erscheinen, Filter für @ und Adressen, Melden, Admins nehmen heraus, höchstens sieben Tage; Dritte: Satz in der DSE mit Grundlage (Art. 6 Abs. 1 lit. f, Art. 9 Abs. 2 lit. e) und Widerspruch als eigener Absatz (Art. 21), kein Satz aus dem Hinweis des Einwurfs | bisher Risiko; Namen Dritter erkennt kein Filter, dafür Wartezeit und Moderation; **neu zu bewerten** (8.7) |
 | R12 | **Konten zusammenführen** (Jura 16.12.2026): Ein Admin zieht ein fremdes Konto in ein anderes (auch Art.-9-Daten). | Bestätigung von beiden Adressen, Probelauf, Häkchen und Rückfrage, gleicher Art.-9-Stand als Bedingung, nur Anfragen aus der App, Protokoll mit Pseudonymen. | Restrisiko gering: Die Prüfung der Adressen ist Handarbeit, ein Rückweg fehlt. |
+| R13 | **Einstiegs-Auswertung** (Schalter `mehr_auswertung`, aus): Rückschluss auf Einzelne aus kleinen Gruppen oder Differenzen; Auswertung von Art.-9-nahen Daten. § 27 Abs. 1 BDSG: „Erforderlich für statistische Zwecke; das Interesse überwiegt das der Betroffenen erheblich, weil nur gerundete Summen entstehen, nichts gespeichert wird, keine Maßnahme an Einzelne anknüpft und Widerspruch möglich ist.“ | nur Admins, kein Export, Rundung auf 5, Wochen erst ab 10 Konten, keine Kennung in Antwort und Log, Widerspruch, Widerrufene ausgeschlossen, Median erst ab gerundet 15. Wertänderungen nach Widerspruch, Widerruf oder Löschung sind gewollt. Ein einzelner Abgang kann sichtbar werden, weil er das Zusammenlegen von Wochen ändern kann; wer es war, folgt daraus nicht ohne Zusatzwissen. Zugriff nur Admins; Restrisiko gering. | gering |
 
 ### 8.4 Risikomethode und Einstufung (DSK-Kurzpapier Nr. 18)
 
@@ -1344,6 +1365,8 @@ Entwurfs; sie zu bestätigen oder zu ändern, ist Teil der Beratung (Abschnitt 6
 | R9 Widerruf ohne volle Folgen | überschaubar: mit dem Löschauftrag (#661) bleibt die Zuordnung bis zur Ausführung, höchstens sieben Tage, länger nur, wenn ein Admin die Frist versäumt (überfällige hervorgehoben) | substanziell: in dieser Zeit bleibt die Zuordnung politischer Beiträge zur Person ohne Rechtsgrundlage (wie R6), für alle Angemeldeten sichtbar | **Risiko** (vor #661 **hoch**) | gering, wenn der Ablauf ohne Admin läuft: Wahrscheinlichkeit geringfügig |
 | R10 Teamzugehörigkeit (V23), **neu zu bewerten** (8.7) | überschaubar: in der App nur selbst sichtbar, keine Liste, keine Kennung der Einladung; wer Zugang zur Datenbank hat, sieht sie aber (wie R2) | substanziell: politische Meinung und Ort | **Risiko** | Risiko; mit öffentlicher Anzeige neu einstufen |
 | R11 Feed (V33), **neu zu bewerten** (8.7) | noch nicht geschätzt | noch nicht geschätzt | in 8.3 bisher Risiko | offen |
+| R13 Einstiegs-Auswertung (`mehr_auswertung`; Vorschlag Jura 23.12.2026, KI-Entwurf) | gering | überschaubar | gering | gering |
+| Erster Weg je Kampagnenwort: Rückschluss bei kleinen Tageszahlen. Maßnahmen: ohne Kennung, nur der erste Schritt, Anzeige ab 5, zwölf Monate, Not-Aus; § 25 TDDDG vom Maintainer am 23.12.2026 bestätigt (Jura 23.12.2026, KI-Entwurf) | gering | überschaubar | gering | gering |
 
 **Neu zu bewerten (16.12.2026, #1048):** Die Einstufungen von Risiko 1 und 3, R7, R10 und R11
 setzten voraus, dass die Funktionen ausgeschaltet sind. Das gilt seit dem 14.12.2026 nicht mehr
@@ -1434,15 +1457,16 @@ prüft sie hier.
 
 | Funktion | Bedingung, die weiter gilt |
 |---|---|
-| Teams (V23, V29) | Summe des Teams erst ab 5 Mitgliedern mit Einwilligung; geänderte Wortlaute des Team-Stands vorher zu Jura; Quest-Punkte nur mit Wortlaut `spielgefuehl-2026-11-28`, `-12-09` oder `-12-18` |
+| Teams (V23, V29) | Summe des Teams erst ab 5 Mitgliedern mit Einwilligung; geänderte Wortlaute des Team-Stands vorher zu Jura; Quest-Punkte nur mit Wortlaut `spielgefuehl-2026-11-28`, `-12-09`, `-12-18` oder `-12-23` |
 | Team am Namen (V23) | eigene Einwilligung `team-oeffentlich-2026-12-09`, nur für Angemeldete; der Rat der Datenschutzbeauftragten geht mit dieser DSFA mit (Frage 8) |
-| Spielgefühl und Rangliste (V28) | Rangliste erst ab 10 Mitspielenden; darunter nur ihre Zahl, erst ab 6 und ohne Namen |
-| Muster-Hinweise aus Zustimmungen (V30) | nur Konten mit einem Wortlaut, der die Zustimmungen nennt (`STIMMEN_WORTLAUTE`: `spielgefuehl-2026-11-27`, `-11-28`, `-12-09`, `-12-18`; der frühere Hinweis nannte nur die beiden letzten, zu klären); die DSE nennt die Zustimmungen |
+| Spielgefühl und Rangliste (V28) | Rangliste erst ab 10 Mitspielenden; darunter nur die eigenen Punkte und die Zahl der Mitspielenden, erst ab 5 und ohne Namen (bis 22.12.2026 ab 6) |
+| Muster-Hinweise aus Zustimmungen (V30) | nur Konten mit einem Wortlaut, der die Zustimmungen nennt (`STIMMEN_WORTLAUTE`: `spielgefuehl-2026-11-27`, `-11-28`, `-12-09`, `-12-18`, `-12-23`; der frühere Hinweis nannte nur die beiden letzten, zu klären); die DSE nennt die Zustimmungen |
 | Wirkungs-Echo und Danke (V31) | die DSE nennt beide Summen; Danke ohne Konto nur als Variante B: Beitrag nur im Body an `/api/v1/ereignis`, Drosselung nur im Arbeitsspeicher und ohne Beitrag |
 | Merkliste | nur die Person sieht sie, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht; die nächste Fassung des Wortlauts nennt „was ich mir merke“ |
 | Seitenaufrufe | nur Aufrufe je Seite und Tag am Server, ohne Besuchermerkmal |
 | Ankünfte je Kampagnenwort, Begrüßung | neue Wörter vorher zu Jura; nur Motiv, Stadtteil, Ort-Typ oder Welle, nie Namen oder einzelne Menschen; die Begrüßung speichert nichts |
-| Sortierrunde | DSE-Satz steht; keine Punkte dafür, bevor der Wortlaut des Spielgefühls sie nennt |
+| Sortierrunde | DSE-Satz steht; keine Punkte dafür, bevor der Wortlaut des Spielgefühls sie nennt (`THEMEN_WORTLAUTE`: `spielgefuehl-2026-12-23`) |
+| Themenwahl je Konto (`themen_gemeinsam`) | Risiko: Rückschluss auf Interessen oder Haltung; Gruppendruck und Absprachen. Maßnahmen: blind wählen, nur die erste Wahl gibt Punkte, Wochendeckel, keine Namen, keine Auswertung je Person, 400 Tage, Löschung bei Widerruf. Der Art.-9-Wortlaut nennt Themenwahlen nicht: Das Speichern trägt Art. 6 Abs. 1 lit. b, die Art.-9-Sperre ist Vorsicht; „Themenwahlen“ kommen in die nächste Wortlautfassung. Restrisiko gering (Jura 23.12.2026, KI-Entwurf; Durchsicht und Zweitreview erledigt) |
 | Satz-Feed (V33) | Wartezeit vor dem Erscheinen bleibt; „Melden“ ist bedient, Reaktion binnen weniger Tage; tägliche Durchsicht empfohlen, keine Pflicht |
 | Häppchen | Eintrag im Browser (`gutgesagt-haeppchen`) unter festem Schlüssel, ohne Kennung |
 | Verbindungen auf der Detailseite | „aus dem Fangkorb“ nur als Ja/Nein; mehr (Text des Einwurfs, Zeitpunkt, Kette) vorher zu Jura; „gesucht“ erst ab 3, ab 10 gerundet, wahr beschriftet und in der DSE genannt |

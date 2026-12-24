@@ -1,0 +1,29 @@
+<section class="bereich" *ngIf="daten?.aktiv !== false && (daten || fehler)" data-testid="bereich-einstieg">
+  <h3>Wie weit kommen Leute?</h3>
+  <p class="unter">Je Eintrittswoche (deutsche Zeit, Europe/Berlin), erst ab 10 neuen Konten, auf 5 gerundet. Ohne Startkonten und Widersprüche.</p>
+  <app-nachlade-hinweis [fehler]="fehler" [geladen]="!!daten" was="Einstieg"></app-nachlade-hinweis>
+  <ng-container *ngIf="daten">
+    <p class="satz" data-testid="einstieg-satz">{{ satz }}</p>
+    <details *ngIf="zeilen.length">
+      <summary>Zahlen je Eintrittswoche</summary>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Stufe</th>
+            <th scope="col" *ngFor="let z of zeilen">ab <span class="datum">{{ tagKurz(z.von) }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of stufen" data-testid="einstieg-stufe">
+            <th scope="row">{{ s.name }}</th>
+            <td *ngFor="let z of zeilen">{{ s.wert(z) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="fuss">
+        Ab „Beigetragen“ zählen nur Konten, deren Einwilligung diese Zahlen nennt; die Stufen sind deshalb nicht
+        direkt vergleichbar. Bei „dritte oder vierte Woche“ ist die Woche der ersten Zustimmung als erste gezählt. Den Median gibt es erst ab gerundet 15 beigetragenen Konten.
+      </p>
+    </details>
+  </ng-container>
+</section>

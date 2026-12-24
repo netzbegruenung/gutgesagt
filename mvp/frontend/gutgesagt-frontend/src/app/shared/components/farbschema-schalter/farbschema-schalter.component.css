@@ -1,4 +1,4 @@
-/* Schieber hell/dunkel: Bahn 58 x 30, Trefferflaeche 44 hoch. Farben nur aus den Tokens.
+/* Schieber hell/dunkel: Bahn 72 x 38 (23.12.2026), Trefferflaeche 44 hoch. Farben nur aus den Tokens.
    Leise Raender (Maintainer 22.12.2026): Die Bahn ist Zierde, den Stand zeigt der Knauf (3:1 zur Mulde). */
 :host {
   display: inline-flex;
@@ -22,20 +22,20 @@
   align-items: center;
   justify-items: center;
   box-sizing: border-box;
-  width: 58px;
-  height: 30px;
+  width: 72px;
+  height: 38px;
   border: 1px solid var(--linie);
-  border-radius: 15px;
+  border-radius: 19px;
   background: var(--mulde);
 }
 
 .knauf {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 3px;
+  left: 3px;
   box-sizing: border-box;
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   border: 1px solid var(--feldrand);
   border-radius: 50%;
   background: var(--flaeche);
@@ -43,14 +43,14 @@
 }
 
 .schalter[aria-checked='true'] .knauf {
-  transform: translateX(28px);
+  transform: translateX(34px);
 }
 
 .zeichen {
   position: relative;
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
 }
 
 .schalter:hover .bahn {
@@ -64,6 +64,15 @@
 .schalter:focus-visible .bahn {
   outline: 2px solid var(--akzent-tanne);
   outline-offset: 2px;
+}
+
+/* Der gewählte Knopf ist Sonne bzw. Mond und leuchtet; von ihm geht der Schein aus (23.12.2026) */
+.knauf {
+  box-shadow: 0 0 0 2px #f0a81c, 0 0 12px 5px rgba(255, 212, 60, 0.8), 0 0 30px 12px rgba(255, 228, 110, 0.45);
+}
+
+.schalter[aria-checked='true'] .knauf {
+  box-shadow: 0 0 0 2px #cfe0ff, 0 0 12px 5px rgba(188, 212, 255, 0.65), 0 0 28px 12px rgba(170, 200, 255, 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -63,14 +63,10 @@
 }
 
 .kasten-aussage {
-  color: var(--akzent-schrift);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
-  /* Zielgroesse mindestens 24 px (WCAG 2.2, 2.5.8) */
   display: inline-block;
-  min-height: 24px;
-  padding: 2px 0;
+  vertical-align: middle;
+  margin-right: 6px;
+  padding: 8px 14px;
 }
 
 .kasten-aussage:focus-visible,

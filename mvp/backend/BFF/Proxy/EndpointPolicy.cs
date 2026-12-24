@@ -67,7 +67,7 @@ public static class EndpointPolicy
         // gezaehlt: false. Die Zahlen unter /api/v1/ankuenfte sind admin-only.
         "/api/v1/ankunft",
         // Erster Weg je Kampagnenwort und Tag: Wort und Schritt nur im Body, ohne Kennung.
-        // Hinter dem Schalter k_erster_weg, aus 200 mit gezaehlt: false. Die Summen unter
+        // Erster Weg (k_erster_weg); nicht Gezaehltes antwortet 200 mit gezaehlt: false. Die Summen unter
         // /api/v1/erste-wege sind admin-only.
         "/api/v1/erster-weg",
         "/api/v1/moderation/report",     // anonyme Meldung (DSA Art. 16)
@@ -97,6 +97,16 @@ public static class EndpointPolicy
         // Eintraege gespeichert); nur zwei Wahrheitswerte, nur lesend. Liste, Blockieren
         // und Aufheben unter /api/v1/blockieren bleiben hinter dem Gate.
         "/api/v1/blockieren/datenschutz",
+        // Ebenso fuer die Themenwahlen (themen_gemeinsam): nur ein Wahrheitswert, nur lesend.
+        // Waehlen und die eigene Wahl unter /api/v1/statement/themen bleiben hinter dem Gate.
+        "/api/v1/statement/themen/datenschutz",
+        // "Das will ich" (Schalter uebung_wunsch): Stand samt Zahl ab 5 auf der leeren
+        // Uebungs-Seite, von selbst gefragt, also auch ohne Anmeldung. Nur dieser Pfad;
+        // Stimme setzen und zuruecknehmen unter /api/v1/uebung-wunsch bleiben hinter dem Gate.
+        "/api/v1/uebung-wunsch/stand",
+        // Uebungen einreichen (Schalter uebung_einreichen): nur der Stand fuer die
+        // Datenschutzerklaerung; Einreichen und Redaktion bleiben hinter dem Gate.
+        "/api/v1/uebung-einreichen/stand",
         // Einladungen (#429): Wer den Link oeffnet, hat noch kein Konto. Nur Pruefen und
         // Einloesen; Liste, Anlegen und Abschalten unter /api/v1/einladungen sind admin-only.
         "/api/v1/einladungen/pruefen",

@@ -69,7 +69,7 @@
                         @for (a of t.aussagen; track a.statement_id) {
                             <li>
                                 <a class="karte hover-karte" [routerLink]="[aussageAdresse, a.statement_id]" [queryParams]="{ thema: t.schluessel }">
-                                    <span class="satz">„{{ a.text }}“</span>
+                                    <span appAussageBlase class="satz">„{{ a.text }}“</span>
                                     <span class="zahl">{{ antwortenText(a.antworten) }}</span>
                                 </a>
                             </li>

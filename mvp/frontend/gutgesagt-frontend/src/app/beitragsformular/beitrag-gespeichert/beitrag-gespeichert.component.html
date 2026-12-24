@@ -18,8 +18,7 @@
 
     <ng-template #kopf>
     <!-- Fund-Moment (V4, Entscheidung 28.11.2026): Beitrag aus einem destillierten Satz,
-         eben gespeichert. Wie "Luecke zu!" mit Keim, ohne Ton; die Knoepfe stehen oben,
-         damit ein Meilenstein-Hinweis unten sie nicht verdeckt. -->
+         eben gespeichert. Wie "Luecke zu!" mit Keim, ohne Ton; die Knoepfe stehen oben. -->
     <section *ngIf="fundMomentGross; else quittung" class="luecke-zu-moment fund-moment"
              aria-labelledby="fund-moment-titel">
         <app-feier-keim class="luecke-zu-moment-keim"></app-feier-keim>
@@ -28,7 +27,7 @@
         </h2>
         <ul class="fund-kette">
             <li *ngFor="let zeile of fundZeilen" class="fund-zeile">
-                <span class="fund-zeile-icon" aria-hidden="true">{{ zeile.icon }}</span>
+                <app-zeichen class="fund-zeile-icon" [z]="zeile.icon" />
                 {{ zeile.wer }} <strong>{{ zeile.name }}</strong>
             </li>
         </ul>
@@ -59,7 +58,7 @@
 
     <div *ngIf="aussageKopf as aussage" class="gespeichert-aussage">
         <p class="gespeichert-label">Antwort auf <span *ngIf="zustand.aussageNeu" class="neu-marke">neu</span></p>
-        <app-beitragskarte class="aussage-karte" variante="kopf" [daten]="aussage"></app-beitragskarte>
+        <p appAussageBlase class="aussage-karte">„{{ aussage.titel }}“</p>
         <!-- Die Themen der Aussage, aenderbar; ein Beitrag hat keine eigenen -->
         <app-aussage-themen *ngIf="aussageThemen as themen" class="aussage-themen" [aussage]="themen"></app-aussage-themen>
     </div>
@@ -112,6 +111,15 @@
         </button>
 
         <a mat-stroked-button class="meine-beitraege" routerLink="/contributions">Meine Antworten</a>
+    </div>
+
+    <!-- Neue Meilensteine als Zeile statt als Snackbar über der Seite; zuletzt,
+         damit sie beim Nachkommen nichts verschiebt. Live-Region immer im DOM -->
+    <div class="meilenstein-region" role="status">
+        <p *ngIf="meilensteinZeile() as zeile" class="meilenstein-zeile">
+            <span>{{ zeile }}</span>
+            <a [routerLink]="fortschritt" [queryParams]="meilensteinTab">Ansehen</a>
+        </p>
     </div>
 
     <ng-template #fangkorbKnoepfe>

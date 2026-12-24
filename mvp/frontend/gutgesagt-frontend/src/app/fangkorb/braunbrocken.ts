@@ -20,7 +20,7 @@ export interface WegAnzeige {
 /** Icon und Wort je Weg, in der Reihenfolge von „Andere Wege“. */
 export const WEGE: Readonly<Record<BraunbrockenWeg, WegAnzeige>> = {
   uebertoenen: { emoji: '📣', name: 'Übertönen' },
-  antworten: { emoji: '💬', name: 'Antworten' },
+  antworten: { emoji: 'antwort', name: 'Antworten' },
   ignorieren: { emoji: '🙈', name: 'Ignorieren' },
   melden: { emoji: '🚩', name: 'Melden' },
   anzeigen: { emoji: '⚖️', name: 'Anzeigen' },

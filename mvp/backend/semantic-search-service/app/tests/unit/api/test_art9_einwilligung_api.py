@@ -14,10 +14,12 @@ from fastapi import Depends, FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
+from api.v1 import art9_einwilligung as art9_api
 from api.v1.art9_einwilligung import router as art9_router
 from dependencies import ART9_EINWILLIGUNG_FEHLT, require_art9_einwilligung
 from domain.art9_einwilligung import (
     AKTUELLER_WORTLAUT,
+    AUSWERTUNG_WORTLAUT,
     GELTENDE_WORTLAUTE,
     WORTLAUTE,
     WORTLAUT_KENNUNG_MAX,
@@ -93,6 +95,7 @@ class TestStand:
         assert antwort.json() == {
             "eingewilligt": False,
             "wortlaut": None,
+            "wortlaut_text": None,
             "eingewilligt_am": None,
             "widerrufen_am": None,
             "aktueller_wortlaut": {
@@ -166,6 +169,28 @@ class TestOhneEinwilligung:
 
         assert stand["ohne_wortlaut"] == "2026-11-13"
         repository.ohne_lesen.assert_called_once_with("user-001")
+
+    @pytest.mark.parametrize(
+        "schalter,gemerkt,gezeigt",
+        [
+            (True, AKTUELLER_WORTLAUT, AUSWERTUNG_WORTLAUT),
+            # Schalter wieder aus: ebenso wenig erneut fragen.
+            (False, AUSWERTUNG_WORTLAUT, AKTUELLER_WORTLAUT),
+        ],
+    )
+    def test_der_zusatz_zur_auswertung_fragt_niemanden_erneut(
+        self, client, repository, monkeypatch, schalter, gemerkt, gezeigt
+    ):
+        """Wer frueher eingewilligt hatte und ohne weiterging, wird nur gefragt, wenn
+        ohne_wortlaut vom gezeigten abweicht: Der Zusatz allein darf das nicht."""
+        monkeypatch.setattr(art9_api, "schalter_wirksam", lambda name: schalter)
+        repository.lesen.return_value = Art9Einwilligung("2026-11-05-b", AM, None)
+        repository.ohne_lesen.return_value = gemerkt
+
+        stand = client.get(BASIS, headers=PERSON).json()
+
+        assert stand["aktueller_wortlaut"]["kennung"] == gezeigt
+        assert stand["ohne_wortlaut"] == gezeigt
 
     def test_ohne_merken(self, client, repository):
         antwort = client.post(
@@ -309,12 +334,30 @@ class TestWortlaute:
         assert WORTLAUTE["2026-11-19"] == vorher
         assert "2026-11-20" not in WORTLAUTE
 
+    def test_wortlaut_der_auswertung_nennt_nur_zusaetzlich_die_zahlen(self):
+        """2026-12-23 (Jura 23.12.2026): sonst wortgleich mit 2026-11-19."""
+        assert WORTLAUTE[AUSWERTUNG_WORTLAUT] == WORTLAUTE["2026-11-19"].replace(
+            "nur für den Betrieb der Plattform, erstellt",
+            "nur für den Betrieb der Plattform und für zusammengefasste Zahlen ohne "
+            "Namen, mit denen Gut gesagt verbessert wird, erstellt",
+        )
+
+    def test_get_mit_schalter_zeigt_den_wortlaut_der_auswertung(
+        self, client, repository, monkeypatch
+    ):
+        monkeypatch.setattr(art9_api, "schalter_wirksam", lambda _: True)
+        repository.lesen.return_value = None
+
+        antwort = client.get(BASIS, headers=PERSON).json()
+
+        assert antwort["aktueller_wortlaut"]["kennung"] == AUSWERTUNG_WORTLAUT
+
     def test_geltend_sind_die_wortlaute_seit_dem_13_11(self):
         """
         Einwilligungen vor 2026-11-13 zaehlen nicht (GELTENDE_WORTLAUTE, 13.11.2026);
         2026-11-19 ist nur klarer, deshalb zaehlt 2026-11-13 weiter.
         """
-        assert GELTENDE_WORTLAUTE == {"2026-11-13", "2026-11-19"}
+        assert GELTENDE_WORTLAUTE == {"2026-11-13", "2026-11-19", "2026-12-23"}
         assert AKTUELLER_WORTLAUT in GELTENDE_WORTLAUTE
         assert all(k in WORTLAUTE for k in GELTENDE_WORTLAUTE)
         assert not geltender_wortlaut("2026-11-12")
@@ -709,6 +752,8 @@ GESPERRT = {
     ("GET", "/api/v1/spickzettel"),
     ("PUT", "/api/v1/spickzettel/{woche}/{art}"),
     ("POST", "/api/v1/spickzettel/uebernahme"),
+    # Uebung einreichen (Schalter uebung_einreichen): ein Beitrag, der oeffentlich wird
+    ("POST", "/api/v1/uebung-einreichen"),
     # Hilfen beim Schreiben: Ein Entwurf kann die politische Meinung zeigen, auch wenn
     # nichts davon gespeichert wird.
     *ENTWURFSHILFEN,
@@ -841,6 +886,13 @@ OFFEN = {
     ("PUT", "/api/v1/einladungen/teams/duell"),
     ("POST", "/api/v1/teams/meine/{mitgliedschaft_id}/umbenennung-gesehen"),
     ("PUT", "/api/v1/moderation/schalter/einstellungen/{name}"),
+    # "Das will ich": Stimme ohne Inhalt und ohne Haltung (Fachfrage im PR)
+    ("PUT", "/api/v1/uebung-wunsch"),
+    # Redaktion (Rolle oder Admin): Entscheiden ueber fremde Einreichungen
+    ("POST", "/api/v1/redaktion/uebungen/{kennung}/freigabe"),
+    ("POST", "/api/v1/redaktion/uebungen/{kennung}/ablehnung"),
+    ("POST", "/api/v1/redaktion/uebungen/{kennung}/vorziehen"),
+    ("POST", "/api/v1/redaktion/uebungen/{kennung}/zurueckziehen"),
     ("PATCH", "/api/v1/feedback/{feedback_id}"),
     ("PATCH", "/api/v1/suchrueckmeldung/{rueckmeldung_id}"),
     ("PUT", "/api/v1/moderation/content/{content_id}/sperren"),

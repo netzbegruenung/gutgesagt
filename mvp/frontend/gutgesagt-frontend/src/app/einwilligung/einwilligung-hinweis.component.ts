@@ -7,6 +7,7 @@ import { map } from 'rxjs/operators';
 
 import { zurEinwilligungFuehren } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { FormularStandService } from '../beitragsformular/reiter/formular-stand.service';
 import { entwurfHolen, entwurfSichern as entwurfAblegen } from './entwurf-vor-einwilligung';
 
 
@@ -23,7 +24,8 @@ export const NB_HINWEIS_KNOPF = 'Zustimmen';
  * B4): erklärt, warum hier nichts gespeichert wird, und führt mit „Einwilligen“ auf
  * /einwilligung und danach zurück. Die bis dahin getippte Eingabe von ``formular``
  * hält er im Arbeitsspeicher (entwurf-vor-einwilligung.ts) und setzt sie beim
- * Zurückkommen wieder ein; nur ein Neuladen dazwischen verliert sie.
+ * Zurückkommen wieder ein; nur ein Neuladen dazwischen verliert sie. Hat das Formular Reiter,
+ * geht dazu der Stand aller Reiter mit (FormularStandService.vorEinwilligung).
  *
  * Solange der Kasten auf der Seite ist, zeigt der Interceptor bei einem 403 keinen
  * zweiten Hinweis als Snackbar; die Formulare zeigen dann auch keine Fehlermeldung.
@@ -82,6 +84,7 @@ export class EinwilligungHinweisComponent implements OnInit, OnDestroy {
   readonly nbKnopf = NB_HINWEIS_KNOPF;
   private readonly zustand = inject(Art9EinwilligungZustand);
   private readonly router = inject(Router);
+  private readonly staende = inject(FormularStandService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly zone = inject(NgZone);
   readonly zeigen$ = this.zustand.zustand$.pipe(map((zustand) => zustand === 'fehlt'));
@@ -116,6 +119,7 @@ export class EinwilligungHinweisComponent implements OnInit, OnDestroy {
   }
 
   einwilligen(): void {
+    this.staende.vorEinwilligung(this.adresse, this.kennung);
     this.entwurfSichern();
     zurEinwilligungFuehren(this.router);
   }

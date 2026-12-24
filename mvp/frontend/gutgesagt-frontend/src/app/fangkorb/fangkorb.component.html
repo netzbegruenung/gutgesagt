@@ -17,7 +17,7 @@
         <div class="einwerfen-zeile">
             <button mat-raised-button type="button" class="gutgesagt-primary-dark einwerfen-knopf"
                     [class.einwerfen-umriss]="stapelAn()" (click)="zumEinwerfen()">
-                <span class="knopf-emoji" aria-hidden="true">{{ einwerfenEmoji }}</span>
+                <app-zeichen class="knopf-emoji" [z]="einwerfenEmoji" />
                 <span class="knopf-wort">Fundstück ablegen</span>
             </button>
         </div>
@@ -46,9 +46,9 @@
                 <div *ngIf="erklaerungOffen || seitenleiste" id="fangkorb-erklaerung" class="erklaerung">
                     <p class="dreischritt-satz">Jeder Schritt kann von jemand anderem kommen.</p>
                     <ol class="dreiklang" aria-label="So wird aus einem Fund ein Beitrag">
-                        <li><strong><span aria-hidden="true">{{ einwerfenEmoji }}</span> Ablegen</strong> – {{ fangkorbBeschreibung }}</li>
-                        <li><strong><span aria-hidden="true">{{ tabEmoji.destillieren }}</span> In einem Satz sagen</strong> – was der Punkt ist.</li>
-                        <li><strong><span aria-hidden="true">{{ tabEmoji.ausformulieren }}</span> Antwort schreiben</strong> – aus dem Satz eine Antwort machen.</li>
+                        <li><strong><app-zeichen [z]="einwerfenEmoji" /> Ablegen</strong> – {{ fangkorbBeschreibung }}</li>
+                        <li><strong><app-zeichen [z]="tabEmoji.destillieren" /> In einem Satz sagen</strong> – was der Punkt ist.</li>
+                        <li><strong><app-zeichen [z]="tabEmoji.ausformulieren" /> Antwort schreiben</strong> – aus dem Satz eine Antwort machen.</li>
                     </ol>
                     <p>Alle sehen alles. Tippe auf eine Karte, um weiterzumachen.</p>
                     <app-im-rundgang *ngIf="!seitenleiste" stelle="fundstuecke"></app-im-rundgang>

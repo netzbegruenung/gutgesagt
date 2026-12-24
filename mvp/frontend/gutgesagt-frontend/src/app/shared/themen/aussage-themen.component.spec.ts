@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { AussageThemenComponent } from './aussage-themen.component';
 import { THEMEN_NICHT_GESPEICHERT } from './themen-meldung';
 import { AuthService, UserInfo } from '../../auth/auth.service';
+import { FunktionenService } from '../../services/funktionen.service';
 import { AussageMitThemenFeld } from '../../services/themen.service';
 import { environment } from '../../../environments/environment';
 import { STILLE_ABFRAGE } from '../selbst-nachladen';
@@ -20,12 +21,18 @@ describe('AussageThemenComponent', () => {
   let fixture: ComponentFixture<AussageThemenComponent>;
   let http: HttpTestingController;
   let nutzer: BehaviorSubject<UserInfo | null>;
+  let gemeinsam = false;
 
   function zeigen(aussage: AussageMitThemenFeld | null, angemeldet: boolean): HTMLElement {
     nutzer = new BehaviorSubject<UserInfo | null>(angemeldet ? ANGEMELDET : null);
     TestBed.configureTestingModule({
       imports: [AussageThemenComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { userInfo$: nutzer } }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { userInfo$: nutzer } },
+        { provide: FunktionenService, useValue: { stand$: () => of(gemeinsam) } },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AussageThemenComponent);
@@ -49,7 +56,28 @@ describe('AussageThemenComponent', () => {
   const chip = (e: HTMLElement, name: string) =>
     (Array.from(e.querySelectorAll('.thema-chip')) as HTMLButtonElement[]).find((k) => k.textContent?.trim() === name)!;
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    gemeinsam = false;
+  });
+
+  it('mit „Themen gemeinsam zuordnen“ öffnet der Umschalter die eigene Wahl statt der Themen der Aussage', () => {
+    gemeinsam = true;
+    const e = zeigen({ statement_id: 'a-1', themen: [KLIMA] }, true);
+    umschalter(e)!.click();
+    fixture.detectChanges();
+
+    http
+      .expectOne((r) => r.url === `${LISTE_URL}/stimme`)
+      .flush({ aktiv: true, themen: [KLIMA], stimme: { meine: [], andere: [], eigene: false } });
+    fixture.detectChanges();
+
+    expect(chip(e, 'Klima').getAttribute('aria-pressed')).toBe('false');
+    expect(e.querySelector('[data-testid="themen-andere"]')).toBeNull();
+    chip(e, 'Wohnen').click();
+    fixture.detectChanges();
+    http.expectNone(ZUORDNEN_URL);
+  });
 
   it('zeigt Abgemeldeten nur die Themen, ohne Umschalter', () => {
     const e = zeigen({ statement_id: 'a-1', themen: [KLIMA, VERKEHR] }, false);

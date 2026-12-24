@@ -41,4 +41,14 @@ describe('Sprechblasen', () => {
       }
     });
   }
+
+  // Maintainer 23.12.2026: Aussagen mistbraun. Leise Schrift und Links darin brauchen dunklere Töne
+  for (const schema of ['light', 'dark']) {
+    it(`hält leise Schrift und Links in der Aussage-Blase lesbar (${schema})`, () => {
+      html.setAttribute('data-theme', schema);
+      for (const schrift of ['--blase-aussage-leise', '--akzent-schrift']) {
+        expect(kontrast(schrift, '--blase-aussage')).withContext(`${schrift} auf --blase-aussage`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
 });

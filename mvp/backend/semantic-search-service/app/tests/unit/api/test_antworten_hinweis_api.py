@@ -176,6 +176,45 @@ class TestListe:
         assert client.get("/api/v1/usage/users/me/aussagen").status_code == 401
 
 
+class TestBlockieren:
+    """kim-1 blockiert bo-2 (GLOSSARY.md "Blockieren"): Liste und Zahl sagen dasselbe."""
+
+    @pytest.fixture(autouse=True)
+    def blockiert(self, monkeypatch):
+        monkeypatch.setattr(
+            usage_module,
+            "blockierte_kennungen",
+            lambda a: frozenset({"bo-2"} if a.kennung == "kim-1" else ()),
+        )
+
+    def test_liste_ohne_antworten_blockierter(self, werte, client):
+        antwort = client.get("/api/v1/usage/users/me/aussagen", headers=ICH)
+
+        assert antwort.status_code == 200
+        aussagen = antwort.json()["aussagen"]
+        assert [[a["id"] for a in x["antworten"]] for x in aussagen] == [
+            [str(NEU_ICH)],
+            [],
+        ]
+        assert f"Titel {NEU_ANDERE}" not in antwort.text
+
+    def test_besuch_zaehlt_sie_nicht(self, werte, client):
+        antwort = client.post("/api/v1/usage/users/me/besuch", headers=ICH)
+
+        assert antwort.json()["antworten_auf_eigene_aussagen"] == 0
+
+    def test_posts_bleiben(self, werte, client, repo):
+        """Sie sind anonym; ihr Fehlen verriete die Person (NIE_AUSBLENDEN)."""
+        post = AntwortKurz(id=ALT, content_type=ContentType.POST, titel="Ein Post")
+        repo.antworten_mit_autor = AsyncMock(return_value={ALT: (post, "bo-2")})
+
+        antwort = client.get("/api/v1/usage/users/me/aussagen", headers=ICH)
+
+        assert [a["titel"] for a in antwort.json()["aussagen"][0]["antworten"]] == [
+            "Ein Post"
+        ]
+
+
 def test_neue_antworten_ohne_titel_abruf():
     repo = _repository()
     aussagen = asyncio.run(

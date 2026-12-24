@@ -18,6 +18,7 @@ import { hinweisNachAnmeldung } from './auth/nach-anmeldung';
 import { FooterComponent } from "./footer/footer.component";
 import { HauptnavigationComponent } from './shared/components/hauptnavigation/hauptnavigation.component';
 import { FarbschemaSchalterComponent } from './shared/components/farbschema-schalter/farbschema-schalter.component';
+import { HimmelComponent } from './shared/sonnenlauf/himmel.component';
 import { MobileHeaderComponent } from './shared/components/mobile-header/mobile-header.component';
 import { RouteConfig, RouteConfigService } from './shared/services/route-config.service';
 import { Subject } from 'rxjs';
@@ -53,7 +54,7 @@ export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
     RouterOutlet,
     FooterComponent,
     MobileHeaderComponent,
-    FarbschemaSchalterComponent,
+    FarbschemaSchalterComponent, HimmelComponent,
     RundgangComponent,
     HauptnavigationComponent,
     WegmarkeMomentComponent,

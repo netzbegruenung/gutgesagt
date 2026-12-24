@@ -4,7 +4,7 @@ import { SITZUNG } from './tests/konto';
 /**
  * End-to-End-Checks der Kernszenarien gegen den laufenden Dev-Stack (mvp/run-local.sh up).
  *
- * Nicht in CI: Die Tests brauchen den vollen Stack. Start siehe README.md in diesem Verzeichnis.
+ * Nicht in CI: Die Tests brauchen den vollen Stack (dort nur scripts/tests/test_e2e_selektoren.py). Start siehe README.md in diesem Verzeichnis.
  * Testdaten beginnen mit TESTDATEN_PRAEFIX (tests/fixtures.ts).
  */
 const BASE_URL = process.env['E2E_BASE_URL'] ?? 'http://127.0.0.1:8080';
@@ -54,6 +54,11 @@ export default defineConfig({
       use: { ...devices['Pixel 5'], viewport: { width: 360, height: 740 } },
     },
     {
+      // Formular-Reiter mit gemocktem /api (route.fulfill): ohne Sitzung, je 360 und 1280 px im Spec.
+      name: 'formular-reiter',
+      testMatch: /17-formular-reiter\.spec\.ts/,
+    },
+    {
       // Saal (BDK): null 401/404 bei Seitenaufrufen, Schalter aus und an; meldet sich selbst an (README.md).
       name: 'saal',
       testMatch: /saal-ohne-404\.spec\.ts/,
@@ -61,7 +66,7 @@ export default defineConfig({
     },
     {
       name: 'mobil-360',
-      testIgnore: /(stichproben|besucher|fangkorb-desktop|12-ergebnisseite|13-teilen|15-teams|16-teams-stack|saal-ohne-404)\.spec\.ts/,
+      testIgnore: /(stichproben|besucher|fangkorb-desktop|12-ergebnisseite|13-teilen|15-teams|16-teams-stack|17-formular-reiter|saal-ohne-404)\.spec\.ts/,
       dependencies: ['setup'],
       use: {
         ...devices['Pixel 5'],

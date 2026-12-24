@@ -1,5 +1,5 @@
 import { reihenfolge } from './haeppchen-reihe';
-import { WritableSignal, signal } from '@angular/core';
+import { Component, WritableSignal, signal } from '@angular/core';
 import { HaeppchenBelohnung } from './haeppchen-belohnung';
 import { HaeppchenStand } from '../services/haeppchen.service';
 import { MeinTeam } from '../services/teams.service';
@@ -15,7 +15,14 @@ import { SpickzettelKontoService } from '../services/spickzettel-konto.service';
 import { WOCHE, woche } from './haeppchen-test-daten';
 import { HAEPPCHEN_ARTEN, HaeppchenArt, HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
+import { FunktionenService } from '../services/funktionen.service';
+import { LEGAL_ENTITY } from '../shared/legal-entity';
 import * as T from './haeppchen-texte';
+import { FortschrittZeileComponent } from './fortschritt-zeile.component';
+
+/** Nur ob die Übungsseite der Zeile Platz gibt; wann sie etwas zeigt, prüft ihre eigene Spec. */
+@Component({ selector: 'app-fortschritt-zeile', standalone: true, template: '' })
+class FortschrittZeileStub {}
 
 function text(el: HTMLElement, selektor: string): string {
   return (el.querySelector(selektor)?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -27,6 +34,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   let antwort: Observable<HaeppchenWoche | null>;
   let snack: jasmine.SpyObj<MatSnackBar>;
   let art: string | null;
+  let speicher: boolean;
   let gezaehlt: jasmine.Spy;
   let kontoMerken: jasmine.Spy;
   let belohnung: {
@@ -39,14 +47,17 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   };
 
   function starten(): void {
-    TestBed.overrideComponent(HaeppchenComponent, { set: { providers: [{ provide: HaeppchenBelohnung, useValue: belohnung }] } });
+    TestBed.overrideComponent(HaeppchenComponent, {
+      remove: { imports: [FortschrittZeileComponent], providers: [HaeppchenBelohnung] },
+      add: { imports: [FortschrittZeileStub], providers: [{ provide: HaeppchenBelohnung, useValue: belohnung }] },
+    });
     TestBed.configureTestingModule({
       imports: [HaeppchenComponent],
       providers: [
         provideRouter([]),
         { provide: HaeppchenService, useValue: { woche: () => antwort, gezaehlt } },
         { provide: MatSnackBar, useValue: snack },
-        { provide: HAEPPCHEN_GERAET, useValue: true },
+        { provide: HAEPPCHEN_GERAET, useValue: speicher },
         { provide: SpickzettelKontoService, useValue: { merken: kontoMerken } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(art ? { art } : {}) } } },
       ],
@@ -66,6 +77,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     antwort = of(woche());
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     art = null;
+    speicher = true;
     gezaehlt = jasmine.createSpy('gezaehlt').and.returnValue(of(undefined));
     kontoMerken = jasmine.createSpy('merken');
     const stand = signal<HaeppchenStand | null>(null);
@@ -77,6 +89,47 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
       sammelt: () => !!stand()?.sammelt,
       melden: jasmine.createSpy('melden'),
     };
+  });
+
+  describe('Platz für die stille Zeile „Punkte sammeln?“', () => {
+    const da = () => el.querySelector('app-fortschritt-zeile') !== null;
+    function ueben(): void {
+      klick('[data-testid="kandidat"]', nr('b'));
+      klick('[data-testid="weiter"]');
+    }
+
+    it('nach der ersten Übung ganz unten, nach der zweiten nicht mehr (ignoriert heißt vorbei)', () => {
+      starten();
+      expect(da()).toBeFalse();
+      ueben();
+      expect(da()).toBeTrue();
+      expect(el.querySelector('.ende')!.lastElementChild!.tagName).toBe('APP-FORTSCHRITT-ZEILE');
+      expect(snack.open).not.toHaveBeenCalled();
+      klick('[data-testid="noch-eins"]');
+      klick('[data-testid="kandidat"]', reihenfolge(WOCHE, 'nachfragen').indexOf('b'));
+      klick('[data-testid="weiter"]');
+      expect(text(el, 'h1')).toContain('Geschafft');
+      expect(da()).toBeFalse();
+    });
+
+    it('dieselbe Übung nach dem Neuladen noch einmal: nicht mehr', () => {
+      starten();
+      ueben();
+      fixture.destroy();
+      art = 'antworten';
+      TestBed.resetTestingModule();
+      starten();
+      ueben();
+      expect(text(el, 'h1')).toContain('Geschafft');
+      expect(da()).toBeFalse();
+    });
+
+    it('ohne Gerätespeicher nie: „erste“ ist dann nicht belegbar', () => {
+      speicher = false;
+      starten();
+      ueben();
+      expect(da()).toBeFalse();
+    });
   });
 
   it('Punkte: meldet Woche, Art und ob der erste Tipp der beste war, zeigt +15, Meilenstein und Rangliste auf Bild 1, nur das Team auf Bild 2', () => {
@@ -122,7 +175,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     klick('[data-testid="kandidat"]', nr('b'));
     belohnung.stand.set(PUNKTE);
     klick('[data-testid="weiter"]');
-    expect(text(el, 'h1')).toBe('🎯 Geschafft');
+    expect(text(el, 'h1')).toBe('Geschafft');
     expect(text(el, '[data-testid="meilenstein"]')).toContain('Meilenstein geschafft: Erstes Häppchen');
     expect(el.querySelector('[data-testid="noch-eins"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="weiter"]')).toBeNull();
@@ -202,6 +255,34 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(el.querySelector('.pfad')).toBeNull();
     // Kein 🔗: es verriet die beste Antwort
     expect(el.querySelector('.quelle-marke')).toBeNull();
+  });
+
+  it('Melden: Mail mit Woche und Art, nur an einer eingereichten Übung', () => {
+    const w = woche('nachfragen');
+    antwort = of({ ...w, haeppchen: w.haeppchen.map((h) => ({ ...h, eingereicht: true })) });
+    starten();
+    const link = () => el.querySelector('[data-testid="uebung-melden"]');
+    expect(link()!.textContent).toContain('Melden');
+    const [adresse, rest] = link()!.getAttribute('href')!.split('?');
+    expect(adresse).toBe(`mailto:${LEGAL_ENTITY.KONTAKT_MAIL}`);
+    expect(new URLSearchParams(rest).get('subject')).toBe('Meldung Übung, Woche 07.12.2026, Nachfragen');
+    expect(new URLSearchParams(rest).get('body')).toBe('Was stimmt nicht und warum?');
+    // Auch nach dem Tipp, wenn Regel und Erklärung dastehen
+    klick('[data-testid="kandidat"]', nr('b'));
+    expect(link()).not.toBeNull();
+  });
+
+  it('Melden an einem Ersatz nennt die Woche, aus der er stammt', () => {
+    const w = woche('nachfragen');
+    antwort = of({ ...w, haeppchen: w.haeppchen.map((h) => ({ ...h, eingereicht: true, ersatz_aus: '2026-11-30' })) });
+    starten();
+    const rest = el.querySelector('[data-testid="uebung-melden"]')!.getAttribute('href')!.split('?')[1];
+    expect(new URLSearchParams(rest).get('subject')).toBe('Meldung Übung, Woche 30.11.2026, Nachfragen');
+  });
+
+  it('ohne Einreichung kein „Melden“', () => {
+    starten();
+    expect(el.querySelector('[data-testid="uebung-melden"]')).toBeNull();
   });
 
   it('richtig getippt: „Genau“, beste grün, Knopf „Weiter“', () => {
@@ -355,7 +436,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     klick('[data-testid="kandidat"]', nr('a'));
     klick('[data-testid="kandidat"]', nr('c'));
     klick('[data-testid="weiter"]');
-    expect(text(el, 'h1')).toBe('🎯 Geschafft');
+    expect(text(el, 'h1')).toBe('Geschafft');
     expect(text(el, '[data-testid="spickzettel"]')).toContain('📌 Neu im Spickzettel · 1 von 6');
     // Antippbar: öffnet die geübten Regeln aus dem Browser
     klick('[data-testid="spickzettel"]');
@@ -387,9 +468,9 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     spyOn(router, 'navigate').and.resolveTo(true);
     klick('[data-testid="kandidat"]', nr('b'));
     klick('[data-testid="weiter"]');
-    expect(text(el, 'h1')).toBe('🎯 Geschafft');
+    expect(text(el, 'h1')).toBe('Geschafft');
     expect(el.querySelector('[data-testid="weiter"]')).toBeNull();
-    expect(text(el, '[data-testid="noch-eins"]')).toBe('Noch eins? ❓ Nachfragen');
+    expect(text(el, '[data-testid="noch-eins"]')).toBe('Noch eins? Nachfragen');
     expect(el.textContent).toContain('Neue Übung ab Montag');
     klick('[data-testid="noch-eins"]');
     expect(text(el, 'h1')).toBe('Was öffnet?');
@@ -473,7 +554,15 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   it('ohne Häppchen: ein ruhiger Hinweis', () => {
     antwort = of(null);
     starten();
-    expect(el.querySelector('[data-testid="leer"]')).not.toBeNull();
+    expect(text(el, '[data-testid="leer"]')).toBe('Noch keine Übung da. Bald kannst du selbst welche vorschlagen.');
+  });
+
+  it('ohne Häppchen, aber mit „Übungen einreichen“: der Weg zum Formular', () => {
+    antwort = of(null);
+    spyOn(FunktionenService.prototype, 'an').and.callFake((name) => signal(name === 'uebung_einreichen'));
+    starten();
+    expect(text(el, '[data-testid="leer"]')).toBe('Noch keine Übung da. Schlag selbst eine vor.');
+    expect(el.querySelector('[data-testid="leer"] a')!.getAttribute('href')).toBe('/ueben/einreichen');
   });
 
   describe('Auffrischen aus der Vorwoche', () => {
@@ -590,8 +679,8 @@ describe('Häppchen-Texte: spielen statt üben (Review 09.12.2026)', () => {
   it('sagt „geschafft“ und „kontern“, nie „üben“', () => {
     expect(T.geschafftZeile(1)).toBe('1 Übung geschafft');
     expect(T.geschafftZeile(3)).toBe('3 Übungen geschafft');
-    expect(T.weiterKnopf(1)).toBe('🎯 Weiter: noch 1 Schritt');
-    expect(T.nochEins('antworten')).toBe('Noch eins? 💬 Antworten');
+    expect(T.weiterKnopf(1)).toBe('Weiter: noch 1 Schritt');
+    expect(T.nochEins('antworten')).toBe('Noch eins? Antworten');
     for (const satz of [T.weiterKnopf(2), T.geschafftZeile(2)]) {
       expect(satz).not.toMatch(/übe[nt]?\b|geübt/i);
     }

@@ -60,7 +60,9 @@ async def als_antwort_verknuepfen(
     themen = []
     # Kam die Aussage per Text, gelten fuer sie die gewaehlten Themen (#455).
     if anfrage.statement_id is None and anfrage.themen:
-        themen = await themen_beim_anlegen(themen_service, statement_id, anfrage.themen)
+        themen = await themen_beim_anlegen(
+            themen_service, statement_id, anfrage.themen, author, anfrage.themen_wahl
+        )
     return AntwortAufErgebnis(
         statement_id=statement_id,
         statement_text=statement_text,

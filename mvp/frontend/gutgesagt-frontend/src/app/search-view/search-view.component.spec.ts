@@ -133,7 +133,7 @@ describe('SearchViewComponent', () => {
     );
 
     expect(kacheln.map((kachel) => kachel.getAttribute('href'))).toEqual(['/einwerfen', '/contribute', '/garten']);
-    expect(kacheln.map((kachel) => kachel.querySelector('.kachel-icon')!.textContent!.trim())).toEqual(['📥', '🖋️', '🗺️']);
+    expect(kacheln.map((kachel) => kachel.querySelector('.kachel-icon img')?.getAttribute('src') ?? kachel.querySelector('.kachel-icon')!.textContent!.trim())).toEqual(['perlen/ablegen.svg', 'perlen/antwort.svg', '🗺️']);
   });
 
   it('stellt „Was hat dich gestört?“ als Zeile unter die Kacheln, die Traegerin zum Schluss', () => {

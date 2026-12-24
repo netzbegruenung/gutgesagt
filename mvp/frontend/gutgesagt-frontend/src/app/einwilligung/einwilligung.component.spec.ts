@@ -652,6 +652,20 @@ describe('EinwilligungComponent', () => {
       expect(el().textContent).not.toContain('Frühere Einwilligung widerrufen');
     });
 
+    it('zeigt Eingewilligten den eigenen Wortlaut, auch wenn inzwischen ein anderer gezeigt wird', () => {
+      starten(null);
+      standLiefern(
+        stand({
+          eingewilligt: true,
+          wortlaut: '2026-11-01',
+          wortlaut_text: 'Mein damaliger Text',
+          eingewilligt_am: '2026-11-01T09:30:00Z',
+        }),
+      );
+
+      expect(el().querySelector('blockquote.wortlaut')?.textContent?.trim()).toBe('Mein damaliger Text');
+    });
+
     // Seit 2026-11-13 zaehlen nur GELTENDE_WORTLAUTE; eine fruehere Einwilligung fragt neu
     it('fragt neu, wer einem frueheren Wortlaut zugestimmt hat, und laesst ihn widerrufen', () => {
       starten(null);

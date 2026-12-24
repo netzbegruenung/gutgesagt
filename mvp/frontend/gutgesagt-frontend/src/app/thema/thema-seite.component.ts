@@ -21,6 +21,7 @@ import { ROUTES } from '../shared/constants/app.constants';
 import { FORMULAR_PFAD } from '../shared/formular-adresse';
 import { LADE_TIMEOUT_MS } from '../shared/lade-wiederholung';
 import { THEMEN_NAMEN } from './themen-namen';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /** So viele Aussagen ohne Antwort stehen auf der Themenseite; alle zeigt „Hier fehlt eine Antwort“. */
 export const OHNE_ANTWORT_HOECHSTENS = 3;
@@ -43,7 +44,7 @@ function oderOhne<T, E>(teil: Observable<T>, ersatz: E): Observable<T | E> {
 @Component({
   selector: 'app-thema-seite',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, KartenlisteComponent, AussagekarteComponent],
+  imports: [AussageBlaseComponent, RouterLink, MatButtonModule, KartenlisteComponent, AussagekarteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thema-seite.component.html',
   styleUrls: ['./thema-seite.component.css'],

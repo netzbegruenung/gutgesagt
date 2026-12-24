@@ -43,6 +43,8 @@ class AddCommentaryRequest(BaseModel):
     # per ID gewaehlten Aussage gelten sie nicht; deren Themen aendert
     # /statement/themen/zuordnen.
     themen: ThemenDerAussage = Field(default_factory=list)
+    # Themen gemeinsam zuordnen: ausdruecklich als eigene Wahl abgeschickt, mit Hinweis
+    themen_wahl: bool = False
     # Die Person hat diesen vorhandenen Kommentar gesehen und speichert trotzdem:
     # Dann wird der neue angelegt, obwohl er dessen Dublette ist. Gilt nur fuer den
     # gezeigten - ist inzwischen ein anderer vorhanden, sieht die Person erst ihn.

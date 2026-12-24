@@ -48,7 +48,7 @@ gegen Team. Quest-Punkte (``quest_tage``, ADR 0004 Stufe 2) bekommt, wer zum Tea
 gehoert, mit deckender Einwilligung, und in der Woche einen Beitrag gespeichert hat,
 der heute sichtbar ist (ab dem Speichern, ADR 0004 Ergaenzung 28.11.2026); ob die
 Einwilligung "Punkte und Meilensteine" gilt und seit wann die zum Spielgefuehl-Wortlaut mit Quest-Punkten
-(spielgefuehl-2026-11-28, -12-09 oder -12-18, nur mit wirksamem Schalter spielgefuehl_buehne), prueft services/punkte_service.py davor und reicht nur
+(spielgefuehl-2026-11-28, -12-09, -12-18 oder -12-23, nur mit wirksamem Schalter spielgefuehl_buehne), prueft services/punkte_service.py davor und reicht nur
 Beitraege ab dieser Einwilligung herein.
 
 Team live (Basisfunktion seit v1.8.0, Sebastian 19.12.2026 „A ⭐ Alltag Vortag, Stunden nur

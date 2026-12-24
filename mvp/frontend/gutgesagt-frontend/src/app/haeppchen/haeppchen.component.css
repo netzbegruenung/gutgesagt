@@ -33,6 +33,11 @@ h1:focus {
   padding: 24px 0;
 }
 
+.einreichen-weg {
+  color: var(--akzent-schrift);
+  text-decoration: underline;
+}
+
 /* „Später“ leise rechts, keine Schrittreihe mehr (Navigation v1.9.0) */
 .spaeter-leiste {
   display: flex;
@@ -128,9 +133,6 @@ h1:focus {
 .blase {
   margin: 0;
   padding: 10px 14px;
-  border-radius: 18px 18px 18px 4px;
-  background: var(--mulde);
-  border: 1px solid var(--linie);
   font: 18px/1.3 PTSans-bold, sans-serif;
   overflow-wrap: anywhere;
 }

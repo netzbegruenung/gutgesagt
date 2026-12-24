@@ -24,9 +24,10 @@ The check scripts require `requests` and target `http://localhost:8000` (semanti
 
 ## Einwuerfe importieren (gegen das BFF)
 
-`einwuerfe_importieren.py <liste> --email <konto> [--adresse <url>] [--trockenlauf]` –
+`einwuerfe_importieren.py <liste> [--sitzung-datei <datei> | --email <konto>] [--adresse <url>] [--trockenlauf]` –
 **schreibend ohne `--trockenlauf`.** Legt Einwuerfe aus einer CSV- oder Markdown-Liste
-in den Fangkorb und ueberspringt Zeilen, deren Link schon im Fangkorb liegt. Nur
+in den Fangkorb und ueberspringt Zeilen, deren Link schon im Fangkorb liegt. Angemeldet
+mit dem Sitzungs-Cookie des Browsers (Test, Produktion), lokal mit `--email`. Nur
 Standardbibliothek, laeuft von jedem Rechner mit Python 3. Aufruf, Dateiformat und
 Exit-Codes in `mvp/SCRIPTS.md`; Beispiellisten `einwuerfe_beispiel.csv` und
 `einwuerfe_beispiel.md`.

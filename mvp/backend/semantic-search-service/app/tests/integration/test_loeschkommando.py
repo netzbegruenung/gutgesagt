@@ -42,6 +42,9 @@ from infrastructure.database.models import (
     RanglisteEinwilligungZeile,
     SpielgefuehlZeile,
     SpickzettelZeile,
+    UebungWunschZeile,
+    ThemenStimmeZeile,
+    UebungEinreichungZeile,
     AuswertungWiderspruchZeile,
     Einwurf,
     AusformuliertIn,
@@ -352,6 +355,35 @@ def spuren(datenbank, einwuerfe):
                 tag=date(2026, 11, 25),
             )
         )
+        # Die Stimme "Das will ich".
+        s.add(UebungWunschZeile(user_id=PERSON, angelegt_am=date(2026, 12, 22)))
+        # Eine Themenwahl ("Themen gemeinsam zuordnen").
+        s.add(
+            ThemenStimmeZeile(
+                user_id=PERSON,
+                statement_id=uuid.uuid4(),
+                themen=["klima"],
+                erste_themen=["klima"],
+                blind=True,
+                tag=date(2026, 12, 23),
+            )
+        )
+        # Eine eigene Uebung und eine fremde, ueber die die Person entschieden hat.
+        for kennung, wer, entschieden_von in (
+            ("eigene", PERSON, None),
+            ("fremde", "andere-person", PERSON),
+        ):
+            s.add(
+                UebungEinreichungZeile(
+                    id=kennung,
+                    user_id=wer,
+                    art="antworten",
+                    inhalt={},
+                    status="offen",
+                    eingereicht_am=datetime(2026, 12, 23, tzinfo=timezone.utc),
+                    entschieden_von=entschieden_von,
+                )
+            )
         # Ein Widerspruch gegen die Admin-Auswertung (Art. 21 Abs. 6, #1019).
         s.add(AuswertungWiderspruchZeile(user_id=PERSON, seit=date(2026, 12, 13)))
         # Die Einwilligung "Neuigkeiten per Mail" (Update-Mail) samt Nachweis.

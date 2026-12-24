@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -10,18 +10,20 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
 import { BuehneService } from '../shared/buehne/buehne.service';
+import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
+import { FORMULAR_FLAECHE_ID, FormularReiterComponent, reiterId } from '../beitragsformular/reiter/formular-reiter.component';
+import { ReiterWechsel } from '../beitragsformular/reiter/reiter-wechsel';
 import { AddGenerictextComponent } from '../add-generictext/add-generictext.component';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
 import { StatementService } from '../services/statement.service';
 import { LoggingService } from '../services/logging.service';
 import { ContentRefreshService } from '../services/content-refresh.service';
-import { AUSSAGE_PARAM, SUCHTEXT_PARAM, gespeichertPfad } from '../shared/formular-adresse';
+import { gespeichertPfad } from '../shared/formular-adresse';
 import { StateManagementService } from '../services/state-management.service';
 import {
   BeitragGespeichert,
   GespeichertZustand,
-  SUCHE_PARAM,
-  VON_PARAM,
+  rueckwegNachSpeichern,
 } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import {
   DestillierUebergabeService,
@@ -60,7 +62,8 @@ export const ERNEUT_VERKNUEPFEN = 'Erneut versuchen';
     MatIconModule,
     MatButtonModule,
     ...SHARED_IMPORTS,
-    AddGenerictextComponent
+    AddGenerictextComponent,
+    FormularReiterComponent,
   ]
 })
 export class AddGenerictextWorkflowComponent implements OnInit {
@@ -82,6 +85,18 @@ export class AddGenerictextWorkflowComponent implements OnInit {
   get vorlage(): Vorlage | null {
     return this.vorlageAusAdresse.vorlage;
   }
+  /** Die Reiter ueber dem Formular (Schalter formular_reiter). */
+  readonly reiter: ReiterWechsel = new ReiterWechsel('generictext', () => ({
+    formular: this.formular,
+    vorbefuellung: this.vorbefuellung,
+    // Laedt die Aussage noch, fragt das andere Formular selbst nach ihr.
+    adressAussage: this.isLoadingStatement
+      ? null
+      : { statement_id: this.statementId, statement_text: this.statementText },
+  }));
+  @ViewChild(AddGenerictextComponent) formular?: AddGenerictextComponent;
+  readonly flaeche = FORMULAR_FLAECHE_ID;
+  readonly reiterId = reiterId('generictext');
   statementId: string = '';
   statementText: string = '';
   isLoadingStatement: boolean = false;
@@ -95,10 +110,11 @@ export class AddGenerictextWorkflowComponent implements OnInit {
    * eigene. Er geht als draft_id in die Verknuepfung (Entscheidung 28.11.2026).
    */
   satzId: string | null = null;
-  /** Aus der Suche geoeffnet (?aussage= oder ?searchQuery=); dann mit der Anfrage, soweit bekannt. */
-  private ausSuche: { anfrage: string | null } | null = null;
+  /** Wohin die Ergebnisseite zurueckfuehrt (Suche, „Hier fehlt eine Antwort“). */
+  private rueckweg: Record<string, string> = {};
 
   private readonly buehne = inject(BuehneService);
+  private readonly meilensteinHinweis = inject(MeilensteinHinweisService);
 
   constructor(
     private router: Router,
@@ -122,7 +138,7 @@ export class AddGenerictextWorkflowComponent implements OnInit {
         switchMap((params) => {
           this.einwurfUebernehmen(params.get(EINWURF_PARAM), params.get(SATZ_PARAM));
           this.vorlageAusAdresse.uebernehmen(params.get(VORLAGE_PARAM));
-          this.herkunftMerken(params);
+          this.rueckweg = rueckwegNachSpeichern(params, this.stateService.currentState.searchQuery);
           return this.aussageLaden(params);
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -140,6 +156,11 @@ export class AddGenerictextWorkflowComponent implements OnInit {
    * Hinweis, statt eines Fehlers, an dem es nur "Erneut versuchen" gaebe.
    */
   private aussageLaden(params: ParamMap) {
+    // Nach einem Reiterwechsel ist sie schon geladen; das Formular nimmt ohnehin die von dort.
+    const geladen = this.reiter.stand?.adressAussage;
+    if (geladen) {
+      return of(geladen);
+    }
     this.isLoadingStatement = true;
     this.aussageHinweis = null;
     return this.statementService.aussageAusAdresse(params).pipe(
@@ -151,14 +172,17 @@ export class AddGenerictextWorkflowComponent implements OnInit {
     );
   }
 
+
   private einwurfUebernehmen(einwurfId: string | null, satzId: string | null = null): void {
     if (einwurfId === this.einwurfId && satzId === this.satzId) {
       return;
     }
     this.einwurfId = einwurfId;
     this.satzId = einwurfId ? satzId : null;
-    this.vorbefuellung = null;
-    if (einwurfId) {
+    this.vorbefuellung = this.reiter.geladenerFund(einwurfId);
+    if (this.vorbefuellung) {
+      this.satzId = this.vorbefuellung.satzId ?? null;
+    } else if (einwurfId) {
       this.uebergabe.vorbefuellungLaden(einwurfId, this.satzId).subscribe({
         next: (vorbefuellung) => {
           this.vorbefuellung = vorbefuellung;
@@ -170,17 +194,6 @@ export class AddGenerictextWorkflowComponent implements OnInit {
     }
   }
 
-  private herkunftMerken(params: ParamMap): void {
-    if (!params.get(AUSSAGE_PARAM) && !params.get(SUCHTEXT_PARAM)) {
-      this.ausSuche = null;
-      return;
-    }
-    // Mit ?searchQuery= steht die Anfrage in der Adresse; mit ?aussage=<id> nur
-    // im Zustand der Suche, solange die Sitzung laeuft.
-    const anfrage = params.get(SUCHTEXT_PARAM)?.trim() || this.stateService.currentState.searchQuery?.trim() || null;
-    this.ausSuche = { anfrage };
-  }
-
   /**
    * Nach dem Speichern immer die Ergebnisseite - auch im Destillier-Ablauf; den
    * naechsten Einwurf waehlt man dort selbst. Sie ersetzt das Formular im
@@ -188,6 +201,7 @@ export class AddGenerictextWorkflowComponent implements OnInit {
    */
   onSuccess(ergebnis: BeitragGespeichert) {
     this.contentRefreshService.triggerRefresh();
+    this.reiter.gespeichert();
 
     const zustand: GespeichertZustand = {
       aussage: ergebnis.aussage.text ? ergebnis.aussage : undefined,
@@ -204,10 +218,7 @@ export class AddGenerictextWorkflowComponent implements OnInit {
       return;
     }
 
-    const queryParams = this.ausSuche
-      ? { [VON_PARAM]: 'suche', ...(this.ausSuche.anfrage ? { [SUCHE_PARAM]: this.ausSuche.anfrage } : {}) }
-      : {};
-    this.zurErgebnisseite(ergebnis.id, queryParams, zustand);
+    this.zurErgebnisseite(ergebnis.id, this.rueckweg, zustand);
   }
 
   /**
@@ -231,6 +242,8 @@ export class AddGenerictextWorkflowComponent implements OnInit {
         return;
       }
       nutzerMeldung(this.buehne, this.snackBar, EINWURF_MIT_VORHANDENER_VERKNUEPFT, 'OK', { duration: 5000 });
+      // Ein fremder Einwurf kann „Erster fremder Einwurf ausformuliert“ bringen (#351).
+      this.meilensteinHinweis.pruefen();
       this.uebergabe.zumNaechstenAusformulieren(einwurfId);
     });
   }

@@ -14,13 +14,14 @@ import { FORMULAR_PFAD, FormularTyp, SUCHTEXT_PARAM, aussageParameter, istFormul
 import { EINWERFEN_TITEL, FANGKORB_KURZ, KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { typBeschreibung, typLabel } from '../shared/content-type-registry';
 import { SORTIERRUNDE_AUSSAGEN, SORTIERRUNDE_TEXTE } from '../sortierrunde/sortierrunde-texte';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** Die vier Wege zum direkten Verfassen, mit Zeichen (wie bisher auf der Beitragen-Seite). */
 const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
-  { typ: 'commentary', icon: '💬' },
-  { typ: 'generictext', icon: '📄' },
-  { typ: 'image', icon: '🖼️' },
-  { typ: 'post', icon: '📣' },
+  { typ: 'commentary', icon: 'typ:commentary' },
+  { typ: 'generictext', icon: 'typ:generictext' },
+  { typ: 'image', icon: 'typ:image' },
+  { typ: 'post', icon: 'typ:post' },
 ];
 
 /**
@@ -33,7 +34,7 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
 @Component({
   selector: 'app-mitschreiben-fund',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MeineEinwuerfeComponent],
+  imports: [ZeichenComponent, NgTemplateOutlet, RouterLink, MatButtonModule, MeineEinwuerfeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="component-box fund-seite sandgrund">
@@ -41,7 +42,7 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
         <h2 id="fund-einwerfen-titel" class="fund-titel">Was ist dir begegnet?</h2>
         <p class="fund-satz">{{ fangkorbKurz }}</p>
         <a mat-raised-button class="gutgesagt-primary-dark" routerLink="/einwerfen" data-testid="fund-einwerfen">
-          <span aria-hidden="true">{{ icons.einwerfen }}</span> {{ einwerfenTitel }}
+          <app-zeichen [z]="icons.einwerfen" /> {{ einwerfenTitel }}
         </a>
       </section>
 
@@ -64,7 +65,7 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
         <ng-template #zeile let-t="t">
           <li>
             <a class="typ-zeile" [routerLink]="pfad(t.typ)" [attr.data-testid]="'fund-' + t.typ">
-              <span class="typ-icon" aria-hidden="true">{{ t.icon }}</span>
+              <app-zeichen class="typ-icon" [z]="t.icon" />
               <span class="typ-text">
                 <span class="typ-titel">{{ label(t.typ) }}</span>
                 <span class="typ-satz">{{ beschreibung(t.typ) }}</span>
@@ -77,7 +78,7 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
       @if (rundeZeigen()) {
         <div class="typ-liste runde">
           <a class="typ-zeile" [routerLink]="rundePfad" data-testid="fund-themen-runde">
-            <span class="typ-icon" aria-hidden="true">🏷️</span>
+            <app-zeichen class="typ-icon" z="etikett" />
             <span class="typ-text">
               <span class="typ-titel">{{ rundeTexte.karteKnopf }}</span>
               <span class="typ-satz">{{ rundeTexte.einstiegSatz }}</span>

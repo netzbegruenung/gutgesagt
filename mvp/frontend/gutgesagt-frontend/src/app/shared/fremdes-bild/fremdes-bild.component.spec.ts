@@ -155,7 +155,7 @@ describe('FremdesBildComponent', () => {
 
     expect(element.querySelector('img')).toBeNull();
     const hinweis = element.querySelector('.bild-kaputt')!;
-    expect(hinweis.textContent!.replace(/\s+/g, ' ').trim()).toBe('🖼️ Bild nicht erreichbar');
+    expect(hinweis.textContent!.replace(/\s+/g, ' ').trim()).toBe('Bild nicht erreichbar');
     expect(element.textContent).not.toContain('Der Text, der schon unter dem Bild steht');
 
     // Eine neue Adresse versucht es wieder

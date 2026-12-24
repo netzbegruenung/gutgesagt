@@ -289,10 +289,12 @@
 }
 
 .erkannt-aussage {
+  display: block;
+  margin-top: 2px;
+  padding: 7px 14px;
   font-family: PTSans-bold, Roboto, sans-serif;
   font-weight: normal;
   font-size: 16px;
-  color: var(--text);
 }
 
 .erkannt-umschalter {
@@ -333,12 +335,11 @@
   display: none;
 }
 
-/* Aussehen aus dem globalen .chip (styles.css); eine lange Aussage bricht um */
 .erkannt-chip {
-  text-align: left;
-  overflow-wrap: anywhere;
-  /* Bricht die Aussage auf mehrere Zeilen, stieße die Schrift an eine volle Rundung */
-  border-radius: var(--border-radius-large);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
 }
 
 /* Gruppe je Aussage: Kopf im Stil der Zeile "Antwort auf" der Karte, etwas groesser */
@@ -384,8 +385,9 @@
 }
 
 .gruppe-aussage {
-  font-family: PTSans-bold-italic, PTSans-bold, Roboto, sans-serif;
-  overflow-wrap: anywhere;
+  display: inline-block;
+  padding: 6px 12px;
+  font-family: PTSans-bold, Roboto, sans-serif;
 }
 
 .gruppe-zahl {

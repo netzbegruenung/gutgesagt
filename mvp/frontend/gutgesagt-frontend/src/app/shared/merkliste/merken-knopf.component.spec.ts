@@ -55,7 +55,8 @@ describe('MerkenKnopfComponent (#758)', () => {
   const knopf = () => fixture.nativeElement.querySelector('.merken-knopf') as HTMLButtonElement | null;
 
   it('zeigt bei eingeschaltetem Schalter „Merken“ mit Symbol und laedt die Liste', () => {
-    expect(knopf()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(`bookmark_border${MERKEN_TEXTE.merken}`);
+    expect(knopf()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(MERKEN_TEXTE.merken);
+    expect(knopf()!.querySelector('app-lesezeichen .umriss')).not.toBeNull();
     expect(merkliste.sicherstellen).toHaveBeenCalled();
     // Umschaltknopf: Screenreader hören „nicht gedrückt“ bzw. „gedrückt“ (WCAG 4.1.2)
     expect(knopf()?.getAttribute('aria-pressed')).toBe('false');
@@ -122,7 +123,7 @@ describe('MerkenKnopfComponent (#758)', () => {
 
     it('zeigt nur das Lesezeichen, Name und Tooltip „Merken“, nicht gedrueckt', () => {
       expect(knopf()!.classList).toContain('merken-symbol');
-      expect(knopf()!.textContent!.trim()).toBe('bookmark_border');
+      expect(knopf()!.querySelector('app-lesezeichen .umriss')).not.toBeNull();
       expect(knopf()!.getAttribute('aria-label')).toBe(MERKEN_TEXTE.merken);
       expect(knopf()!.getAttribute('aria-pressed')).toBe('false');
       expect(fixture.debugElement.query(By.css('.merken-symbol')).injector.get(MatTooltip).message).toBe(MERKEN_TEXTE.merken);
@@ -137,7 +138,7 @@ describe('MerkenKnopfComponent (#758)', () => {
       knopf()!.click();
       fixture.detectChanges();
 
-      expect(knopf()!.textContent!.trim()).toBe('bookmark');
+      expect(knopf()!.querySelector('app-lesezeichen path[fill^="url"]')).not.toBeNull();
       expect(knopf()!.getAttribute('aria-label')).toBe(MERKEN_TEXTE.gemerkt);
       expect(knopf()!.getAttribute('aria-pressed')).toBe('true');
     });

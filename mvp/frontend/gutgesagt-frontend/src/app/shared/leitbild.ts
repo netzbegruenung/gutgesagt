@@ -25,8 +25,8 @@ export interface Verhaltensregel {
 
 /** Die vier Verhaltensregeln, wörtlich und in fester Reihenfolge. */
 export const VERHALTENSREGELN: readonly Verhaltensregel[] = [
-  { emoji: '💬', text: 'Wir antworten auf Aussagen, nie auf Personen oder Gruppen.' },
+  { emoji: 'antwort', text: 'Wir antworten auf Aussagen, nie auf Personen oder Gruppen.' },
   { emoji: '🤝', text: 'Kritik an Beiträgen: freundlich, konkret, mit Vorschlag.' },
-  { emoji: '🔎', text: 'Nichts Erfundenes, Zahlen nur mit Quelle.' },
+  { emoji: 'finden', text: 'Nichts Erfundenes, Zahlen nur mit Quelle.' },
   { emoji: '✋', text: 'Wer andere herabsetzt oder stört, wird angesprochen und beim zweiten Mal entfernt.' },
 ];

@@ -41,17 +41,9 @@
 .aehnliche-aussage {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: 4px 8px;
     min-height: 44px;
-    box-sizing: border-box;
-    padding: 10px 12px;
-    border: 1px solid var(--linie);
-    border-radius: 8px;
-    background: var(--mulde);
-    color: var(--text);
-    text-decoration: none;
-    align-self: stretch;
 }
 
 .aehnliche-aussage:focus-visible {

@@ -59,8 +59,9 @@ main * {
     margin-bottom: var(--spacing-sm);
 }
 
-/* Im Hellen endet die weiße Kopfzeile sichtbar (--kopfzeile): Luft, bis der Titel auf dem Sand beginnt */
-:host-context(html:not([data-theme='dark'])) .seitenkopf:not(.seitenkopf--leer) {
+/* Im Hellen endet die weiße Kopfzeile sichtbar (--kopfzeile): Luft, bis der Titel auf dem Sand beginnt.
+   Dunkel genauso viel, sonst springt der Inhalt beim Wechsel und steht währenddessen doppelt da */
+.seitenkopf:not(.seitenkopf--leer) {
     margin-top: var(--spacing-md);
 }
 
@@ -155,6 +156,19 @@ main * {
     container: kopf / inline-size;
     /* Im Hellen weiß über dem Sand; wie .sandgrund (styles.css) bis an die Fensterkanten */
     border-image: var(--kopfzeile, none) fill 0 / 0 / 0 50vw;
+}
+
+/* Darunter füllt main das Fenster; ab hier stehen Seitenfüller daneben. 100vw zählt die
+   Scrollleiste mit, der Überstand wird abgeschnitten statt gescrollt (clip, der Kopf klebt weiter) */
+@media (min-width: 1400px) {
+    #app-container {
+        overflow-x: clip;
+    }
+}
+
+/* Abstand zu „Anmelden“: Der Schalter ist größer geworden */
+.right-header-box > app-farbschema-schalter {
+    margin-left: var(--spacing-sm);
 }
 
 @media (forced-colors: active) {

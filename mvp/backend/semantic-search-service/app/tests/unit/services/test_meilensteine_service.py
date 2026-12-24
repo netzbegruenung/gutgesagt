@@ -8,6 +8,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from typing import Dict, List
+from unittest.mock import patch
 
 import pytest
 
@@ -260,3 +261,16 @@ async def test_get_meilensteine_service_fragt_die_stufe_punkte():
 
     stufe.assert_called_once_with(KIM)
     inhalte.return_value.get_by_author.assert_not_awaited()
+
+
+async def test_erste_uebung_erst_mit_der_freigabe_und_nur_mit_schalter():
+    freigaben: List = []
+    service = _service(_Quellen())
+    service._uebungen_freigegeben = lambda user_id: freigaben
+
+    with patch("services.meilensteine_service.schalter_wirksam", return_value=True):
+        assert not _nach_kennung(await service.meilensteine(KIM))["uebung-1"].erreicht
+        freigaben.append(JETZT.date())
+        assert _nach_kennung(await service.meilensteine(KIM))["uebung-1"].erreicht
+    with patch("services.meilensteine_service.schalter_wirksam", return_value=False):
+        assert "uebung-1" not in _nach_kennung(await service.meilensteine(KIM))

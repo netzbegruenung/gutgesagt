@@ -9,6 +9,7 @@ import { UsageTrackingService } from '../services/usage-tracking.service';
 import { ZUSTAND_LAUT, formZustand } from '../shared/stufen-bild/stufen-bild';
 import { GESUCHT, SCHRITTE, istGesucht, schrittVonUrl } from './richtung';
 import { RichtungService } from './richtung.service';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /**
  * Die eine Schrittreihe von Mitschreiben (Navigationsumbau v1.9.0, v1.9.1): Fund → Satz → Antwort,
@@ -23,7 +24,7 @@ import { RichtungService } from './richtung.service';
 @Component({
   selector: 'app-richtung-kopf',
   standalone: true,
-  imports: [RouterLink],
+  imports: [ZeichenComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (da()) {
@@ -46,7 +47,7 @@ import { RichtungService } from './richtung.service';
       @if (mitAblegen() && hier() !== 0 && !ablegenKnopfDa()) {
       <a class="ablegen" routerLink="/einwerfen" [queryParams]="hier() === 1 ? { von: 'fangkorb' } : null"
          data-testid="richtung-ablegen" data-rundgang="einwerfen" aria-label="Fundstück ablegen">
-        <span aria-hidden="true">📥</span> Ablegen
+        <app-zeichen z="ablegen" /> Ablegen
       </a>
       }
       <a class="kreis-link gesucht" [class.hier]="aufGesucht()" [routerLink]="gesucht.pfad"

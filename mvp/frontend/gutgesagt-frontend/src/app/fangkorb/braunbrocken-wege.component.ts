@@ -41,6 +41,7 @@ import {
   andereWege,
   rausLinks,
 } from './braunbrocken';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** Was die Arbeit-Spalte gerade zeigt: die Wahl oder einen gewählten Weg. */
 export type WegeAnsicht = 'wahl' | BraunbrockenWeg;
@@ -65,7 +66,7 @@ export type WegeAnsicht = 'wahl' | BraunbrockenWeg;
 @Component({
   selector: 'app-braunbrocken-wege',
   standalone: true,
-  imports: [NgFor, NgIf, EinwilligungHinweisComponent],
+  imports: [ZeichenComponent, NgFor, NgIf, EinwilligungHinweisComponent],
   templateUrl: './braunbrocken-wege.component.html',
   styleUrls: ['./braunbrocken-wege.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

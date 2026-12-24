@@ -394,6 +394,66 @@ class TestAutorenzuordnungOhneSuchanfragen:
         assert sorted(ausgeschlossen) == ["initial_data", "search_query"]
 
     @pytest.mark.asyncio
+    async def test_autoren_und_zeiten_blaettert_und_laesst_startbestand_aus(
+        self, repository_mit_client
+    ):
+        """Einstiegs-Auswertung: nur die Kennungen und Typen, ueber alle Seiten, auch
+        Verborgenes, ohne Startbestand und Suchanfragen."""
+        import datetime as dt
+
+        repository, client = repository_mit_client
+        client.scroll.side_effect = [
+            (
+                [
+                    MagicMock(
+                        payload={
+                            "original_author": "a",
+                            "created": "2026-12-20T10:00:00Z",
+                        }
+                    ),
+                    MagicMock(payload={"original_author": "a"}),
+                ],
+                "weiter",
+            ),
+            (
+                [
+                    MagicMock(
+                        payload={
+                            "original_author": "b",
+                            "created": "2026-12-21T10:00:00",
+                        }
+                    )
+                ],
+                None,
+            ),
+        ]
+
+        ergebnis = await repository.autoren_und_zeiten(["a", "b"], ("commentary",))
+
+        assert ergebnis == [
+            ("a", dt.datetime(2026, 12, 20, 10, tzinfo=dt.timezone.utc)),
+            ("b", dt.datetime(2026, 12, 21, 10, tzinfo=dt.timezone.utc)),
+        ]
+        aufruf = client.scroll.call_args.kwargs
+        assert aufruf["offset"] == "weiter"
+        must = {b.key: b.match.any for b in aufruf["scroll_filter"].must}
+        assert must == {"content_type": ["commentary"], "original_author": ["a", "b"]}
+        nicht = [(b.key, b.match.value) for b in aufruf["scroll_filter"].must_not]
+        assert sorted(nicht) == [
+            ("origin", "initial_data"),
+            ("origin", "search_query"),
+        ]
+
+    @pytest.mark.asyncio
+    async def test_autoren_und_zeiten_ohne_kennungen_fragt_nicht(
+        self, repository_mit_client
+    ):
+        repository, client = repository_mit_client
+
+        assert await repository.autoren_und_zeiten([], ("commentary",)) == []
+        client.scroll.assert_not_called()
+
+    @pytest.mark.asyncio
     async def test_count_neue_von_anderen_sichtbar_seit_ohne_eigene(
         self, repository_mit_client
     ):
@@ -405,7 +465,7 @@ class TestAutorenzuordnungOhneSuchanfragen:
         seit = dt.datetime(2026, 11, 13, tzinfo=dt.timezone.utc)
 
         anzahl = await repository.count_neue_von_anderen(
-            "testuser", seit, ("commentary", "generic_text")
+            "testuser", seit, ("commentary", "generic_text"), ohne=frozenset({"anna"})
         )
 
         assert anzahl == 5
@@ -413,9 +473,9 @@ class TestAutorenzuordnungOhneSuchanfragen:
         must = {b.key: b for b in zaehlung.must if b.key != "content_type"}
         assert must["created"].range.gte == seit
         assert ["commentary", "generic_text"] in self._typ_eingrenzungen(zaehlung)
-        nicht = [(b.key, b.match.value) for b in zaehlung.must_not]
-        assert ("original_author", "testuser") in nicht
-        assert any(key == "status" for key, _ in nicht)
+        nicht = {b.key: b.match for b in zaehlung.must_not}
+        assert nicht["original_author"].any == ["anna", "testuser"]
+        assert "status" in nicht
 
     @pytest.mark.asyncio
     async def test_angelegt_seit_zaehlt_sichtbare_und_holt_wenige_zeitpunkte(

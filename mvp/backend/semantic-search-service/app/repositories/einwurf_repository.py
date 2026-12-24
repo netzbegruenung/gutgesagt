@@ -13,7 +13,7 @@ import re
 import uuid
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, FrozenSet, List, Optional, Sequence
 
 from sqlalchemy import case, delete, desc, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -442,11 +442,15 @@ class EinwurfRepository:
             raise
 
     def mit_gleichem_link(
-        self, url: str, current_user: Optional[str] = None
+        self,
+        url: str,
+        current_user: Optional[str] = None,
+        ohne: FrozenSet[str] = frozenset(),
     ) -> List[Dict[str, Any]]:
         """
         Einwuerfe, deren Link als gleich gilt (``domain.link_vergleich``), neueste
-        zuerst, hoechstens ``GLEICHER_LINK_TREFFER``.
+        zuerst, hoechstens ``GLEICHER_LINK_TREFFER``. Einwuerfe der Kennungen in
+        ``ohne`` (blockierte Personen) zaehlen nicht mit, sonst verdeckten sie aeltere.
 
         Die Datenbank filtert grob nach den ``vorfilter_teile`` vor; ob ein Link
         wirklich gleich ist, entscheidet danach ``gleicher_link``. Die Kandidaten
@@ -479,7 +483,11 @@ class EinwurfRepository:
                         .limit(GLEICHER_LINK_SEITE)
                         .all()
                     )
-                    treffer += [r for r in kandidaten if gleicher_link(url, r.url)]
+                    treffer += [
+                        r
+                        for r in kandidaten
+                        if r.submitted_by not in ohne and gleicher_link(url, r.url)
+                    ]
                     if len(kandidaten) < GLEICHER_LINK_SEITE:
                         break
                     seite += 1
@@ -493,17 +501,40 @@ class EinwurfRepository:
             )
             raise
 
-    def count_von_anderen(self, user_id: str, nur_offene: bool = False) -> int:
+    def count_von_anderen(
+        self,
+        user_id: str,
+        nur_offene: bool = False,
+        ohne: FrozenSet[str] = frozenset(),
+        neueste: Optional[int] = None,
+    ) -> int:
         """
         Anzahl der Einwuerfe, die nicht von ``user_id`` stammen, auch die ohne
         Einwerfer (Kanaele ohne Sitzung). Ohne ``nur_offene`` in jedem Stand: der
         Zaehlerstand fuer "neue Einwuerfe im Fangkorb" (GeseheneNutzungRepository).
         Mit ``nur_offene`` nur offene und destillierte, die Obergrenze der Anzeige.
+        ``ohne``: Kennungen (blockierte Personen), deren Einwuerfe nicht zaehlen;
+        ``neueste``: nur unter so vielen zuletzt eingeworfenen anderer, die der
+        Kennungen in ``ohne`` mitgerechnet.
         """
         with self.db.get_session() as session:
             query = session.query(Einwurf).filter(
                 or_(Einwurf.submitted_by.is_(None), Einwurf.submitted_by != user_id)
             )
+            if neueste is not None:
+                ids = (
+                    query.with_entities(Einwurf.id)
+                    .order_by(desc(Einwurf.created_at), desc(Einwurf.id))
+                    .limit(neueste)
+                )
+                query = query.filter(Einwurf.id.in_(ids))
+            if ohne:
+                query = query.filter(
+                    or_(
+                        Einwurf.submitted_by.is_(None),
+                        Einwurf.submitted_by.notin_(ohne),
+                    )
+                )
             if nur_offene:
                 query = query.filter(
                     Einwurf.status.in_(

@@ -19,7 +19,6 @@ import { ReplaySubject, merge, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 
 import { SHARED_IMPORTS } from '../../shared/shared-imports';
-import { BeitragskarteComponent } from '../../beitragskarte/beitragskarte.component';
 import { KartenDaten, ausAussage } from '../../beitragskarte/karten-daten';
 import { AUSSAGE_MAX_ZEICHEN, StatementService } from '../../services/statement.service';
 import { StatementSearchResult } from '../../services/dtos/statementDtos';
@@ -27,6 +26,7 @@ import { ROUTES } from '../../shared/constants/app.constants';
 import { SUCHTEXT_PARAM } from '../../shared/formular-adresse';
 import { LoggingService } from '../../services/logging.service';
 import { SprachhinweisComponent } from '../../shared/components/sprachhinweis/sprachhinweis.component';
+import { AussageBlaseComponent } from '../../shared/aussage-blase/aussage-blase.component';
 
 /** Worauf ein Beitrag antwortet: eine vorhandene Aussage (mit ID) oder nur ihr Text. */
 export interface AntwortAuf {
@@ -71,12 +71,12 @@ export { AUSSAGE_MAX_ZEICHEN } from '../../services/statement.service';
   templateUrl: './antwort-auf.component.html',
   styleUrls: ['./antwort-auf.component.css'],
   imports: [
+    AussageBlaseComponent,
     ...SHARED_IMPORTS,
     CommonModule,
     ReactiveFormsModule,
     TextFieldModule,
     RouterLink,
-    BeitragskarteComponent,
     SprachhinweisComponent,
   ],
 })
@@ -161,6 +161,10 @@ export class AntwortAufComponent implements OnInit, OnChanges {
       const { id, text } = this.aussage ?? OHNE_AUSSAGE;
       if (id && text) {
         this.waehlen({ id, text });
+      } else if (text && this.aussage.neuGewaehlt) {
+        // Aus dem vorigen Formular-Reiter: schon ausdruecklich als neue Aussage gewaehlt
+        this.gewaehltSetzen({ id: '', text }, true);
+        this.feld.setValue('', { emitEvent: false });
       } else {
         this.gewaehltSetzen(null);
         this.feld.setValue(text ?? '', { emitEvent: false });

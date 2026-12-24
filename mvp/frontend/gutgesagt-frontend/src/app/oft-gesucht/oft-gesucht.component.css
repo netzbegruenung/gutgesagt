@@ -23,7 +23,6 @@
   margin-top: var(--spacing-xs);
 }
 
-.oft-gesucht-aussage,
 .hier-fehlt-link {
   color: var(--akzent-schrift);
   text-decoration: underline;
@@ -32,9 +31,7 @@
 }
 
 .oft-gesucht-aussage {
-  display: inline-block;
-  min-height: 24px;
-  padding: 2px 0;
+  padding: 8px 14px;
 }
 
 .oft-gesucht-aussage:focus-visible,

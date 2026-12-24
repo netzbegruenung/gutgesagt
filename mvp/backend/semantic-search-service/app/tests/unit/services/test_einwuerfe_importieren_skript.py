@@ -275,8 +275,65 @@ class TestImportieren:
             skript, ("https://example.org/a", None), ("https://example.org/b", None)
         )
 
-        with pytest.raises(skript.ApiFehler):
-            skript.importieren(zeilen, Abgemeldet(skript))
+        bericht = skript.importieren(zeilen, Abgemeldet(skript))
+
+        assert bericht.abbruch[0].nummer == 2
+        assert bericht.angelegt == [] and bericht.fehlgeschlagen == []
+
+
+class TestLimits:
+    """429: das Rate-Limit geht nach einer Minute vorbei, der Tagesdeckel erst morgen."""
+
+    def _fangkorb(self, skript, ablehnungen, kennung):
+        class Gedrosselt(FangkorbImSpeicher):
+            rest = ablehnungen
+
+            def einwerfen(self, link, hinweis):
+                if self.rest:
+                    self.rest -= 1
+                    raise self.skript.ApiFehler(429, "zu viel", kennung)
+                return super().einwerfen(link, hinweis)
+
+        return Gedrosselt(skript)
+
+    def _drei(self, skript):
+        return _zeilen(skript, *((f"https://example.org/{i}", None) for i in "abc"))
+
+    def test_rate_limit_wartet_und_macht_weiter(self, skript):
+        fangkorb = self._fangkorb(skript, 2, "TOO_MANY_REQUESTS")
+        gewartet = []
+
+        bericht = skript.importieren(
+            self._drei(skript), fangkorb, warten=gewartet.append
+        )
+
+        assert gewartet == [skript.WARTEN_NACH_LIMIT] * 2
+        assert len(bericht.angelegt) == 3 and bericht.fehlgeschlagen == []
+
+    def test_stundenlimit_beendet_den_lauf_und_nennt_den_rest(self, skript):
+        fangkorb = self._fangkorb(skript, 99, "TOO_MANY_REQUESTS")
+
+        bericht = skript.importieren(
+            self._drei(skript), fangkorb, warten=lambda s: None
+        )
+
+        assert fangkorb.rest == 99 - skript.VERSUCHE_BEI_LIMIT
+        assert [z.nummer for z, _ in bericht.fehlgeschlagen] == [2, 3, 4]
+        assert all("Stundenlimit" in grund for _, grund in bericht.fehlgeschlagen)
+
+    def test_tagesdeckel_endet_sofort_ohne_warten(self, skript):
+        from middleware.tagesdeckel import TAGESDECKEL_KENNUNG
+
+        fangkorb = self._fangkorb(skript, 99, TAGESDECKEL_KENNUNG)
+        gewartet = []
+
+        bericht = skript.importieren(
+            self._drei(skript), fangkorb, warten=gewartet.append
+        )
+
+        assert gewartet == [] and fangkorb.rest == 98
+        assert [z.nummer for z, _ in bericht.fehlgeschlagen] == [2, 3, 4]
+        assert all("Tagesdeckel" in grund for _, grund in bericht.fehlgeschlagen)
 
 
 class TestBffFangkorb:
@@ -284,7 +341,9 @@ class TestBffFangkorb:
         fangkorb = skript.BffFangkorb("http://localhost:5054")
         gesendet = []
         monkeypatch.setattr(
-            fangkorb, "_post", lambda pfad, daten: gesendet.append(daten) or {"id": "1"}
+            fangkorb,
+            "_anfrage",
+            lambda methode, pfad, daten: gesendet.append(daten) or {"id": "1"},
         )
 
         assert fangkorb.einwerfen("https://example.org/a", "Zitat") == "1"
@@ -292,32 +351,64 @@ class TestBffFangkorb:
             {
                 "url": "https://example.org/a",
                 "source_channel": "import",
+                "cc0_wortlaut": "2026-11-20-formular",
                 "content": "Zitat",
             }
         ]
+
+    def test_felder_passen_zur_route_und_ergeben_ein_goldnugget(
+        self, skript, monkeypatch
+    ):
+        from domain.models.einwurf import EinwurfArt, EinwurfWeg
+        from dtos.einwurf import EinwerfenRequest
+
+        fangkorb = skript.BffFangkorb("http://localhost:5054")
+        gesendet = []
+        monkeypatch.setattr(
+            fangkorb,
+            "_anfrage",
+            lambda methode, pfad, daten: gesendet.append(daten) or {"id": "1"},
+        )
+        fangkorb.einwerfen("https://example.org/a", "Zitat")
+
+        anfrage = EinwerfenRequest(**gesendet[0])
+
+        assert set(gesendet[0]) <= set(EinwerfenRequest.model_fields)
+        assert anfrage.art == EinwurfArt.GOLD
+        assert anfrage.source_channel == EinwurfWeg.IMPORT
+        assert (anfrage.url, anfrage.content) == ("https://example.org/a", "Zitat")
+
+    def test_cc0_kennung_wie_das_formular(self, skript):
+        """Dieselbe Kennung wie im Frontend; aendert sie sich dort, faellt es hier auf."""
+        quelle = (
+            REPO_WURZEL
+            / "mvp/frontend/gutgesagt-frontend/src/app/shared/consent-hinweis.ts"
+        ).read_text(encoding="utf-8")
+
+        assert f"'{skript.CC0_WORTLAUT}'" in quelle
 
     def test_fehlende_art9_einwilligung_nennt_den_weg(self, skript, monkeypatch):
         """Ohne Einwilligung antwortet das Einwerfen mit 403 (#489)."""
         fangkorb = skript.BffFangkorb("http://localhost:5054")
 
-        def gesperrt(pfad, daten):
+        def gesperrt(methode, pfad, daten):
             raise skript.ApiFehler(403, "art9_einwilligung_fehlt")
 
-        monkeypatch.setattr(fangkorb, "_post", gesperrt)
+        monkeypatch.setattr(fangkorb, "_anfrage", gesperrt)
 
         with pytest.raises(skript.ApiFehler, match="/einwilligung"):
             fangkorb.einwerfen("https://example.org/a", None)
 
     def test_login_404_nennt_die_ursache(self, skript, monkeypatch):
-        """Ist der Login mit Beta-Zugang aus, antwortet das BFF mit 404."""
+        """Ist die Direktanmeldung aus, antwortet das BFF mit 404."""
         fangkorb = skript.BffFangkorb("http://localhost:5054")
 
-        def nicht_gefunden(pfad, daten):
+        def nicht_gefunden(methode, pfad, daten):
             raise skript.ApiFehler(404, "Not Found")
 
-        monkeypatch.setattr(fangkorb, "_post", nicht_gefunden)
+        monkeypatch.setattr(fangkorb, "_anfrage", nicht_gefunden)
 
-        with pytest.raises(skript.ApiFehler, match="Beta-Zugang"):
+        with pytest.raises(skript.ApiFehler, match="GUTGESAGT_SITZUNG"):
             fangkorb.anmelden("konto@example.org", "geheim")
 
 
@@ -333,15 +424,19 @@ def _http_fehler(body):
 class TestFehlertext:
     def test_detail_der_api(self, skript):
         fehler = _http_fehler(b'{"detail": "Link zu lang"}')
-        assert skript._fehlertext(fehler) == "Link zu lang"
+        assert skript._fehlertext(fehler) == ("Link zu lang", None)
 
     def test_validierungsfehler_von_fastapi(self, skript):
         fehler = _http_fehler(b'{"detail": [{"msg": "zu lang"}, {"msg": "kein Link"}]}')
-        assert skript._fehlertext(fehler) == "zu lang; kein Link"
+        assert skript._fehlertext(fehler) == ("zu lang; kein Link", None)
+
+    def test_kennung_des_tagesdeckels(self, skript):
+        fehler = _http_fehler(b'{"detail": "Schluss", "error": "TAGESDECKEL"}')
+        assert skript._fehlertext(fehler) == ("Schluss", "TAGESDECKEL")
 
     def test_ohne_json_nur_der_http_grund_nie_der_body(self, skript):
         fehler = _http_fehler(b"<html>Cookie: geheim</html>")
-        assert skript._fehlertext(fehler) == "Unprocessable Entity"
+        assert skript._fehlertext(fehler) == ("Unprocessable Entity", None)
 
 
 class TestAdresse:
@@ -366,6 +461,7 @@ class TestAdresse:
         self, skript, tmp_path, monkeypatch, capsys
     ):
         liste = _datei(tmp_path, "liste.csv", "link\nhttps://example.org/a\n")
+        monkeypatch.delenv("GUTGESAGT_SITZUNG", raising=False)
         monkeypatch.setenv("GUTGESAGT_PASSWORT", "egal")
 
         ergebnis = skript.main(
@@ -382,37 +478,218 @@ class TestAdresse:
         assert "nur https" in capsys.readouterr().err
 
 
-def test_antwort_ohne_json_bricht_mit_exit_2_ab(skript, tmp_path, monkeypatch, capsys):
-    """Etwa --adresse auf eine Seite, die statt der API HTML liefert."""
-    import http.server
-    import threading
+GEHEIM = "geheimer-wert"
 
-    class HtmlSeite(http.server.BaseHTTPRequestHandler):
-        def do_POST(self):
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html")
+
+@pytest.fixture
+def bff():
+    """
+    Ein kleiner Server in der Rolle des BFF: ``antworten`` ordnet einem Pfad Status und
+    Koerper zu (dict als JSON, sonst HTML) oder einen Iterator davon, ``anfragen`` sammelt (Pfad, Cookie).
+    """
+    import http.server
+    import json
+    import threading
+    from types import SimpleNamespace
+
+    stand = SimpleNamespace(
+        anfragen=[],
+        antworten={
+            "/api/user-info": (
+                200,
+                {"isAuthenticated": True, "userName": "Startkonto 1"},
+            ),
+            "/api/v1/rawinput/gleicherLink": (200, {"results": []}),
+            "/api/v1/rawinput/addRawInput": (201, {"id": "neu-1"}),
+        },
+    )
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def _antworten(self):
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            stand.anfragen.append((self.path, self.headers.get("Cookie")))
+            antwort = stand.antworten[self.path]
+            status, koerper = antwort if isinstance(antwort, tuple) else next(antwort)
+            ist_json = isinstance(koerper, dict)
+            self.send_response(status)
+            if status == 302:
+                self.send_header("Location", "https://anderswo.example.org/login")
+            self.send_header(
+                "Content-Type", "application/json" if ist_json else "text/html"
+            )
             self.end_headers()
-            self.wfile.write(b"<html>Gut gesagt</html>")
+            self.wfile.write((json.dumps(koerper) if ist_json else koerper).encode())
+
+        do_GET = do_POST = _antworten
 
         def log_message(self, *args):
             pass
 
-    server = http.server.HTTPServer(("127.0.0.1", 0), HtmlSeite)
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    liste = _datei(tmp_path, "liste.csv", "link\nhttps://example.org/a\n")
-    monkeypatch.setenv("GUTGESAGT_PASSWORT", "egal")
-    try:
-        ergebnis = skript.main(
-            [
-                str(liste),
-                "--email",
-                "konto@example.org",
-                "--adresse",
-                f"http://127.0.0.1:{server.server_port}",
-            ]
-        )
-    finally:
-        server.shutdown()
+    stand.adresse = f"http://127.0.0.1:{server.server_port}"
+    yield stand
+    server.shutdown()
+    server.server_close()
 
-    assert ergebnis == 2
-    assert "Abgebrochen" in capsys.readouterr().err
+
+class TestSitzung:
+    """Der ganze Aufruf mit Sitzungs-Cookie gegen einen Server im Test."""
+
+    @pytest.fixture
+    def aufrufen(self, skript, bff, tmp_path, monkeypatch, capsys):
+        monkeypatch.setenv("GUTGESAGT_SITZUNG", GEHEIM)
+        liste = _datei(tmp_path, "liste.csv", "link\nhttps://example.org/a\n")
+
+        def aufruf(*optionen):
+            code = skript.main([str(liste), "--adresse", bff.adresse, *optionen])
+            ausgabe = capsys.readouterr()
+            assert GEHEIM not in ausgabe.out + ausgabe.err
+            return code, ausgabe
+
+        return aufruf
+
+    def test_wirft_mit_dem_cookie_ein(self, aufrufen, bff):
+        code, ausgabe = aufrufen()
+
+        assert code == 0
+        assert "Angemeldet als Startkonto 1" in ausgabe.out
+        assert "eingeworfen als neu-1" in ausgabe.out
+        assert bff.anfragen == [
+            (pfad, f"GutGesagtAuthCookie={GEHEIM}")
+            for pfad in (
+                "/api/user-info",
+                "/api/v1/rawinput/gleicherLink",
+                "/api/v1/rawinput/addRawInput",
+            )
+        ]
+
+    def test_cookie_aus_datei(self, aufrufen, bff, tmp_path, monkeypatch):
+        monkeypatch.delenv("GUTGESAGT_SITZUNG")
+        zeile = f"Cookie: GutGesagtAuthCookie={GEHEIM}; GutGesagtAuthCookieC1=mehr\n"
+        datei = _datei(tmp_path, "sitzung.txt", zeile)
+
+        assert aufrufen("--sitzung-datei", str(datei))[0] == 0
+        assert bff.anfragen[0][1] == zeile[len("Cookie: ") :].strip()
+
+    def test_trockenlauf_wirft_nichts_ein(self, aufrufen, bff):
+        code, ausgabe = aufrufen("--trockenlauf")
+
+        assert code == 0
+        assert "Trockenlauf, wuerden eingeworfen: 1" in ausgabe.out
+        assert "/api/v1/rawinput/addRawInput" not in [p for p, _ in bff.anfragen]
+
+    def test_abgelaufenes_cookie_bricht_vor_der_ersten_zeile_ab(self, aufrufen, bff):
+        # Das BFF antwortet Besuchern mit 200 und isAuthenticated: false.
+        bff.antworten["/api/user-info"] = (200, {"isAuthenticated": False})
+
+        code, ausgabe = aufrufen()
+
+        assert code == 2
+        assert "Sitzung abgelaufen" in ausgabe.err
+        assert len(bff.anfragen) == 1
+
+    def test_mitten_im_lauf_abgelaufen_nennt_was_eingeworfen_ist(
+        self, aufrufen, bff, tmp_path
+    ):
+        zeilen = "".join(f"https://example.org/{i}\n" for i in "abc")
+        _datei(tmp_path, "liste.csv", "link\n" + zeilen)
+        gut = (201, {"id": "neu-1"})
+        # Die erste Zeile geht durch, danach ist die Sitzung weg.
+        bff.antworten["/api/v1/rawinput/addRawInput"] = iter([gut, (401, {})])
+
+        code, ausgabe = aufrufen()
+
+        assert code == 2
+        assert "Zeile 2: eingeworfen als neu-1: https://example.org/a" in ausgabe.out
+        assert "eingeworfen: 1," in ausgabe.out
+        assert "Abgebrochen bei Zeile 3" in ausgabe.err
+        assert "Cookie neu holen" in ausgabe.err
+        assert [p for p, _ in bff.anfragen].count("/api/v1/rawinput/addRawInput") == 2
+
+    def test_cookie_statt_dateipfad_steht_nicht_in_der_meldung(self, aufrufen):
+        code, ausgabe = aufrufen("--sitzung-datei", GEHEIM)
+
+        assert code == 2
+        assert "nicht lesbar" in ausgabe.err
+
+    @pytest.mark.parametrize(
+        "detail", ["art9_einwilligung_fehlt", "nutzungsbedingungen_fehlen"]
+    )
+    def test_fehlende_einwilligung(self, aufrufen, bff, detail):
+        bff.antworten["/api/v1/rawinput/addRawInput"] = (
+            403,
+            {"detail": detail},
+        )
+
+        code, ausgabe = aufrufen()
+
+        assert code == 2
+        assert "/einwilligung" in ausgabe.err
+
+    def test_tagesdeckel(self, aufrufen, bff):
+        bff.antworten["/api/v1/rawinput/addRawInput"] = (
+            429,
+            {"detail": "Für heute ist Schluss", "error": "TAGESDECKEL"},
+        )
+
+        code, ausgabe = aufrufen()
+
+        assert code == 1
+        assert "Tagesdeckel des Kontos erreicht" in ausgabe.out
+
+    def test_folgt_keiner_weiterleitung(self, aufrufen, bff):
+        # urllib kopierte sonst das Cookie auf die neue Adresse.
+        bff.antworten["/api/user-info"] = (302, "")
+
+        code, ausgabe = aufrufen()
+
+        assert code == 2
+        assert "anderswo.example.org" in ausgabe.err
+
+    def test_frontend_statt_bff(self, aufrufen, bff):
+        bff.antworten["/api/user-info"] = (200, f"<html>{GEHEIM}</html>")
+
+        code, ausgabe = aufrufen()
+
+        assert code == 2
+        assert "Frontend" in ausgabe.err
+
+    def test_nicht_email_und_sitzung_zugleich(self, aufrufen):
+        with pytest.raises(SystemExit):
+            aufrufen("--email", "konto@example.org")
+
+    def test_ohne_anmeldung_kein_trockenlauf(self, aufrufen, monkeypatch):
+        monkeypatch.delenv("GUTGESAGT_SITZUNG")
+        with pytest.raises(SystemExit):
+            aufrufen("--trockenlauf")
+
+    @pytest.mark.parametrize("eingabe", ["", "  ", "a\nb", "a\rb", "wert…"])
+    def test_leer_oder_mit_umbruch_abgelehnt(self, skript, eingabe):
+        with pytest.raises(skript.ApiFehler):
+            skript.BffFangkorb("https://x.example.org").sitzung_nutzen(eingabe)
+
+
+class TestDirektanmeldung:
+    """Mail und Passwort, nur fuer den Dev-Stack."""
+
+    @pytest.fixture
+    def aufrufen(self, skript, bff, tmp_path, monkeypatch):
+        monkeypatch.delenv("GUTGESAGT_SITZUNG", raising=False)
+        monkeypatch.setenv("GUTGESAGT_PASSWORT", "egal")
+        liste = _datei(tmp_path, "liste.csv", "link\nhttps://example.org/a\n")
+        argumente = [str(liste), "--email", "konto@example.org"]
+        return lambda: skript.main([*argumente, "--adresse", bff.adresse])
+
+    def test_wirft_ein(self, aufrufen, bff):
+        bff.antworten["/api/auth/login/managed"] = (200, {})
+
+        assert aufrufen() == 0
+        assert bff.anfragen[-1][0] == "/api/v1/rawinput/addRawInput"
+
+    def test_falsches_passwort_spricht_nicht_vom_cookie(self, aufrufen, bff, capsys):
+        bff.antworten["/api/auth/login/managed"] = (401, {})
+
+        assert aufrufen() == 2
+        fehler = capsys.readouterr().err
+        assert "Passwort falsch" in fehler and "Cookie" not in fehler

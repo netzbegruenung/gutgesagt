@@ -3,7 +3,7 @@
         <h2 id="oft-gesucht-titel" class="oft-gesucht-titel">{{ titel }}</h2>
         <ul class="oft-gesucht-liste">
             <li *ngFor="let aussage of gezeigt">
-                <a class="oft-gesucht-aussage" [routerLink]="ergebnisse" [queryParams]="sucheNach(aussage)">„{{ aussage.text }}“</a>
+                <a appAussageBlase class="oft-gesucht-aussage hover-karte" [routerLink]="ergebnisse" [queryParams]="sucheNach(aussage)">„{{ aussage.text }}“</a>
             </li>
         </ul>
     </ng-container>

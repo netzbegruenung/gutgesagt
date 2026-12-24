@@ -10,7 +10,7 @@
     </h2>
     <ul class="kasten-liste">
         <li *ngFor="let aussage of aussagenVon(thema); trackBy: nachAussage">
-            <a class="kasten-aussage" [routerLink]="ergebnisse" [queryParams]="sucheNach(aussage)">„{{ aussage.text }}“</a>
+            <a appAussageBlase class="kasten-aussage hover-karte" [routerLink]="ergebnisse" [queryParams]="sucheNach(aussage)">„{{ aussage.text }}“</a>
             <span class="kasten-zahl">{{ antwortenText(aussage.antworten) }}</span>
         </li>
     </ul>

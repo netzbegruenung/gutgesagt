@@ -42,6 +42,7 @@ import { FundArt, Stufe } from '../shared/stufen-bild/stufen-bild';
 import { BraunbrockenWeg } from '../services/einwurf.service';
 import { BraunbrockenWegeComponent } from './braunbrocken-wege.component';
 import { BRAUN_TEXTE, artDesEinwurfs } from './braunbrocken';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /** Höchstens so viele Themen auf der Fund-Karte; beim Einwerfen sind es höchstens zwei. */
 const THEMEN_IM_BAND = 3;
@@ -82,7 +83,7 @@ interface StapelMoment {
 @Component({
   selector: 'app-fangkorb-stapel',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe, FundKarteComponent, BraunbrockenWegeComponent],
+  imports: [AussageBlaseComponent, NgFor, NgIf, ReactiveFormsModule, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe, FundKarteComponent, BraunbrockenWegeComponent],
   templateUrl: './fangkorb-stapel.component.html',
   styleUrls: ['./fangkorb-stapel.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

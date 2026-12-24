@@ -14,6 +14,7 @@ import {
 import { ThemenService } from '../services/themen.service';
 import { Thema } from '../services/dtos/themenDtos';
 import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
+import { ThemenAufklapperComponent } from '../shared/themen/themen-aufklapper.component';
 import { ThemenVorschlaege } from '../shared/themen/themen-vorschlaege';
 import {
   EinwurfBeitrag,
@@ -49,6 +50,7 @@ import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { Subject, of, timer } from 'rxjs';
 import { catchError, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 import { TAGESDECKEL_MELDUNG, tagesdeckelErreicht } from '../beitragsformular/speicherfehler';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 export const HINWEIS_LIMIT = 5000;
 
@@ -133,6 +135,7 @@ interface Erfolg {
   selector: 'app-einwerfen',
   standalone: true,
   imports: [
+    ZeichenComponent,
     ...SHARED_IMPORTS,
     CommonModule,
     RouterLink,
@@ -140,6 +143,7 @@ interface Erfolg {
     Cc0HinweisComponent,
     EinwilligungHinweisComponent,
     ThemenAuswahlComponent,
+    ThemenAufklapperComponent,
     FundIconComponent,
   ],
   templateUrl: './einwerfen.component.html',
@@ -394,13 +398,6 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
 
   themenSetzen(themen: string[]): void {
     this.einwurfForm.patchValue({ themen });
-  }
-
-  /** Die gewaehlten Themen fuer die eingeklappte Zeile, mit Name und Motiv, in der Reihenfolge der Wahl. */
-  get gewaehlteThemen(): Thema[] {
-    return this.themen
-      .map((s) => this.themenListe.find((t) => t.schluessel === s))
-      .filter((thema): thema is Thema => !!thema);
   }
 
   get link(): string {

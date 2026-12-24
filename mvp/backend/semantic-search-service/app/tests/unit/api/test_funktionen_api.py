@@ -39,6 +39,8 @@ BASIS = {
     "merkliste",
     "aufrufe_zaehlen",
     "k_ankuenfte",
+    # 23.12.2026 ohne Schalter fest eingebaut
+    "wege_monatsdeckel",
     "sortierrunde",
     "satz_feed",
     "haeppchen",
@@ -60,6 +62,7 @@ NOT_AUS = {
     "null_treffer_anzahl",
     "feedback_gestoert",
     "suche_rueckmeldung",
+    "k_erster_weg",
 }
 GEMELDET = {
     *PAKETE,
@@ -71,7 +74,12 @@ GEMELDET = {
     "spickzettel_konto",
     "blockieren",
     "fund_als_herkunft",
-    "k_erster_weg",
+    "uebung_wunsch",
+    "uebung_einreichen",
+    "fortschritt_zeile",
+    "formular_reiter",
+    "themen_gemeinsam",
+    "mehr_auswertung",
     # Hinweis zum Einladungslink waehrend der BDK (services/bdk_hinweis.py)
     "bdk_hinweis",
 }
@@ -80,7 +88,10 @@ ALLE_OBERGRENZEN = dict(
     team_duelle_aktiv=True,
     blockieren_aktiv=True,
     fund_als_herkunft_aktiv=True,
-    k_erster_weg_aktiv=True,
+    uebung_wunsch_aktiv=True,
+    uebung_einreichen_aktiv=True,
+    fortschritt_zeile_aktiv=True,
+    mehr_auswertung_aktiv=True,
 )
 
 

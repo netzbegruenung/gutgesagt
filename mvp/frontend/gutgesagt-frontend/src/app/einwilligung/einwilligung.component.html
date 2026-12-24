@@ -144,8 +144,9 @@
           (Stand vom {{ nbStand | date: 'dd.MM.yyyy' }})</ng-container
         >.
       </p>
-      <blockquote *ngIf="stand.wortlaut === stand.aktueller_wortlaut.kennung" class="wortlaut">
-        {{ stand.aktueller_wortlaut.text }}
+      <!-- Der eigene Wortlaut, auch wenn die App inzwischen einen anderen zeigt -->
+      <blockquote *ngIf="eigenerWortlaut" class="wortlaut">
+        {{ eigenerWortlaut }}
       </blockquote>
       <p>
         Widerrufst du, kannst du nichts mehr beitragen und nichts bewerten, und deine Bewertungen werden

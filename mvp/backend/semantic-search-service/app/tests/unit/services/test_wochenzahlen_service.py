@@ -63,3 +63,18 @@ async def test_tage_ohne_haeppchen_der_heutige_zuerst():
         datetime(2026, 12, 22, tzinfo=timezone.utc),
         ["start"],
     )
+
+
+@pytest.mark.asyncio
+async def test_haeppchen_je_tag_erst_ab_dem_einschalten():
+    bestand = Mock()
+    bestand.einwuerfe.return_value = 0
+    bestand.saetze.return_value = 0
+    je_tag = Mock(return_value=(date(2026, 12, 22), {date(2026, 12, 23): 4}))
+
+    zeilen = await WochenzahlenService(
+        AsyncMock(return_value=0), bestand, Mock(), haeppchen_tage=je_tag
+    ).tage(3, HEUTE)
+
+    assert [z.haeppchen for z in zeilen] == [4, 0, None]
+    je_tag.assert_called_once_with(date(2026, 12, 21))
