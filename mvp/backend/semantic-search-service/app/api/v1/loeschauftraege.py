@@ -18,7 +18,7 @@ aus (``durchgesehen``).
 
 import asyncio
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -46,6 +46,11 @@ router = APIRouter()
 STAND_GEAENDERT = "loeschauftrag_stand_geaendert"
 # Keine gueltige Bestaetigung und nicht als durchgesehen erklaert
 DURCHSICHT_FEHLT = "loeschauftrag_durchsicht_fehlt"
+# Nach einer neuen Einwilligung angelegt: erfasst der Auftrag nicht
+BLEIBT_AN_DER_PERSON = "loeschauftrag_bleibt_an_der_person"
+# So kurz vor dem Loeschantrag darf die Bestaetigung liegen: Die App bestaetigt und
+# stellt gleich danach den Antrag; Aelteres gehoert nicht zu ihm
+BESTAETIGUNG_VOR_ANTRAG = timedelta(days=1)
 
 
 class OffenerAuftragResponse(BaseModel):
@@ -103,6 +108,12 @@ def _service():
 
 def _antraege():
     return loeschantrag_repository.get_loeschantrag_repository()
+
+
+async def _antrag_stand(antrag) -> Pruefstand:
+    return await _pruefstand(
+        antrag.user_id, "konto", seit=antrag.beantragt_am - BESTAETIGUNG_VOR_ANTRAG
+    )
 
 
 def _eigene():
@@ -181,7 +192,7 @@ async def _loeschantraege() -> List[LoeschantragResponse]:
             beantragt_am=a.beantragt_am,
             frist=a.frist,
             ueberfaellig=a.frist < jetzt,
-            **await _stand_felder(a.id, await _pruefstand(a.user_id, "konto")),
+            **await _stand_felder(a.id, await _antrag_stand(a)),
         )
         for a in antraege
     ]
@@ -254,7 +265,7 @@ async def antrag_erledigt(
         antrag = await asyncio.to_thread(_antrag, antrag_id)
         if antrag is None:
             raise HTTPException(status_code=404, detail="Löschantrag nicht gefunden")
-        pruef = await _pruefstand(antrag.user_id, "konto")
+        pruef = await _antrag_stand(antrag)
         if not pruef.gilt and not (anfrage and anfrage.durchgesehen):
             raise HTTPException(status_code=409, detail=DURCHSICHT_FEHLT)
         entfernt = await asyncio.to_thread(_antraege().erledigen, antrag_id)

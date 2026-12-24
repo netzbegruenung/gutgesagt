@@ -106,7 +106,7 @@ UPDATE einstellungen SET geaendert_von = NULL WHERE geaendert_von = :'uid';
 INSERT INTO loesch_vermerke (id, tag, anlass, art, geloescht)
 SELECT gen_random_uuid(), current_date, 'konto',
     CASE WHEN EXISTS (SELECT 1 FROM loesch_bestaetigungen
-        WHERE user_id = :'uid' AND anlass = 'konto' AND bestaetigt_am IS NOT NULL)
+        WHERE user_id = :'uid' AND anlass = 'konto' AND bestaetigt_am >= loeschantraege.beantragt_am - interval '1 day')
         THEN 'bestaetigt' ELSE 'durchgesehen' END,
     COALESCE((SELECT geloescht FROM loesch_bestaetigungen
         WHERE user_id = :'uid' AND anlass = 'konto'), 0)

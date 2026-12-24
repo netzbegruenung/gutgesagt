@@ -158,10 +158,11 @@ class EigeneInhalteRepository:
     def aussage_reste(self, statement_id: uuid.UUID) -> None:
         """Kopien des Wortlauts und Zeilen, die nur an der Aussage haengen."""
         with self.db.get_session() as session:
+            # Nur der kopierte Wortlaut: Die Rueckmeldung ist die einer anderen Person
             session.execute(
-                delete(SucheRueckmeldungZeile).where(
-                    SucheRueckmeldungZeile.aussage_id == str(statement_id)
-                )
+                update(SucheRueckmeldungZeile)
+                .where(SucheRueckmeldungZeile.aussage_id == str(statement_id))
+                .values(aussage_text=None)
             )
             for zeile in (
                 AussageThemaZeile,

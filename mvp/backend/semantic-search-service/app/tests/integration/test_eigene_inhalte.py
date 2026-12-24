@@ -16,6 +16,7 @@ from infrastructure.database.models import (
     LoeschBestaetigungZeile,
     LoeschVermerkZeile,
     Satz,
+    SucheRueckmeldungZeile,
     UebungEinreichungZeile,
 )
 from repositories.eigene_inhalte_repository import EigeneInhalteRepository
@@ -164,6 +165,27 @@ class TestBestaetigung:
             assert (vermerk.art, vermerk.geloescht) == ("durchgesehen", 2)
         repository.vermerke_loeschen_vor(date(2099, 1, 1))
         assert _zahl(datenbank, LoeschVermerkZeile) == 0
+
+
+def test_aussage_reste_lassen_die_rueckmeldung_stehen(datenbank, repository):
+    aussage = uuid.uuid4()
+    with datenbank.get_session() as s:
+        s.add(
+            SucheRueckmeldungZeile(
+                suchtext="Suche",
+                aussage_id=str(aussage),
+                aussage_text="Wortlaut der Aussage",
+                gezeigte_treffer=[],
+                freitext="von jemand anderem",
+                eingegangen_am=JETZT.date(),
+            )
+        )
+
+    repository.aussage_reste(aussage)
+
+    with datenbank.get_session() as s:
+        (zeile,) = s.query(SucheRueckmeldungZeile).all()
+        assert (zeile.aussage_text, zeile.freitext) == (None, "von jemand anderem")
 
 
 def test_person_loeschen_sql(datenbank, repository):

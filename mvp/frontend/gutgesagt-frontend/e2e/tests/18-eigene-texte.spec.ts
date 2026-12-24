@@ -35,7 +35,7 @@ const TEXTE = [
     hinweis: '2 Antworten anderer bleiben stehen, ohne diese Aussage.',
   }),
   eintrag('herkunft', 'reference', 4, 'https://example.org/studie', [['Herkunft', 'https://example.org/studie']], {
-    hinweis: 'Auch Quelle bei 1 Beitrag anderer. Löschst du sie, verschwindet sie auch dort.',
+    hinweis: 'Auch Quelle bei 1 Beitrag anderer. Dort bleibt die Adresse mit deren Notiz; deine Notiz und deinen Namen entfernen wir.',
   }),
   eintrag('satz', 'satz', 5, 'Bei uns im Haus läuft sie seit drei Wintern', [
     ['Satz', 'Bei uns im Haus läuft sie seit drei Wintern'],

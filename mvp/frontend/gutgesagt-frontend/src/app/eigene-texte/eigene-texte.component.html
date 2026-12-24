@@ -5,6 +5,12 @@
 
   <p class="meldung" role="alert">{{ meldung() }}</p>
 
+  @if (anlass === 'konto' && (schritt() === 'auswahl' || schritt() === 'zusammenfassung')) {
+    <p data-testid="eigene-texte-noch-kein-antrag">
+      Dein Konto ist noch nicht zur Löschung angemeldet. Das passiert erst mit dem letzten Knopf auf dieser Seite.
+    </p>
+  }
+
   @switch (schritt()) {
     @case ('laedt') {
       <p role="status">Deine Texte werden geladen …</p>

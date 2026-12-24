@@ -12,6 +12,7 @@ import pytest
 from domain.content_registry import REGISTRY
 from domain.models.reference import ReferenceDbEntry
 from domain.models.statement import StatementDbEntry
+from services.anzeigename_service import EHEMALIGE_PERSON_KENNUNG
 from services.eigene_inhalte_service import (
     FELDER,
     LOESCH_FASSUNG,
@@ -166,14 +167,34 @@ async def test_loeschen_je_art(aufbau, schluessel):
     assert uebrig == set(WAEHLBARE) - {schluessel}
 
 
-async def test_herkunft_verschwindet_auch_aus_fremden_beitraegen(aufbau):
+async def test_herkunft_anderer_bleibt_mit_deren_notiz(aufbau):
+    vorher = dict(aufbau.daten()[FREMDER_KOMMENTAR])
+
+    ergebnis = await aufbau.dienst.loeschen(PERSON, [("herkunft", HERKUNFT)])
+
+    assert ergebnis.geloescht == 1
+    assert aufbau.daten()[FREMDER_KOMMENTAR]["references"] == vorher["references"]
+    quelle = aufbau.daten()[HERKUNFT]
+    assert quelle["original_author"] == EHEMALIGE_PERSON_KENNUNG
+    assert quelle["text"] == quelle["reference_string"]
+    assert json.loads(aufbau.daten()[KOMMENTAR]["references"]) == []
+    assert ("herkunft", HERKUNFT) not in [
+        e.schluessel for e in await aufbau.dienst.liste(PERSON)
+    ]
+
+
+async def test_herkunft_ohne_andere_ist_ganz_weg(aufbau):
+    await aufbau.speicher.delete_by_id(FREMDER_KOMMENTAR)
+
     await aufbau.dienst.loeschen(PERSON, [("herkunft", HERKUNFT)])
 
-    fremd = aufbau.daten()[FREMDER_KOMMENTAR]
-    assert fremd["references"] == []
-    assert fremd["references_count"] == 0
-    assert fremd["text"] == "Fremder Text"
-    assert json.loads(aufbau.daten()[KOMMENTAR]["references"]) == []
+    assert HERKUNFT not in aufbau.daten()
+
+
+async def test_geloeschte_herkunft_entwertet_die_bestaetigung_nicht(aufbau):
+    await _bestaetigen(aufbau, [("herkunft", HERKUNFT)])
+
+    assert (await aufbau.dienst.pruefstand(PERSON, "widerruf")).gilt
 
 
 async def test_aussage_loeschen_laesst_fremde_antworten_stehen(aufbau):

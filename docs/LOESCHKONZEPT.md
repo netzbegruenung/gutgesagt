@@ -56,6 +56,12 @@ Umgebung benutzt** — die Kommandos sind identisch, nur der eingesetzte Wert ni
 
 ## Ablauf
 
+**Vorab: Durchsicht.** Vor Schritt 1 unter „Moderation“, „Löschaufträge“ beim Antrag nachsehen: Ohne
+„Bestätigt am …“ (oder mit neuen Texten seither) die Texte dort ansehen und ganz löschen, was die
+Person erkennbar macht ([Selbstbedienung](#selbstbedienung-was-soll-ganz-weg)). Die Skripte unten
+prüfen das nicht, und nach Schritt 2 ist am Antrag nichts mehr zu sehen. Bei einem Antrag per Mail
+zuerst den Antrag anlegen (unten), dann durchsehen.
+
 **Vorab: Sitzung beenden.** Vor allem anderen, damit die Person zwischen den Schritten
 nichts Neues anlegt. Das BFF prüft bei jeder Anfrage mit Anmelde-Cookie, ob das Konto noch
 besteht (`BFF/Services/KontoPruefung.cs`), und weist das Cookie sonst ab und löscht es:
@@ -212,7 +218,9 @@ ein Teil, gilt nichts als bestätigt; der Versuch ist wiederholbar.
 
 - **Aussage ganz löschen:** auch wenn andere darauf geantwortet haben; deren Antworten bleiben,
   ohne die Aussage.
-- **Herkunft ganz löschen:** verschwindet auch aus Beiträgen anderer, die sie nennen.
+- **Herkunft ganz löschen:** verschwindet samt Notiz aus den eigenen Beiträgen. Nennen auch andere
+  sie (eine Herkunft je Adresse), bleiben deren Verweise und Notizen; an der Herkunft bleibt nur die
+  Adresse, ohne Kennung und eigene Notiz.
 - **Erschienene Übung ganz löschen:** auch das Häppchen aus der Einreichung geht.
 - **Merklisten anderer:** Der Eintrag bleibt und zeigt „Ein gemerkter Beitrag ist nicht mehr da
   (gelöscht oder gesperrt).“ Was andere kopiert oder weitergeschrieben haben, bleibt deren Text.
@@ -1017,8 +1025,8 @@ dazu „Mitglied“. Bestand mit dem alten Wert stellt derselbe Lauf einmalig um
 `"$KENNUNG"` die Kennung `geloeschter-nutzer` übergeben. Er ist wiederholbar; ein
 Lauf ohne Treffer zeigt, dass nichts mehr umzustellen ist.
 
-Ohne bestätigte Auswahl die Texte **vor** `--ausfuehren` durchsehen, am einfachsten unter
-„Moderation“, „Löschaufträge“ („Texte ansehen“). Außerhalb davon wird ein Text, der die Person
+Ohne bestätigte Auswahl sind die Texte zu diesem Zeitpunkt schon durchgesehen („Vorab: Durchsicht“
+oben). Außerhalb der „Löschaufträge“ wird ein Text, der die Person
 erkennbar macht, einzeln über `DELETE /api/v1/moderation/content/{content_type}/{id}` gelöscht — nicht
 direkt gegen Qdrant: nur der Endpunkt räumt verwaiste Antwortvorschläge auf
 (`repositories/implementations/qdrant/moderation_repository.py`, `aus_aussagen_entfernen`),

@@ -4,7 +4,7 @@ Loeschauftrag und Loeschantrag fuer Admins: Berechtigung, fehlende Bestaetigung.
 """
 
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
 import pytest
@@ -239,4 +239,19 @@ def test_bestaetigung_widerruf_gilt_nicht_fuer_den_antrag(client):
 
     antrag = client.get(ADMIN_BASIS, headers=ADMIN).json()["loeschantraege"][0]
 
+    assert antrag["bestaetigt_am"] is None
+
+
+def test_bestaetigung_lange_vor_dem_antrag_gilt_nicht(client, aufbau):
+    client.post(
+        f"{EIGENE}/loeschen", json=_anfrage(client, anlass="konto"), headers=ICH
+    )
+    antrag = client.get(ADMIN_BASIS, headers=ADMIN).json()["loeschantraege"][0]
+    assert antrag["bestaetigt_am"] is not None
+
+    spaeter = datetime.now(timezone.utc) + timedelta(days=200)
+    aufbau.antraege.offene.return_value = [
+        Loeschantrag(ANTRAG, PERSON, spaeter, spaeter + timedelta(days=30))
+    ]
+    antrag = client.get(ADMIN_BASIS, headers=ADMIN).json()["loeschantraege"][0]
     assert antrag["bestaetigt_am"] is None

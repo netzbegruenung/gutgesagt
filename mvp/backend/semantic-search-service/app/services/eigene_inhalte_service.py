@@ -31,6 +31,7 @@ from qdrant_client.models import FieldCondition, Filter, MatchValue
 from core.logging import get_logger
 from domain.models.content_status import ContentStatus, zustand_aus_altwert
 from domain.models.content_type import ContentType
+from services.anzeigename_service import EHEMALIGE_PERSON_KENNUNG
 
 logger = get_logger(__name__)
 
@@ -321,8 +322,8 @@ class EigeneInhalteService:
                 if fremde:
                     wo = "1 Beitrag" if len(fremde) == 1 else f"{len(fremde)} Beiträgen"
                     hinweis = (
-                        f"Auch Quelle bei {wo} anderer. Löschst du sie, "
-                        "verschwindet sie auch dort."
+                        f"Auch Quelle bei {wo} anderer. Dort bleibt die Adresse mit "
+                        "deren Notiz; deine Notiz und deinen Namen entfernen wir."
                     )
             titel = _text(payload.get("title")) or _kurz(
                 _text(payload.get("text")) or _text(payload.get("reference_string"))
@@ -484,8 +485,10 @@ class EigeneInhalteService:
             self._haeppchen_vergessen()
             return
         if eintrag.art == "herkunft":
-            await self._herkunft_austragen(eintrag.id)
+            fremde_nennen_sie = await self._herkunft_austragen(user_id, eintrag.id)
             await asyncio.to_thread(self.repository.herkunft_reste, kennung)
+            if fremde_nennen_sie:
+                return
         # Erst die Kopien und Reste, dann der Punkt: Scheitert etwas, steht der Text
         # weiter in der Liste, und ein zweiter Versuch raeumt fertig auf
         if eintrag.art == "aussage":
@@ -500,9 +503,19 @@ class EigeneInhalteService:
         if not entfernt and await self._besitzer(eintrag.art, eintrag.id) is not None:
             raise RuntimeError("content not removed")
 
-    async def _herkunft_austragen(self, herkunft_id: str) -> None:
-        """Die Herkunft aus allen Beitraegen streichen, samt der Notiz daran."""
+    async def _herkunft_austragen(self, user_id: str, herkunft_id: str) -> bool:
+        """
+        Die Herkunft aus den eigenen Beitraegen streichen, samt der Notiz daran.
+
+        Nennen auch andere sie (eine Herkunft je Adresse), bleiben deren Verweise und
+        Notizen: Der Punkt behaelt nur die Adresse, ohne Kennung und eigene Notiz.
+        Gibt dann True zurueck; sonst ist der Punkt noch zu entfernen.
+        """
+        fremd = False
         for punkt_id, payload in (await self._verknuepft()).get(herkunft_id, []):
+            if payload.get("original_author") != user_id:
+                fremd = True
+                continue
             roh = payload.get("references")
             uebrig = [
                 v for v in _liste_aus(roh) if str(v.get("reference_id")) != herkunft_id
@@ -519,6 +532,17 @@ class EigeneInhalteService:
                 },
                 points=[punkt_id],
             )
+        if fremd:
+            await self._manager.async_client.set_payload(
+                collection_name=self._manager.collection_name,
+                payload={
+                    "original_author": EHEMALIGE_PERSON_KENNUNG,
+                    "last_modified_by": EHEMALIGE_PERSON_KENNUNG,
+                    "text": await self._herkunft_text(herkunft_id),
+                },
+                points=[herkunft_id],
+            )
+        return fremd
 
     # --- Selbstbedienung mit Bestaetigung ---
 
@@ -548,6 +572,7 @@ class EigeneInhalteService:
             raise RestNichtBestaetigt()
         ergebnis = await self.loeschen(user_id, auswahl, eintraege)
         ganz = not ergebnis.fehlgeschlagen
+        stand_nachher = await self._stand_des_rests(user_id, rest) if ganz else None
         await asyncio.to_thread(
             self.repository.merken,
             user_id,
@@ -556,10 +581,26 @@ class EigeneInhalteService:
             fassung=LOESCH_FASSUNG if ganz else None,
             bestaetigt_am=datetime.now(timezone.utc) if ganz else None,
             behalten=len(rest) if ganz else 0,
-            stand=[e.pruefwert() for e in rest] if ganz else None,
+            stand=stand_nachher,
         )
         ergebnis.bestaetigt = ganz
         return ergebnis
+
+    async def _stand_des_rests(
+        self, user_id: str, rest: Sequence[Eintrag]
+    ) -> List[str]:
+        """
+        Pruefwerte des behaltenen Rests nach dem Loeschen. Faellt dabei etwas weg
+        (eine geloeschte Herkunft an einem behaltenen Beitrag), gilt der gekuerzte
+        Stand; kam etwas dazu, der gezeigte.
+        """
+        jetzt = {e.schluessel: e for e in await self.liste(user_id)}
+        stand = []
+        for alt in rest:
+            neu = jetzt.get(alt.schluessel)
+            gekuerzt = neu is not None and set(neu.felder) <= set(alt.felder)
+            stand.append((neu if gekuerzt else alt).pruefwert())
+        return stand
 
     async def pruefstand(
         self,
