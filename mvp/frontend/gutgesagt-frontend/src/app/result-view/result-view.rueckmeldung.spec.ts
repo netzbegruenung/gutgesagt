@@ -16,7 +16,7 @@ import { SuchRueckmeldungKontext } from '../such-rueckmeldung/such-rueckmeldung.
 
 /**
  * Suchrueckmeldung (GLOSSARY.md): "Passt nicht zu meiner Suche" im ⋮-Menue jeder offenen
- * Trefferkarte, "Sag uns Bescheid" einmal im Kasten "Nicht dabei?"; hinter dem Not-Aus
+ * Trefferkarte, "Sag uns Bescheid" einmal im Kasten "Nicht dabei?", auch ganz ohne Treffer; hinter dem Not-Aus
  * suche_rueckmeldung. "Schon gemeldet" merkt sich die Seite nur im Arbeitsspeicher.
  */
 describe('ResultViewComponent: Suchrueckmeldung', () => {
@@ -38,7 +38,7 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
   let dialog: jasmine.SpyObj<MatDialog>;
   let geschlossen: Subject<boolean | undefined>;
 
-  function oeffnen(schalterAn: boolean, naechstbeste = false): HTMLElement {
+  function oeffnen(schalterAn: boolean, naechstbeste = false, leer = false): HTMLElement {
     const statementService = jasmine.createSpyObj('StatementService', ['aehnlicheAussagen']);
     statementService.aehnlicheAussagen.and.returnValue(of([]));
     geschlossen = new Subject();
@@ -56,7 +56,9 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
       ],
     });
     TestBed.overrideProvider(MatDialog, { useValue: dialog });
-    const kommentare = naechstbeste
+    const kommentare = leer
+      ? []
+      : naechstbeste
       ? [{ ...kommentar('k-9', 0.2, ANDERE, ''), statement_id: null, statement_text: null }]
       : [
           kommentar('k-1', 0.9, AUSSAGE, 'Wärmepumpen sind zu teuer'),
@@ -65,8 +67,8 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
         ];
     TestBed.inject(StateManagementService).setSearchResults({
       query_was_newly_added_as_statement: false,
-      statement_id: AUSSAGE,
-      statement_text: 'Wärmepumpen sind zu teuer',
+      statement_id: leer ? null : AUSSAGE,
+      statement_text: leer ? 'waermepumpe teuer' : 'Wärmepumpen sind zu teuer',
       commentary_search_results_count: kommentare.length,
       commentary_search_results: kommentare as any,
       generictext_search_results_count: 0,
@@ -195,6 +197,36 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     seite.querySelector<HTMLButtonElement>('[data-testid="nichts-passend-melden"]')!.click();
     const optionen = dialog.open.calls.mostRecent().args[1] as { data: SuchRueckmeldungKontext };
     expect(optionen.data.gezeigte_treffer).toEqual([{ beitrag_id: 'k-9', gruppe: 'weniger', score: 0.2 }]);
+  });
+
+  it('bietet "Sag uns Bescheid" auch ganz ohne Treffer und ohne Konto an, mit leerer Trefferliste', () => {
+    const seite = oeffnen(true, false, true);
+
+    const knopf = seite.querySelector<HTMLButtonElement>('.unified-empty-state [data-testid="nichts-passend-melden"]')!;
+    expect(knopf.textContent?.trim()).toBe('Sag uns Bescheid');
+    expect(seite.querySelectorAll('[data-testid="nichts-passend-melden"]').length).toBe(1);
+    knopf.click();
+    const [komponente, optionen] = dialog.open.calls.mostRecent().args as [unknown, { data: SuchRueckmeldungKontext }];
+    expect(komponente).toBe(SuchRueckmeldungDialogComponent);
+    expect(optionen.data).toEqual({
+      suchtext: 'waermepumpe teuer',
+      aussage_id: null,
+      aussage_text: null,
+      themenfilter: null,
+      gezeigte_treffer: [],
+      markierter_treffer: null,
+    });
+
+    geschlossen.next(true);
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(seite.querySelector('.nichts-passend-danke'));
+  });
+
+  it('bietet ganz ohne Treffer mit Schalter aus nichts an', () => {
+    const seite = oeffnen(false, false, true);
+
+    expect(seite.querySelector('.unified-empty-state')).not.toBeNull();
+    expect(seite.querySelector('[data-testid="nichts-passend-melden"]')).toBeNull();
   });
 
   // Review #962: Der Dialog davor ist zu; abgebrochen geht der Fokus auf das ⋮-Menü der Karte
