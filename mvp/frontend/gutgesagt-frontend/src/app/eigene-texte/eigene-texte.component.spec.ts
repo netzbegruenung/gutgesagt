@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { KontoLoeschenService } from '../einwilligung/konto-loeschen.service';
+import { Art9EinwilligungService, Art9EinwilligungStand } from '../services/art9-einwilligung.service';
 import { EigeneTexteComponent, ERSTE_TEXTE } from './eigene-texte.component';
 import { EigeneTexte, EigeneTexteService, EigenerText, TextArt } from './eigene-texte.service';
 import { EIGENE_TEXTE, LOESCH_FASSUNG } from './eigene-texte.texte';
@@ -30,6 +31,8 @@ describe('EigeneTexteComponent', () => {
   let dienst: jasmine.SpyObj<EigeneTexteService>;
   let konto: jasmine.SpyObj<KontoLoeschenService>;
   let auth: jasmine.SpyObj<AuthService>;
+  let einwilligung: jasmine.SpyObj<Art9EinwilligungService>;
+  let navigieren: jasmine.Spy;
   let fixture: ComponentFixture<EigeneTexteComponent>;
 
   const el = () => fixture.nativeElement as HTMLElement;
@@ -43,7 +46,12 @@ describe('EigeneTexteComponent', () => {
   const bestaetigen = () => el().querySelector<HTMLButtonElement>('[data-testid="eigene-texte-bestaetigen"]')!;
   const haken = (n: number) => el().querySelectorAll<HTMLInputElement>('li input')[n];
 
-  function starten(eintraege: EigenerText[], anlass = 'widerruf') {
+  const widerrufen = { eingewilligt: false, widerrufen_am: '2026-12-20T10:00:00Z' };
+
+  function starten(eintraege: EigenerText[], anlass = 'widerruf', stand: object = widerrufen) {
+    einwilligung = jasmine.createSpyObj<Art9EinwilligungService>('Art9EinwilligungService', ['stand']);
+    einwilligung.stand.and.returnValue(of(stand as Art9EinwilligungStand));
+    navigieren = spyOn(Router.prototype, 'navigateByUrl').and.resolveTo(true);
     dienst = jasmine.createSpyObj<EigeneTexteService>('EigeneTexteService', ['liste', 'loeschen']);
     dienst.liste.and.returnValue(of<EigeneTexte>({ stand: 's1', eintraege }));
     dienst.loeschen.and.returnValue(of({ geloescht: 1, fehlgeschlagen: [], bestaetigt: true }));
@@ -58,6 +66,7 @@ describe('EigeneTexteComponent', () => {
         { provide: EigeneTexteService, useValue: dienst },
         { provide: KontoLoeschenService, useValue: konto },
         { provide: AuthService, useValue: auth },
+        { provide: Art9EinwilligungService, useValue: einwilligung },
       ],
     });
     fixture = TestBed.createComponent(EigeneTexteComponent);
@@ -160,10 +169,9 @@ describe('EigeneTexteComponent', () => {
 
   it('Widerruf, übersprungen: zurück, nichts gelöscht', () => {
     starten([text('a')]);
-    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
     klick(EIGENE_TEXTE.ohneAuswahl);
 
-    expect(navigate).toHaveBeenCalledWith('/einwilligung');
+    expect(navigieren).toHaveBeenCalledWith('/einwilligung');
     expect(dienst.loeschen).not.toHaveBeenCalled();
   });
 
@@ -196,6 +204,27 @@ describe('EigeneTexteComponent', () => {
     expect(el().querySelector('[role="alert"]')!.textContent).toContain('geändert');
     expect(dienst.liste).toHaveBeenCalledTimes(2);
     expect(fixture.componentInstance.zugestimmt()).toBeFalse();
+  });
+
+  for (const [fall, stand] of [
+    ['geltende Einwilligung', { eingewilligt: true, widerrufen_am: null }],
+    ['neue Einwilligung nach dem Widerruf', { eingewilligt: true, widerrufen_am: '2026-12-20T10:00:00Z' }],
+    ['nie widerrufen', { eingewilligt: false, widerrufen_am: null }],
+  ] as const) {
+    it(`ohne Widerruf und ohne Kontoweg (${fall}): zurück zur Einwilligung, nichts geladen`, () => {
+      starten([text('a')], 'widerruf', stand);
+
+      expect(navigieren).toHaveBeenCalledWith('/einwilligung', { replaceUrl: true });
+      expect(dienst.liste).not.toHaveBeenCalled();
+      expect(el().textContent).not.toContain('sieben Tagen');
+    });
+  }
+
+  it('Kontoweg: auch mit geltender Einwilligung', () => {
+    starten([text('a')], 'konto', { eingewilligt: true, widerrufen_am: null });
+
+    expect(einwilligung.stand).not.toHaveBeenCalled();
+    expect(dienst.liste).toHaveBeenCalled();
   });
 
   it('Liste nicht ladbar: keine Bestätigung möglich', () => {

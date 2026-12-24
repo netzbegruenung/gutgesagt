@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { KontoLoeschenService } from '../einwilligung/konto-loeschen.service';
 import { Anlass, EigeneTexteService, EigenerText, TextSchluessel } from './eigene-texte.service';
 import { ABSCHNITTE, EIGENE_TEXTE, LOESCH_FASSUNG, anzahlTexte, schluessel, typName } from './eigene-texte.texte';
@@ -31,6 +32,7 @@ export class EigeneTexteComponent implements OnInit {
   private readonly dienst = inject(EigeneTexteService);
   private readonly konto = inject(KontoLoeschenService);
   private readonly auth = inject(AuthService);
+  private readonly einwilligung = inject(Art9EinwilligungService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly ueberschrift = viewChild<ElementRef<HTMLElement>>('ueberschrift');
@@ -79,7 +81,29 @@ export class EigeneTexteComponent implements OnInit {
 
   ngOnInit(): void {
     this.anlass = this.route.snapshot.queryParamMap.get('anlass') === 'konto' ? 'konto' : 'widerruf';
-    this.laden();
+    this.starten();
+  }
+
+  /**
+   * Ohne Kontoweg nur nach einem Widerruf: Die Seite verspricht am Ende „innerhalb von sieben
+   * Tagen“, und bei geltender Einwilligung gäbe es dafür keinen Auftrag.
+   */
+  starten(): void {
+    if (this.anlass === 'konto') {
+      this.laden();
+      return;
+    }
+    this.schritt.set('laedt');
+    this.einwilligung.stand().subscribe({
+      next: (stand) => {
+        if (!stand.eingewilligt && stand.widerrufen_am) {
+          this.laden();
+        } else {
+          this.router.navigateByUrl('/einwilligung', { replaceUrl: true });
+        }
+      },
+      error: () => this.wechseln('ladefehler'),
+    });
   }
 
   laden(): void {

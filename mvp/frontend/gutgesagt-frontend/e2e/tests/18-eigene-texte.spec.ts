@@ -44,6 +44,14 @@ const TEXTE = [
   eintrag('einwurf', 'einwurf', 6, 'Zeitungsartikel zur Förderung', [['Hinweis', 'Zeitungsartikel zur Förderung']]),
 ];
 
+const WIDERRUFEN = {
+  eingewilligt: false,
+  wortlaut: '2026-11-05',
+  eingewilligt_am: '2026-11-05T00:00:00Z',
+  widerrufen_am: '2026-12-22T10:00:00Z',
+  aktueller_wortlaut: { kennung: '2026-11-05', text: 'Ich willige ein (Testwortlaut).' },
+};
+
 async function ohneStack(page: Page, texte: unknown[], bestaetigt: string | null = null): Promise<string[]> {
   const gesendet: string[] = [];
   const liste = { stand: 'stand-1', eintraege: texte };
@@ -102,6 +110,8 @@ for (const breite of [360, 1280]) {
 
       test('Liste, Auswahl, Zusammenfassung, Pflichthäkchen', async ({ page, bild }) => {
         const gesendet = await ohneStack(page, TEXTE);
+        // Die Seite zum Widerruf gibt es nur nach einem Widerruf; die spätere Route gewinnt
+        await page.route('**/api/v1/art9-einwilligung', (anfrage) => anfrage.fulfill({ json: WIDERRUFEN }));
         await page.goto('/einwilligung/texte?anlass=widerruf');
 
         await expect(page.getByRole('heading', { name: 'Was soll ganz weg?' })).toBeFocused();

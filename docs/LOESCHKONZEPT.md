@@ -233,8 +233,8 @@ erst durchsehen“; „Texte ansehen“ zeigt alle Texte mit „Ganz löschen“
 „Erledigt“ gehen ohne Bestätigung erst nach dem Ansehen (`durchgesehen`, sonst 409).
 `person_loeschen.sql` verlangt dieselbe Erklärung als Variable `pruefung` (unter „Kommandos“) und
 bricht ohne sie ab. Im Zweifel
-wird gelöscht. Beim Ausführen entsteht ein **Vermerk ohne Person** (`loesch_vermerke`: Tag, Anlass,
-`bestaetigt` oder `durchgesehen`, Zahl ganz gelöschter Texte), 365 Tage.
+wird gelöscht. Beim Ausführen entsteht ein **Vermerk ohne Kennung** (`loesch_vermerke`: Tag, Anlass,
+`bestaetigt` oder `durchgesehen`, Zahl ganz gelöschter Texte), 365 Tage. Über den Löschauftrag desselben Tages kann er zuordenbar sein; beide werden nach 365 Tagen gelöscht.
 
 Die Zustimmung zum Rest lässt sich widerrufen: Die Person schickt Link oder Text an die
 Kontaktadresse (zuordnen lässt er sich dann nicht mehr), ein Admin entfernt ihn.
@@ -852,7 +852,11 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
   (`mvp/scripts/backup/backup.sh:12,28-29`), gelöschte Daten leben dort bis zu 28 Tage
   weiter. Selektives Editieren von
   `pg_dump`-Archiven und Qdrant-Snapshots ist nicht praktikabel: nach jedem
-  `restore.sh` ist der Löschlauf zu wiederholen.
+  `restore.sh` ist der Löschlauf zu wiederholen. **Vor** `restore.sh` die Zeilen
+  „Content … deleted“ aus dem Anwendungsprotokoll sichern und diese IDs danach erneut löschen.
+  Grenzen: Ausgetragene Herkunftsnotizen stehen so nicht im Protokoll; ist der Host weg, ist es
+  auch das Protokoll; kommt die 14-Tage-Frist für Anwendungsprotokolle, reicht es nicht mehr für
+  28 Tage.
 - **Logs.** Einzelne Zeilen zu entfernen ist nicht vorgesehen. Was darin stehen kann,
   am Code geprüft am 26.10.2026 (Stand nach #284):
   - **Kennungen:** Ab INFO steht in BFF und Semantic-Service keine Kennung im Klartext,

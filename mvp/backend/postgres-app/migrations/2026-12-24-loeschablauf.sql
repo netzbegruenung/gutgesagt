@@ -4,8 +4,9 @@
 -- dem Stehenbleiben des Rests zugestimmt hat; geht mit dem Konto
 -- (mvp/scripts/manual/person_loeschen.sql).
 -- loesch_admin_zaehler: Zahl der von Admins an einem offenen Auftrag geloeschten Texte.
--- loesch_vermerke: Vermerk ohne Person (Tag, Anlass, bestaetigt oder von Hand, Zahl),
--- ein Jahr.
+-- loesch_vermerke: Vermerk ohne Kennung (Tag, Anlass, bestaetigt oder von Hand, Zahl),
+-- ein Jahr. Ueber den Loeschauftrag desselben Tages kann er zuordenbar sein; beide werden
+-- nach 365 Tagen geloescht.
 --
 -- Neue Datenbanken brauchen dieses Skript nicht: create_all legt die Tabellen beim
 -- Start an, auch in bestehenden Datenbanken.

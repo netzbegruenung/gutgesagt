@@ -142,7 +142,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Selbstbedienung je Anlass (Widerruf, Konto) Kennung, Fassung der Zustimmung, Zeitpunkt, Zahl
   ganz gelöschter und behaltener Texte und bis zum Ausführen je behaltenem Text ein Prüfwert
   (`loesch_bestaetigungen`), die Zahl der von Admins gelöschten Texte je Auftrag
-  (`loesch_admin_zaehler`) und ein Vermerk ohne Person (`loesch_vermerke`, 365 Tage).
+  (`loesch_admin_zaehler`) und ein Vermerk ohne Kennung (`loesch_vermerke`, 365 Tage).
+  Über den Löschauftrag desselben Tages kann er zuordenbar sein; beide werden nach 365 Tagen gelöscht.
   Rechtsgrundlage für erkennbare Texte, die stehen bleiben sollen: Art. 6 Abs. 1 lit. a und Art. 9
   Abs. 2 lit. a (LK „Selbstbedienung“).
 - **Empfänger:** wie oben, nur Admins in der Datenbank; beim Durchsehen ohne Bestätigung lesen

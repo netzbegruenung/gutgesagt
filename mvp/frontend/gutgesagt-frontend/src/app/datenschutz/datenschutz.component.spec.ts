@@ -2647,6 +2647,26 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(stand(seite())).toBe('24. Dezember 2026');
   });
 
+  it('Löschablauf: Wortlaut der juristischen Kurzprüfung (24.12.2026)', () => {
+    const text = normalisiert(seite().textContent);
+    const texte =
+      'die Texte, die ohne deinen Namen stehen bleiben können: Beiträge, Aussagen, Herkünfte, Sätze und erschienene Übungen, und ';
+
+    expect(text).toContain('Kontolöschung ' + texte + 'du hakst an, was wir ganz löschen.');
+    expect(text).toContain('Vorher siehst du ' + texte + 'wählst, was wir ganz löschen.');
+    expect(text).not.toContain('alle deine Texte');
+    expect(text).toContain('außer denen, die du anhakst, und, wenn du nichts bestätigst, denen, die dich erkennbar machen');
+    expect(text).toContain(
+      'Wir speichern dazu deine Auswahl bis zur Löschung. Bis dein Konto gelöscht ist, behalten wir als Nachweis den ' +
+        'Zeitpunkt, die Fassung deiner Zustimmung und wie viele Texte gelöscht oder behalten wurden. Außerdem halten ' +
+        'wir ein Jahr lang fest, an welchem Tag wie viele Texte ganz gelöscht wurden, ohne deine Kennung.'
+    );
+    expect(text).toContain(
+      'Müssen wir eine Sicherung einspielen, wiederholen wir zuvor durchgeführte Löschungen, soweit wir sie noch ' +
+        'nachvollziehen können.'
+    );
+  });
+
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {
     const el = seite();
     const absatz = normalisiert(el.querySelector('[data-testid="dse-anteils-schalter"]')?.textContent ?? null);
