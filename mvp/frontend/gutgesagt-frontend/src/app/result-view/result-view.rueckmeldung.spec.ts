@@ -8,6 +8,7 @@ import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 
 import { ResultViewComponent } from './result-view.component';
+import { AuthService } from '../auth/auth.service';
 import { StatementService } from '../services/statement.service';
 import { StateManagementService } from '../services/state-management.service';
 import { FunktionenService } from '../services/funktionen.service';
@@ -56,6 +57,10 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
       ],
     });
     TestBed.overrideProvider(MatDialog, { useValue: dialog });
+    if (leer) {
+      // Das leere Ergebnis prüfen wir ausdrücklich ohne Konto (Abnahme 24.12.)
+      TestBed.inject(AuthService).setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
+    }
     const kommentare = leer
       ? []
       : naechstbeste
