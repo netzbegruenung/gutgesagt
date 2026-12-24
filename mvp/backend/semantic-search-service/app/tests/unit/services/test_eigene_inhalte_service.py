@@ -5,14 +5,17 @@ Merkliste anderer bleibt, Bestaetigung und "Durchsicht noetig".
 
 import json
 import typing
+import uuid
 from datetime import timedelta
 
 import pytest
 
 from domain.content_registry import REGISTRY
+from domain.models.meldung import MelderAdresse
 from domain.models.reference import ReferenceDbEntry
 from domain.models.statement import StatementDbEntry
 from services.anzeigename_service import EHEMALIGE_PERSON_KENNUNG
+from services.meldung_mitteilen import Entscheidung
 from services.eigene_inhalte_service import (
     FELDER,
     LOESCH_FASSUNG,
@@ -247,6 +250,25 @@ async def test_merkliste_anderer_behaelt_den_eintrag_als_platzhalter(aufbau):
     await aufbau.dienst.loeschen(PERSON, [("beitrag", KOMMENTAR)])
 
     aufbau.merkliste.loeschen_fuer_beitrag.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "schluessel", [("beitrag", KOMMENTAR), ("aussage", AUSSAGE)], ids=lambda s: s[0]
+)
+async def test_mail_an_meldende_nennt_den_geloeschten_text_nicht(aufbau, schluessel):
+    def offene_meldung(**angaben):
+        angaben["melder_adressen"].append(
+            MelderAdresse(uuid.UUID(schluessel[1]), "melder@example.org")
+        )
+        return 1
+
+    aufbau.meldungen.update_reports_by_content_id.side_effect = offene_meldung
+
+    await aufbau.dienst.loeschen(PERSON, [schluessel])
+
+    aufbau.mitteilung.entscheidung_mitteilen.assert_called_once_with(
+        "melder@example.org", Entscheidung.NICHT_MEHR_DA, None, None
+    )
 
 
 @pytest.mark.parametrize(

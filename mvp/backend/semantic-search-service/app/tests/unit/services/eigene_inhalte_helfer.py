@@ -258,8 +258,11 @@ class Aufbau:
         self.repository = Repository()
         self.einreichungen = Einreichungen()
         self.merkliste = MagicMock()
+        self.meldungen = MagicMock()
+        self.mitteilung = MagicMock()
         self.moderation = ModerationService(
-            report_repo=MagicMock(),
+            report_repo=self.meldungen,
+            mitteilung=self.mitteilung,
             moderation_repo=QdrantModerationRepository(embeddings_manager=speicher),
             vote_repo=MagicMock(),
             einwurf_repo=MagicMock(),

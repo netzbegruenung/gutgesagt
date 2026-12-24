@@ -907,6 +907,7 @@ class ModerationService:
         content_type: str,
         deleted_by: Optional[str],
         merkliste_behalten: bool = False,
+        titel_nennen: bool = True,
     ) -> bool:
         """
         Einen Beitrag endgueltig entfernen, samt den Verweisen der Aussagen auf ihn,
@@ -934,6 +935,9 @@ class ModerationService:
                 Loeschablauf (services/eigene_inhalte_service.py)
             merkliste_behalten: die Eintraege in Merklisten anderer stehen lassen; die
                 Merkliste zeigt dann "nicht mehr da" (Loeschablauf)
+            titel_nennen: False laesst Titel und Text aus der Mail an Meldende; sie
+                stuenden sonst in der Mail, obwohl die Person sie ganz loescht
+                (Loeschablauf)
 
         Returns:
             bool: False, wenn es den Beitrag nicht gibt oder er nicht entfernt wurde
@@ -948,7 +952,7 @@ class ModerationService:
         if beitrag is None:
             logger.warning(f"Content {content_id} not found or already deleted")
             return False
-        titel = _titel(beitrag)
+        titel = _titel(beitrag) if titel_nennen else None
 
         await verweise_entfernen(self.moderation_repo, content_id)
         stimmen = await asyncio.to_thread(

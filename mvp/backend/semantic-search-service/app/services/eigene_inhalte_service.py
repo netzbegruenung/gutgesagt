@@ -500,6 +500,7 @@ class EigeneInhalteService:
             content_type=eintrag.typ,
             deleted_by=None,
             merkliste_behalten=True,
+            titel_nennen=False,
         )
         if not entfernt and await self._besitzer(eintrag.art, eintrag.id) is not None:
             raise RuntimeError("content not removed")
