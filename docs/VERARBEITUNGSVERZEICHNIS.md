@@ -432,8 +432,10 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Daten:** Kennung, Beitrag, Zeitpunkt des letzten Merkens (Tabelle `merkliste`).
 - **Empfänger:** nur die Person selbst; keine Zähler für andere. Admins nur in der Datenbank.
 - **Fristen:** LK „Fristen“: bis die Person den Eintrag entfernt, mit dem Konto, sofort beim
-  Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag; höchstens 500
-  Einträge je Person.
+  Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag. Ausnahme: Wird der
+  Beitrag beim Widerruf oder bei der Kontolöschung der Person, die ihn geschrieben hat, ganz
+  gelöscht, bleibt der Eintrag als „nicht mehr da“ stehen, bis die merkende Person ihn entfernt;
+  höchstens 500 Einträge je Person.
 - **TOM:** nur über die eigene Kennung aus der Anmeldung erreichbar (`X-User`, #284). Gilt weiter
   (Jura 09.12.2026): nur selbst sichtbar, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht.
 
