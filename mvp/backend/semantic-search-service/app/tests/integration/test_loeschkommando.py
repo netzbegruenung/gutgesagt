@@ -78,9 +78,16 @@ pytestmark = pytest.mark.integration
 
 
 def _anweisungen(skript: str):
-    """Die Anweisungen des Skripts, ``:'uid'`` als Bind-Parameter."""
-    for anweisung in postgres.anweisungen(skript):
+    """
+    Die Anweisungen des Skripts, ``:'uid'`` und ``:'pruefung'`` als Bind-Parameter.
+    Ohne die psql-Zeilen am Anfang, die nur eine fehlende ``pruefung`` ersetzen.
+    """
+    ohne_psql = "\n".join(
+        z for z in skript.splitlines() if not z.lstrip().startswith("\\")
+    )
+    for anweisung in postgres.anweisungen(ohne_psql):
         anweisung = anweisung.replace(":'uid'", ":uid")
+        anweisung = anweisung.replace(":'pruefung'", ":pruefung")
         # Was nur psql versteht, liefe hier still falsch: andere Variablen,
         # Metakommandos.
         assert ":'" not in anweisung and "\\" not in anweisung, anweisung
@@ -93,13 +100,18 @@ def datenbank(modell_datenbank):
     return modell_datenbank
 
 
-def _loeschen(datenbank, uid: str = PERSON) -> None:
+def _loeschen(datenbank, uid: str = PERSON, pruefung: str = "durchgesehen") -> None:
     skript = SKRIPT.read_text(encoding="utf-8")
     with datenbank.engine.connect().execution_options(
         isolation_level="AUTOCOMMIT"
     ) as c:
-        for anweisung in _anweisungen(skript):
-            c.execute(text(anweisung), {"uid": uid})
+        try:
+            for anweisung in _anweisungen(skript):
+                c.execute(text(anweisung), {"uid": uid, "pruefung": pruefung})
+        except Exception:
+            # Das BEGIN stammt aus dem Skript, der Treiber weiss davon nichts
+            c.exec_driver_sql("ROLLBACK")
+            raise
 
 
 def _einwurf(session, von: str, destilled_by=None) -> uuid.UUID:

@@ -197,8 +197,8 @@ def test_person_loeschen_sql(datenbank, repository):
         antrag_id = antrag.id
     repository.admin_zaehlen(antrag_id)
 
-    _loeschen(datenbank)
-    _loeschen(datenbank)
+    _loeschen(datenbank, pruefung="bestaetigt")
+    _loeschen(datenbank, pruefung="bestaetigt")
 
     assert _zahl(datenbank, LoeschBestaetigungZeile) == 0
     assert _zahl(datenbank, LoeschAdminZaehlerZeile) == 0
@@ -209,6 +209,47 @@ def test_person_loeschen_sql(datenbank, repository):
             "bestaetigt",
             4,
         )
+
+
+def _antrag(datenbank):
+    with datenbank.get_session() as s:
+        s.add(LoeschantragZeile(user_id=PERSON, beantragt_am=JETZT, frist=JETZT))
+
+
+@pytest.mark.parametrize(
+    "pruefung, grund",
+    [
+        ("fehlt", "abbruch_pruefung_fehlt_oder_unbekannt"),
+        ("ja", "abbruch_pruefung_fehlt_oder_unbekannt"),
+        ("bestaetigt", "abbruch_keine_bestaetigung_zum_antrag"),
+    ],
+)
+def test_person_loeschen_sql_ohne_pruefung_bricht_ab(
+    datenbank, repository, pruefung, grund
+):
+    _antrag(datenbank)
+    # Nur teilweise gelungen: keine Bestaetigung
+    repository.merken(PERSON, "konto", 1)
+
+    with pytest.raises(Exception, match=grund):
+        _loeschen(datenbank, pruefung=pruefung)
+
+    assert _zahl(datenbank, LoeschBestaetigungZeile) == 1
+    assert _zahl(datenbank, LoeschVermerkZeile) == 0
+
+
+def test_person_loeschen_sql_vermerkt_durchsicht_trotz_bestaetigung(
+    datenbank, repository
+):
+    """Texte kamen nach der Bestaetigung dazu: Der Admin hat durchgesehen."""
+    _antrag(datenbank)
+    repository.merken(PERSON, "konto", 1, fassung="f", bestaetigt_am=JETZT, stand=[])
+
+    _loeschen(datenbank, pruefung="durchgesehen")
+
+    with datenbank.get_session() as s:
+        (vermerk,) = s.query(LoeschVermerkZeile).all()
+        assert vermerk.art == "durchgesehen"
 
 
 def test_migration_passt_zum_modell(datenbank):

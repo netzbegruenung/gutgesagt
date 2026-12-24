@@ -230,7 +230,9 @@ der Kennung: Anträge per Mail, abgebrochene oder übersprungene Fälle, vor die
 Aufträge, Texte, die seit der Bestätigung neu oder geändert sind. Unter „Moderation“,
 „Löschaufträge“ steht je Auftrag und Antrag „Bestätigt am …“ oder „Ohne Bestätigung der Person:
 erst durchsehen“; „Texte ansehen“ zeigt alle Texte mit „Ganz löschen“ je Text. Ausführen und
-„Erledigt“ gehen ohne Bestätigung erst nach dem Ansehen (`durchgesehen`, sonst 409). Im Zweifel
+„Erledigt“ gehen ohne Bestätigung erst nach dem Ansehen (`durchgesehen`, sonst 409).
+`person_loeschen.sql` verlangt dieselbe Erklärung als Variable `pruefung` (unter „Kommandos“) und
+bricht ohne sie ab. Im Zweifel
 wird gelöscht. Beim Ausführen entsteht ein **Vermerk ohne Person** (`loesch_vermerke`: Tag, Anlass,
 `bestaetigt` oder `durchgesehen`, Zahl ganz gelöschter Texte), 365 Tage.
 
@@ -995,9 +997,13 @@ Die Variable heißt `KENNUNG`, nicht `UID`: `UID` ist in bash schreibgeschützt.
 
 ```bash
 KENNUNG=a1b2c3d4-0000-0000-0000-000000000000
+# Pflicht, vor dem Aufruf in der Admin-Liste ablesen (danach ist der Antrag erledigt):
+# "bestaetigt", wenn beim Antrag "Keine Durchsicht nötig" steht, sonst erst alle Texte
+# durchsehen und "durchgesehen" (ohne Antrag, etwa per Mail: immer "durchgesehen")
+PRUEFUNG=
 # person_loeschen.sql liegt im Arbeitsverzeichnis (siehe oben)
 docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
-  -v ON_ERROR_STOP=1 -v uid="$KENNUNG" < person_loeschen.sql   # Ausgabe protokollieren
+  -v ON_ERROR_STOP=1 -v uid="$KENNUNG" -v pruefung="$PRUEFUNG" < person_loeschen.sql   # Ausgabe protokollieren
 # Nur auf unmigriertem Schema (Spalte user_id vorhanden):
 # echo "DELETE FROM search_events WHERE user_id = :'uid';" | \
 #   docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
