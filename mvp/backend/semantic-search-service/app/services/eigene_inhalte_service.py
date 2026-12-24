@@ -128,6 +128,16 @@ class Eintrag:
         return hashlib.sha256(roh.encode()).hexdigest()[:32]
 
 
+def bleibt_an_der_person(eintrag: Eintrag, obergrenze: Optional[datetime]) -> bool:
+    """
+    Nach einer neuen Einwilligung angelegt: Der Loeschauftrag erfasst den Text nicht
+    (``Loeschauftrag.obergrenze``).
+    """
+    return bool(
+        obergrenze and eintrag.angelegt_am and eintrag.angelegt_am >= obergrenze
+    )
+
+
 def stand_von(eintraege: Sequence[Eintrag]) -> str:
     """Kennzeichen des Stands der Liste: aendert sich ein Text, aendert es sich."""
     roh = ",".join(sorted(e.pruefwert() for e in eintraege))
@@ -648,7 +658,7 @@ class EigeneInhalteService:
             1
             for e in await self.liste(user_id)
             if e.waehlbar
-            and not (vor and e.angelegt_am and e.angelegt_am >= vor)
+            and not bleibt_an_der_person(e, vor)
             and e.pruefwert() not in bekannt
         )
         return Pruefstand(am, neu, zeile.geloescht)

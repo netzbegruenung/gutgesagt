@@ -14,7 +14,11 @@ from fastapi.testclient import TestClient
 
 from api.v1 import loeschauftraege as api_modul
 from api.v1.eigene_inhalte import router as eigene_router
-from api.v1.loeschauftraege import DURCHSICHT_FEHLT, router as auftrag_router
+from api.v1.loeschauftraege import (
+    BLEIBT_AN_DER_PERSON,
+    DURCHSICHT_FEHLT,
+    router as auftrag_router,
+)
 from repositories import eigene_inhalte_repository as repository_modul
 from repositories import loeschantrag_repository as antrag_modul
 from repositories.loeschantrag_repository import Loeschantrag
@@ -33,6 +37,7 @@ from tests.unit.services.eigene_inhalte_helfer import (
     PERSON,
     Aufbau,
     nr,
+    punkt,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.api]
@@ -43,6 +48,7 @@ ICH = {"X-User": PERSON}
 ADMIN = {"X-User": "admin-1", "X-Is-Admin": "true"}
 AUFTRAG = uuid.UUID(nr(50))
 ANTRAG = uuid.UUID(nr(51))
+NEU = nr(93)
 
 
 @pytest.fixture
@@ -283,3 +289,28 @@ def test_zweiter_widerruf_zaehlt_die_geloeschten_des_ersten_nicht_erneut(
         ("widerruf", "bestaetigt", 1),
         ("widerruf", "durchgesehen", 0),
     ]
+
+
+def test_admin_loescht_nichts_von_nach_der_neuen_einwilligung(client, aufbau):
+    punkt(
+        aufbau.speicher,
+        "commentary",
+        NEU,
+        title="Neu",
+        text="Nach der neuen Einwilligung",
+        created=(JETZT + timedelta(days=1)).isoformat(),
+    )
+    auftrag = replace(aufbau.auftraege.offene.return_value[0], obergrenze=JETZT)
+    aufbau.auftraege.laden.side_effect = lambda i: auftrag
+    ziel = f"{ADMIN_BASIS}/{AUFTRAG}/inhalte/loeschen"
+
+    antwort = client.post(ziel, json={"art": "beitrag", "id": NEU}, headers=ADMIN)
+
+    assert (antwort.status_code, antwort.json()["detail"]) == (
+        409,
+        BLEIBT_AN_DER_PERSON,
+    )
+    assert NEU in aufbau.daten()
+    frueher = {"art": "beitrag", "id": KOMMENTAR}
+    assert client.post(ziel, json=frueher, headers=ADMIN).status_code == 204
+    assert KOMMENTAR not in aufbau.daten()

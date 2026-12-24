@@ -5,7 +5,7 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from services.eigene_inhalte_service import Eintrag, stand_von
+from services.eigene_inhalte_service import Eintrag, bleibt_an_der_person, stand_von
 
 Art = Literal["beitrag", "aussage", "herkunft", "satz", "uebung"]
 
@@ -72,9 +72,7 @@ def als_antwort(
                 hinweis=e.hinweis,
                 bild_url=e.bild_url,
                 waehlbar=e.waehlbar,
-                bleibt_ohnehin=bool(
-                    obergrenze and e.angelegt_am and e.angelegt_am >= obergrenze
-                ),
+                bleibt_ohnehin=bleibt_an_der_person(e, obergrenze),
             )
             for e in eintraege
         ],

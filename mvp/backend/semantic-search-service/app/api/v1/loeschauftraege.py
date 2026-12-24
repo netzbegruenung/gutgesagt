@@ -31,7 +31,11 @@ from dtos.eigene_inhalte import EigeneInhalteResponse, SchluesselDto, als_antwor
 from repositories import eigene_inhalte_repository, loeschantrag_repository
 from repositories.loeschantrag_repository import FRIST_TAGE as ANTRAG_FRIST_TAGE
 from services import eigene_inhalte_service, loeschauftrag_service
-from services.eigene_inhalte_service import FremderInhalt, Pruefstand
+from services.eigene_inhalte_service import (
+    FremderInhalt,
+    Pruefstand,
+    bleibt_an_der_person,
+)
 from services.loeschauftrag_service import (
     AuftragErledigt,
     AuftragUnbekannt,
@@ -387,8 +391,17 @@ async def _inhalt_loeschen(
     person, auftrag_id: uuid.UUID, anfrage: SchluesselDto, admin_user: str
 ) -> None:
     try:
-        user_id, _ = await person(auftrag_id)
-        ergebnis = await _eigene().loeschen(user_id, [(anfrage.art, anfrage.id)])
+        user_id, obergrenze = await person(auftrag_id)
+        schluessel = (anfrage.art, anfrage.id)
+        eintraege = None
+        if obergrenze:
+            eintraege = await _eigene().liste(user_id)
+            if any(
+                e.schluessel == schluessel and bleibt_an_der_person(e, obergrenze)
+                for e in eintraege
+            ):
+                raise HTTPException(status_code=409, detail=BLEIBT_AN_DER_PERSON)
+        ergebnis = await _eigene().loeschen(user_id, [schluessel], eintraege)
         if ergebnis.fehlgeschlagen:
             raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
         if ergebnis.geloescht:
