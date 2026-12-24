@@ -157,6 +157,7 @@
         <a mat-raised-button color="primary" data-testid="erster-spruch"
            [routerLink]="ersterSpruch.ziel" [fragment]="ersterSpruch.fragment">{{ ersterSpruch.knopf }}</a>
         <a mat-stroked-button data-testid="zu-meinen-teams" [routerLink]="routen.FORTSCHRITT" [queryParams]="teamsReiter">Zu meinen Teams</a>
+        <a mat-stroked-button *ngIf="ersteUebungDa" data-testid="erste-uebung" [routerLink]="routen.UEBEN">Erste Übung (1 Minute)</a>
       </div>
       <!-- Verhaltensregeln kurz beim Beitritt, ohne Bestätigungsklick (14.12.2026, shared/leitbild.ts) -->
       <section *ngIf="beitritt.neu" class="miteinander" aria-labelledby="einladung-miteinander" data-testid="verhaltensregeln">

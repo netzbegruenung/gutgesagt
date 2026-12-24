@@ -51,11 +51,12 @@
 </ng-template>
 
 <!-- Suchrueckmeldung (GLOSSARY.md) ohne bestimmte Karte: einmal im Kasten "Nicht dabei?", unter
-     allen Treffern und bei Naechstbeste (Geschwaetzigkeit 09.12.: ein Kasten statt einer Zeile darunter).
+     allen Treffern, bei Naechstbeste und ganz ohne Treffer (auch ohne Konto der Ausgang aus dem leeren Ergebnis,
+     Abnahme 24.12.); Geschwaetzigkeit 09.12.: ein Kasten statt einer Zeile darunter.
      Unter den Treffern fragt schon der Titel „Nicht dabei?“, dort ohne zweite Frage (15.12.2026).
      Live-Region ist nur der Dank, nicht die Frage: Sie wurde sonst statt des Ergebnisses angesagt. -->
 <ng-template #nichtsPassend let-mitFrage="mitFrage">
-    <p class="nichts-passend" *ngIf="hatTreffer && suchRueckmeldungAn">
+    <p class="nichts-passend" *ngIf="suchRueckmeldungAn">
         <ng-container *ngIf="!nichtsPassendGemeldet; else nichtsPassendDanke"><ng-container *ngIf="mitFrage">Nichts Passendes dabei?&ngsp;</ng-container>
             <button type="button" class="ergaenzen-link" data-testid="nichts-passend-melden"
                     (click)="unpassendMelden(null)">Sag uns Bescheid</button>
