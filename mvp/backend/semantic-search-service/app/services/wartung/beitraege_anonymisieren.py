@@ -97,7 +97,7 @@ def _spaeter(payload: Dict[str, Any], angelegt_vor: Optional[datetime]) -> bool:
     return angelegt is not None and angelegt >= angelegt_vor
 
 
-def _geaenderte_felder(payload: Dict[str, Any], kennung: str) -> Dict[str, Any]:
+def geaenderte_felder(payload: Dict[str, Any], kennung: str) -> Dict[str, Any]:
     """Nur die Felder, in denen die Kennung vorkommt, mit dem Platzhalter."""
     neu: Dict[str, Any] = {
         feld: EHEMALIGE_PERSON_KENNUNG
@@ -157,7 +157,7 @@ def anonymisieren(
         )
         for punkt in punkte:
             payload = punkt.payload or {}
-            neu = _geaenderte_felder(payload, kennung)
+            neu = geaenderte_felder(payload, kennung)
             if not neu:
                 continue
             if _spaeter(payload, angelegt_vor):

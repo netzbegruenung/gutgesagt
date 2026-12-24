@@ -183,6 +183,39 @@ async def test_herkunft_anderer_bleibt_mit_deren_notiz(aufbau):
     ]
 
 
+@pytest.mark.parametrize("als_json", [False, True], ids=["liste", "json-altbestand"])
+async def test_geteilte_herkunft_traegt_die_kennung_nirgends_mehr(aufbau, als_json):
+    wann = "2026-12-02T10:00:00+00:00"
+    listen = {
+        "authors": [{"name": PERSON}, {"name": ANDERE}],
+        "edit_history": [
+            {"editor": PERSON, "timestamp": wann},
+            {"editor": ANDERE, "timestamp": wann},
+        ],
+    }
+    if als_json:
+        listen = {feld: json.dumps(wert) for feld, wert in listen.items()}
+    aufbau.speicher._data[HERKUNFT].update(listen, last_modified_by=ANDERE)
+    notiz = aufbau.daten()[FREMDER_KOMMENTAR]["references"]
+
+    await aufbau.dienst.loeschen(PERSON, [("herkunft", HERKUNFT)])
+
+    quelle = aufbau.daten()[HERKUNFT]
+    assert [a["name"] for a in quelle["authors"]] == [
+        EHEMALIGE_PERSON_KENNUNG,
+        ANDERE,
+    ]
+    assert [e["editor"] for e in quelle["edit_history"]] == [
+        EHEMALIGE_PERSON_KENNUNG,
+        ANDERE,
+    ]
+    assert quelle["original_author"] == EHEMALIGE_PERSON_KENNUNG
+    # Fremde Kennungen und die Notiz der anderen Person bleiben
+    assert quelle["last_modified_by"] == ANDERE
+    assert aufbau.daten()[FREMDER_KOMMENTAR]["references"] == notiz
+    assert aufbau.speicher.vektor_texte[HERKUNFT] == quelle["reference_string"]
+
+
 async def test_herkunft_ohne_andere_ist_ganz_weg(aufbau):
     await aufbau.speicher.delete_by_id(FREMDER_KOMMENTAR)
 

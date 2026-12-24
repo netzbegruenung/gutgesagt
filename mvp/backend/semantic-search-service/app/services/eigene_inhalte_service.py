@@ -31,7 +31,8 @@ from qdrant_client.models import FieldCondition, Filter, MatchValue
 from core.logging import get_logger
 from domain.models.content_status import ContentStatus, zustand_aus_altwert
 from domain.models.content_type import ContentType
-from services.anzeigename_service import EHEMALIGE_PERSON_KENNUNG
+from services.anzeigename_service import EHEMALIGE_PERSON_KENNUNG, KENNUNGSLISTEN
+from services.wartung.beitraege_anonymisieren import geaenderte_felder
 
 logger = get_logger(__name__)
 
@@ -508,7 +509,8 @@ class EigeneInhalteService:
         Die Herkunft aus den eigenen Beitraegen streichen, samt der Notiz daran.
 
         Nennen auch andere sie (eine Herkunft je Adresse), bleiben deren Verweise und
-        Notizen: Der Punkt behaelt nur die Adresse, ohne Kennung und eigene Notiz.
+        Notizen: Der Punkt behaelt nur die Adresse, ohne Kennung und eigene Notiz,
+        und bekommt den Vektor dazu.
         Gibt dann True zurueck; sonst ist der Punkt noch zu entfernen.
         """
         fremd = False
@@ -533,16 +535,33 @@ class EigeneInhalteService:
                 points=[punkt_id],
             )
         if fremd:
-            await self._manager.async_client.set_payload(
-                collection_name=self._manager.collection_name,
-                payload={
-                    "original_author": EHEMALIGE_PERSON_KENNUNG,
-                    "last_modified_by": EHEMALIGE_PERSON_KENNUNG,
-                    "text": await self._herkunft_text(herkunft_id),
-                },
-                points=[herkunft_id],
-            )
+            await self._herkunft_ohne_person(user_id, herkunft_id)
         return fremd
+
+    async def _herkunft_ohne_person(self, user_id: str, herkunft_id: str) -> None:
+        punkte = await self._manager.async_client.retrieve(
+            collection_name=self._manager.collection_name,
+            ids=[herkunft_id],
+            with_payload=True,
+            with_vectors=False,
+        )
+        if not punkte:
+            return
+        payload = dict(punkte[0].payload or {})
+        # Altbestand: Listen als JSON-Text
+        for feld, _ in KENNUNGSLISTEN:
+            payload[feld] = _liste_aus(payload.get(feld))
+        adresse = _text(payload.get("reference_string"))
+        # Erst der Vektor: Scheitert er, gehoert der Punkt noch der Person und ein
+        # zweiter Versuch holt beides nach
+        await self._manager.vektor_neu_berechnen(
+            herkunft_id, adresse, ContentType.REFERENCE.value
+        )
+        await self._manager.async_client.set_payload(
+            collection_name=self._manager.collection_name,
+            payload={**geaenderte_felder(payload, user_id), "text": adresse},
+            points=[herkunft_id],
+        )
 
     # --- Selbstbedienung mit Bestaetigung ---
 
