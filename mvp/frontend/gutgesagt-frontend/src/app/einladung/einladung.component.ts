@@ -11,6 +11,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
+import { HaeppchenService } from '../services/haeppchen.service';
 import { EINLADUNG_NAME_MAX, EinladungService, nameGueltig } from '../shared/einladung/einladung.service';
 import {
   PruefenAntwort,
@@ -233,6 +235,8 @@ export class EinladungComponent implements OnInit {
   readonly teamsReiter = { tab: 'teams' };
   /** Nach dem Teamergebnis: Satz und Hauptknopf zur ersten Suche. */
   readonly ersterSpruch = ERSTER_SPRUCH;
+  /** Neu im Team: dritter Knopf zum Üben, nur wenn es diese Woche ein Häppchen gibt. */
+  ersteUebungDa = false;
   /** Neu im Team: die Verhaltensregeln kurz unter den Knöpfen, ohne Bestätigungsklick (14.12.2026). */
   readonly miteinanderTitel = MITEINANDER_TITEL;
   readonly verhaltensregeln = VERHALTENSREGELN;
@@ -266,6 +270,8 @@ export class EinladungComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly funktionen = inject(FunktionenService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly haeppchen = inject(HaeppchenService);
+  private readonly haeppchenGeraet = inject(HaeppchenGeraet);
 
   /**
    * Prüfen oder Einlösen scheiterte vorübergehend (429 im Saal-WLAN, Netz, 5xx), und die Seite
@@ -441,6 +447,26 @@ export class EinladungComponent implements OnInit {
   private schonImTeam(team: TeamBeimPruefen, mitJa: boolean) {
     this.beitritt = { name: team.name, motiv: team.motiv, motiv_name: team.motiv_name, nummer: team.eigene_nummer ?? 0, neu: mitJa };
     this.stand = 'beigetreten';
+    this.ersteUebungSuchen();
+  }
+
+  /**
+   * Nur neu im Team und solange dieses Gerät noch nichts geübt hat (sonst wäre es nicht die
+   * erste). Dieselbe Quelle wie Üben und der Punkt in der Leiste; bei Schalter aus, ohne
+   * Häppchen oder bei Fehlern bleibt der Knopf weg.
+   */
+  private ersteUebungSuchen(): void {
+    this.ersteUebungDa = false;
+    if (!this.beitritt?.neu || this.haeppchenGeraet.geuebt() > 0) {
+      return;
+    }
+    this.haeppchen
+      .woche()
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((woche) => (this.ersteUebungDa = !!woche?.haeppchen.length));
   }
 
   private angemeldetMitTeam(team: TeamBeimPruefen, mitJa: boolean) {
@@ -510,6 +536,7 @@ export class EinladungComponent implements OnInit {
         };
         this.ueberschriftFokussieren = true;
         this.stand = 'beigetreten';
+        this.ersteUebungSuchen();
       },
       error: (e: HttpErrorResponse) => {
         this.ueberschriftFokussieren = true;
