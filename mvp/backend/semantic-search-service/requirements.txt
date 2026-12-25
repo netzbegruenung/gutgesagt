@@ -113,7 +113,7 @@ pre-commit>=3.0.0
 # unterschiedlich formatieren und der pre-commit-Hook bei jedem Wechsel
 # unbeteiligte Dateien umschreibt. Beim Anheben: einmal ueber app/ laufen
 # lassen und das Ergebnis als eigenen Commit fuehren.
-black==25.1.0
+black==26.10.1
 # T201 (kein print()) -- siehe pyproject.toml. Exakt gepinnt wie Black: dieselbe
 # Version lokal, im pre-commit-Hook und in der CI (.woodpecker/ci.yaml).
 ruff==0.16.5
