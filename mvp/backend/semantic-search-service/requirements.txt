@@ -68,7 +68,7 @@ charset-normalizer==3.4.2
 colorama==0.4.6
 dnspython==2.7.0
 email_validator==2.2.0
-filelock==3.18.0
+filelock==4.3.0
 fsspec==2025.7.0
 greenlet==3.2.3
 h11==0.16.0
