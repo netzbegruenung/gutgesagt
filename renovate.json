@@ -116,7 +116,9 @@
   "vulnerabilityAlerts": {
     "enabled": true
   },
-  "dependencyDashboard": true,
-  "dependencyDashboardTitle": "📋 Dependency Updates",
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "📋 Dependency Updates"
+  },
   "osvVulnerabilityAlerts": true
 }
