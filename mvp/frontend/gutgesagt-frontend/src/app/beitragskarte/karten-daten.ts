@@ -298,10 +298,28 @@ function typAusPaket(paket: Suchpaket): string | null {
   return passend?.key ?? null;
 }
 
+/**
+ * Eine Herkunft wird nur zum Link, wenn sie eine http- oder https-Adresse ist. Der Server
+ * sperrt beim Anlegen einzelne Schemata, laesst aber den Rest durch (tel:, intent:,
+ * App-Schemata, Text ohne Schema); so etwas oeffnete am Handy fremde Apps oder fuehrte ins
+ * Leere. Hier faellt es auf die Zeile ohne Adresse zurueck, auch bei schon gespeicherten.
+ */
+export function webadresse(adresse: string | null | undefined): string | undefined {
+  if (!adresse) {
+    return undefined;
+  }
+  try {
+    const protokoll = new URL(adresse).protocol;
+    return protokoll === 'http:' || protokoll === 'https:' ? adresse : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function quelle(referenz: ContentReference): KartenQuelle {
   return {
     id: referenz.reference_id,
-    url: referenz.reference_text || undefined,
+    url: webadresse(referenz.reference_text),
     beschreibung: referenz.reference_description || undefined,
     ...(referenz.description ? { notiz: referenz.description } : {}),
   };
