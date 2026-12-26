@@ -30,3 +30,4 @@ Wer schon ein Konto hat und einen Teamlink ohne Anmeldung einlöst, wird wie bis
 - Auch ein neu angelegtes Konto kann zu einer fremden Adresse gehören; der Eintrag verfällt dann nach höchstens 14 Tagen, das unbenutzte Konto nach etwa 33 Tagen.
 - Zwei Geräte: Sagt eines Nein und das andere danach auf der noch offenen Frage Ja, zählt dieser Beitritt wie ein normaler angemeldeter Beitritt oder scheitert, wenn die Einladung aufgebraucht ist.
 - Abschalten löscht die offene Einladung beim nächsten Abruf endgültig; ein späteres Wiedereinschalten bringt die Frage nicht zurück.
+- Bei einem Team nach Gruppe kann der befristete Eintrag als Angabe nach Art. 9 DSGVO gelesen werden, und vor dem Ja gibt es dafür keine Einwilligung. Der Maintainer hat dieses Restrisiko am 26.12.2026 angenommen, für alle Teams gleich und mit der Frist von 14 Tagen; es trägt die Netzbegrünung.
