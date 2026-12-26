@@ -90,7 +90,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Zweck:** Anmelden, Mitwirkung einem Konto zuordnen, Anzeigename an Beiträgen; Konten auf
   Einladung einrichten; Bedienung im Browser.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b (Konto, Einladung, Beta-Zugang), lit. f
-  (Anzeigename, Missbrauchsabwehr bei Einladungen); § 25 Abs. 2 TDDDG für Einträge im Browser.
+  (Anzeigename, Missbrauchsabwehr bei Einladungen, Beitrittsmarke); § 25 Abs. 2 TDDDG für
+  Einträge im Browser.
 - **Betroffene:** Mitglieder der Netzbegrünung mit Netzbegrünung-Login, Personen mit Konto aus
   einer Einladung, Personen mit Beta-Zugang.
 - **Daten:** Kennung, Anzeigename (Vorname und Initial); Kennung, E-Mail-Adresse und Name im
@@ -101,9 +102,11 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Passworts in einer Konfigurationsdatei; Anmelde-Cookie; an Einladungen nur Zähler und Notiz, bei
   einem Teamlink dazu Teamname, Motiv, Saison und Teamart, bei einem Team nach Gruppe der Tag
   der schriftlichen Zustimmung der Gruppenleitung ohne Namen (Mitgliedschaften unter T13).
-  Beim Einlösen eines Teamlinks eine Beitrittsmarke ohne Kontobezug (Prüfsumme eines
-  Zufallszeichens, Code der Einladung, Ablauftag; höchstens bis zum vierten Tag, LK „Fristen“),
-  Zeichen und Code bis zu drei Tage im Browser.
+  Beim Einlösen eines Teamlinks eine Beitrittsmarke (Prüfsumme eines Zufallszeichens, Code der
+  Einladung, Ablauftag; höchstens bis zum vierten Tag, LK „Fristen“),
+  pseudonym: ohne Konto, Adresse und Namen; eine Zuordnung zum Konto wird nicht gespeichert;
+  Zeichen und Code im Browser drei Tage gültig, abgelaufen beim nächsten Aufruf der Einladung
+  gelöscht.
   Im Browser bis zum Tabschluss, höchstens eine Stunde, ein angefangener Kommentar mit Prüfwert
   des Kontos (DSE „Weitere Einträge“, E1). Nach „Konto löschen“ in der App der Löschantrag
   (Kennung, beantragt am, Frist; LK „Konto löschen in der App“) bis zur Kontolöschung, danach

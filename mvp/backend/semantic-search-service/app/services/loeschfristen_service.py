@@ -34,8 +34,9 @@ services/erster_weg_service.py (beide angewendet hier).
   hinein. Was "nie benutzt" heisst: KeycloakKonten.nie_benutzte_loeschen. Ohne Zugang
   zur Keycloak-Admin-Schnittstelle (Dev-Stack) entfaellt die Frist. Mit dem Konto gehen
   seine Team-Mitgliedschaften und die Antwort auf "Team öffentlich am Namen zeigen"
-  (TeamRepository.konten_loeschen): Bis zum 26.12.2026 entstanden sie schon beim
-  Anlegen des Kontos, seither nur angemeldet.
+  (TeamRepository.konten_loeschen): Mitgliedschaften, die vor dem Ausrollen der Frage
+  im angemeldeten Konto schon beim Anlegen entstanden sind, koennen an Konten haengen,
+  die nie benutzt wurden.
 - Beitrittsmarken (einladung_beitrittsmarken): am Tag nach ihrem letzten
   Gueltigkeitstag (EinladungRepository.beitrittsmarken_loeschen_vor).
 - Suchereignisse (#495): Ist ein UTC-Tag abgeschlossen, werden seine Suchereignisse

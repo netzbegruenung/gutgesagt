@@ -859,8 +859,9 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     the invitation's limit once; a second join returns the existing number (`neu: false`). A
     valid `beitrittsmarke` for this code is used up in the same transaction and replaces the
     counting, also when the invitation is used up or past its last day; it does not help when
-    the invitation is off or no longer carries the team. An unknown or expired mark means the
-    normal way. Logged in, `/pruefen` with the mark answers `beitritt_offen: true` and the team.
+    the invitation is off or carries no team (after a rename the join takes the new name). An
+    unknown or expired mark means the normal way. Logged in, `/pruefen` with the mark answers
+    `beitritt_offen: true` and the team.
     Own rate limit per person (see above).
   - Own teams only: `GET /api/v1/teams/meine` (all Saisons, newest first),
     `DELETE /api/v1/teams/meine/{id}` ("Team verlassen", deletes at once, also with the switch

@@ -384,7 +384,7 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | intern-Liste der Schalter (`schalter_intern`, Anteils-Schalter, nur mit Zustimmung der Person): Kennung eines Kontos, das eine Funktion auf der Stufe intern oder 50/50 schon sieht, Zeitpunkt, Kennung des eintragenden Admins | Bis ein Admin den Eintrag auf der Admin-Seite „Schalter“ austrägt | Mit dem Konto gelöscht, die Kennung des Admins an fremden Einträgen geleert (`person_loeschen.sql`); beim Umstellen der Kennungen mit umgeschrieben (#487). Die Vergleichsgruppe auf 50/50 wird je Anfrage gerechnet und nicht gespeichert; das Salz je Schalter (`schalter.salz`) trägt keinen Personenbezug und geht mit dem Verlassen der Stufe |
 | Widerspruchsliste der Schalter (`schalter_widerspruch`, Art. 21 DSGVO, Anteils-Schalter): Kennung eines Kontos, das der Zuordnung zu einer Vergleichsgruppe per Mail widersprochen hat, Tag des Eingangs, Zeitpunkt und Kennung des eintragenden Admins | Bis zur Löschung des Kontos (ein Admin kann einen Eintrag aus Versehen austragen) | Mit dem Konto gelöscht, die Kennung des Admins an fremden Einträgen geleert (`person_loeschen.sql`); beim Umstellen der Kennungen mit umgeschrieben (#487) |
 | Herkunft prüfen (`herkunft_pruefung`, #759): Adresse einer Herkunft, Ergebnis, HTTP-Status, Weiterleitungsziel, Zeitpunkte | solange die Herkunft sichtbar ist | — kein Personenbezug (keine Kennung, kein Beitrag); jeder Lauf löscht die Zeilen zu gelöschten oder gesperrten Herkünften. Basisfunktion mit Not-Aus (`SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV=false`): Dann entsteht nichts, und der stündliche Takt leert die Tabelle (`services/herkunft_pruefen.py`) |
-| Beitrittsmarken (`einladung_beitrittsmarken`): Prüfsumme eines Zufallszeichens, Code der Einladung, Ablauftag; kein Bezug zu Konto oder Adresse | bis zum Beitritt, sonst 3 Tage nach dem Einlösen; spätestens am vierten Tag gelöscht | Ablauftag. Gelöscht beim Beitritt, sonst vom täglichen Löschfrist-Task (auch beim Ausstellen einer neuen Marke); in Sicherungen bis zu deren Ablauf |
+| Beitrittsmarken (`einladung_beitrittsmarken`): Prüfsumme eines Zufallszeichens, Code der Einladung, Ablauftag; pseudonym: ohne Konto, Adresse und Namen; eine Zuordnung zum Konto wird nicht gespeichert | bis zum Beitritt, sonst 3 Tage nach dem Einlösen; spätestens am vierten Tag gelöscht | Ablauftag. Gelöscht beim Beitritt, sonst vom täglichen Löschfrist-Task (auch beim Ausstellen einer neuen Marke); in Sicherungen bis zu deren Ablauf |
 | Konten aus Einladungen im Realm, nie benutzt (#538) | 30 Tage nach Ablauf des Links, also etwa 33 Tage | Anlegen des Kontos beim Einlösen (`createdTimestamp` in Keycloak; der Link gilt drei Tage) |
 
 - **Meldungen:** Sechs Monate, weil eine Entscheidung über eine Meldung so lange
@@ -508,6 +508,8 @@ Verzeichnis der Verarbeitungstätigkeiten).
 | Zähler der Rate-Limits | höchstens etwa 16 Minuten, nur im Arbeitsspeicher (Suche, Suchrückmeldung sowie Ignorieren und Wege laden am Braunbrocken höchstens elf Minuten) | Anwendung; Datenschutzerklärung zu Suche, Rückmeldung zur Suche, Meldungen, Feedback, Einladungen, Gegenlesen, Braunbrocken (Wege) |
 | Zähler des Tagesdeckels (Kennung und Zahl der Anlagen des laufenden UTC-Tages) | bis zum Ende des UTC-Tages plus ein Aufräumtakt (eine Minute), nur im Arbeitsspeicher; ein Neustart verwirft sie | Anwendung (`utils/tagesdeckel.py`); Datenschutzerklärung noch ohne eigenen Satz (Fachfrage im PR) |
 | Monatszähler der Braunbrocken-Wege (Kennung und Zahl der mitgezählten Wege des laufenden UTC-Monats, weder Weg noch Einwurf, #1148) | bis zum Ende des UTC-Monats plus ein Aufräumtakt (eine Minute), nur im Arbeitsspeicher; ein Neustart verwirft sie | Anwendung (`wege_monatsdeckel` in `utils/tagesdeckel.py`); Jura 22. und 23.12.2026, Kurzprüfung; Datenschutzerklärung im Absatz zur Drosselung am Braunbrocken |
+| Einladung mit Team im Browser (localStorage `gutgesagt-einladung-team`): Code, ggf. Beitrittsmarke, Ablauf | drei Tage gültig | gelöscht bei Antwort auf die Team-Frage oder wenn schon dabei oder wenn die Seite angemeldet sagt, dass die Einladung nicht mehr gilt, abgelaufen beim nächsten Aufruf der Einladung; `einladung/team-merker.ts` |
+| Code einer Einladung im Verlaufseintrag des Tabs (`history.state`): nur der Code | solange der Browser den Eintrag behält | der Browser; „Anderen Link einfügen“ nimmt ihn heraus; `einladung/einladung.component.ts` |
 | Sicherungskopien | bis zu 28 Tage (7 Tages-, 4 Wochenstände) | `mvp/scripts/backup/backup.sh`; unter „Was nicht gelöscht wird“ |
 | Beta-Zugänge (`managed-users.json`) | auf Test und Produktion seit dem Realm-Umzug (20.11.2026) entfernt, die Zugänge sind Konten im Realm (#488); in der Entwicklung nur Beispielkonten | Schritt 4 im „Ablauf“ |
 
@@ -584,7 +586,7 @@ der Ablauf oben erfasst sie deshalb nicht.
 Die Tabelle `einladungen` (#429) trägt eine Notiz, die Zahl erlaubter und erfolgter Einlösungen,
 den letzten gültigen Tag und ob die Einladung abgeschaltet ist. Sie enthält **keine
 Mail-Adresse und keine Kennung**: Wer eine Einladung einlöst, erhöht nur den
-Zähler. Bei einem Teamlink entsteht dazu eine Beitrittsmarke ohne Bezug zur Person (Tabelle
+Zähler. Bei einem Teamlink entsteht dazu eine Beitrittsmarke, pseudonym: ohne Konto, Adresse und Namen; eine Zuordnung zum Konto wird nicht gespeichert (Tabelle
 `einladung_beitrittsmarken`, siehe „Fristen“). Die Mail-Adresse geht beim Einlösen an Keycloak und wird in Gut gesagt weder
 gespeichert noch geloggt. Über die Kennung aus „Ausgangspunkt“ ist deshalb nichts zu finden,
 und der Ablauf oben erfasst die Tabelle nicht.
@@ -648,8 +650,9 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
   nicht neu vergeben (`team_nummern` zählt weiter, ohne Kennung).
 - **Löschung des Kontos:** Alle Mitgliedschaften und die Antwort auf „Team öffentlich am
   Namen zeigen“ gehen sofort mit (Schritt 2, `person_loeschen.sql`).
-- **Nie benutzte Konten (#538):** Mitgliedschaften von vor der Umstellung auf die Frage im
-  angemeldeten Konto (bis 26.12.2026) können an Konten hängen, die nie benutzt wurden.
+- **Nie benutzte Konten (#538):** Mitgliedschaften, die vor dem Ausrollen der Frage im
+  angemeldeten Konto schon beim Anlegen entstanden sind, können an Konten hängen, die nie benutzt
+  wurden.
   Löscht der tägliche Lauf ein nie benutztes Konto im Realm, löscht er
   danach auch dessen Mitgliedschaften und `team_oeffentlich`
   (`TeamRepository.konten_loeschen`), auch wenn der Lauf im Realm mittendrin abbricht.
