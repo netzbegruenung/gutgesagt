@@ -565,7 +565,15 @@ application. `/api/v1/health` also reports disk and memory, but only as seen fro
 semantic search container. Through the BFF (`/api/v1/health` there, reachable without login)
 only `status` and `timestamp` come back, never the individual checks or a connection error;
 `/api/v1/stats` (internal Qdrant address, number of voters, last backup) is blocked at the BFF
-like `/metrics` and answers 404.
+like `/metrics` and answers 404. The same holds for the interface description of the semantic search
+service (`/docs`, `/redoc`, `/openapi.json`); read it at the service itself while developing.
+
+**Response headers.** The frontend nginx (`nginx.conf`) and the BFF set
+`X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`,
+`X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin` on every response.
+`Strict-Transport-Security` comes from the reverse proxy in front of both. In `nginx.conf`
+every `location` with its own `add_header` repeats the four lines, because nginx inherits
+`add_header` only into blocks without one (`scripts/tests/test_nginx_schutzkopf.py`).
 
 ---
 

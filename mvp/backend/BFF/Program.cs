@@ -446,6 +446,25 @@ var app = builder.Build();
 // without the Secure flag, browsers reject them, and the Keycloak callback fails correlation.
 app.UseForwardedHeaders();
 
+// Schutz-Header an jeder Antwort des BFF, auch an 401, 403, Umleitungen und dem, was YARP vom
+// Suchdienst durchreicht: nicht einrahmbar (Klicks unterschieben), kein Raten des Inhaltstyps,
+// nach aussen nur die Herkunft als Referrer. Dieselben vier setzt der nginx des Frontends
+// (nginx.conf). OnStarting, damit sie auch gelten, wenn eine spaetere Stufe die Antwort schreibt.
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        var kopf = context.Response.Headers;
+        kopf["X-Frame-Options"] = "DENY";
+        kopf["Content-Security-Policy"] = "frame-ancestors 'none'";
+        kopf["X-Content-Type-Options"] = "nosniff";
+        kopf["Referrer-Policy"] = "strict-origin";
+        return Task.CompletedTask;
+    });
+
+    await next();
+});
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -474,7 +493,9 @@ app.Use(async (context, next) =>
         logger.LogError(ex, "UriFormatException caught for {Method}", context.Request.Method);
 
         context.Response.StatusCode = 502;
-        await context.Response.WriteAsync($"Proxy configuration error: {ex.Message}");
+        // Fester Text: Der Ausnahmetext nennt die Adresse, die nicht zu lesen war, und gehoert
+        // ins Protokoll, nicht in die Antwort.
+        await context.Response.WriteAsync("Proxy configuration error");
     }
     catch (Exception ex)
     {
