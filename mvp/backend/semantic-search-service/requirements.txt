@@ -73,7 +73,7 @@ fsspec==2025.7.0
 greenlet==3.2.3
 h11==0.16.0
 httptools==0.6.4
-idna==3.10
+idna==3.15
 iniconfig==2.1.0
 Jinja2==3.1.6
 jsonschema==4.25.0
