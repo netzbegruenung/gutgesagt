@@ -128,6 +128,9 @@ AUSNAHMEN = {
         "POST /api/v1/einladungen/pruefen",
         "POST /api/v1/einladungen/beitreten",
     ],
+    "Zufallszeichen des Servers (Beitrittsmarke), kein Text von Personen": [
+        "POST /api/v1/einladungen/einloesen",
+    ],
     "Redaktioneller Text (auch freigegebene Uebungen ohne Kennung) oder Wortlaut einer "
     "Einwilligung": [
         "GET /api/v1/haeppchen/woche",
