@@ -197,6 +197,7 @@ describe('EinladungComponent im vollen Saal (Neuversuch)', () => {
       );
       starten(null);
       http.expectOne(SITZUNG).flush({ isAuthenticated: true });
+      http.expectOne(`${environment.baseUrl}/api/v1/teams/offene-einladungen`).flush({ einladungen: [] });
       pruefenAnfrage().flush('zu viele', ZU_VIELE);
 
       expect(teamMerkerLesen()?.code).toBe('Code123');
@@ -248,14 +249,14 @@ describe('EinladungComponent im vollen Saal (Neuversuch)', () => {
         if (i < 8) {
           nochmal.flush('zu viele', ZU_VIELE);
         } else {
-          nochmal.flush({ success: true, beitrittsmarke: 'Marke1' }, { status: 202, statusText: 'Accepted' });
+          nochmal.flush({ success: true }, { status: 202, statusText: 'Accepted' });
         }
       }
       fixture.detectChanges();
 
       expect(el().textContent).toContain('Postfach');
       expect(hinweis()).toBeNull();
-      expect(teamMerkerLesen()).toEqual({ code: 'Code123', marke: 'Marke1' });
+      expect(teamMerkerLesen()).toEqual({ code: 'Code123' });
     }));
 
     it(`nach Serverfehlern höchstens ${EINLOESEN_NEUVERSUCHE} Neuversuche, dann die Meldung`, fakeAsync(() => {

@@ -9,8 +9,8 @@ import { TEAM_MOTIVE as MOTIV_LISTE, TeamArt, motivBild } from '../teams/teams';
 /**
  * Das Team an einer einlösbaren Einladung, nur bei wirksamem Schalter teams. Ist die
  * Einladung nicht mehr einlösbar, kommt es nur angemeldet: für ein Mitglied (mit
- * eigene_nummer), damit es „Du bist schon dabei“ sieht, oder mit gültiger Beitrittsmarke
- * (beitritt_offen), damit die Frage noch kommt.
+ * eigene_nummer), damit es „Du bist schon dabei“ sieht. Die Frage zu einer offenen
+ * Einladung am Konto bringt ihr Team selbst mit (offene-einladungen.service).
  */
 export interface TeamBeimPruefen {
   name: string;
@@ -42,15 +42,6 @@ export interface TeamBeimPruefen {
 export interface PruefenAntwort {
   einloesbar: boolean;
   team: TeamBeimPruefen | null;
-  /** Angemeldet mit gültiger Beitrittsmarke: Beitreten geht, auch wenn sie nicht mehr einlösbar ist. */
-  beitritt_offen?: boolean;
-}
-
-/** Antwort von POST /einladungen/einloesen. */
-export interface EinloesenAntwort {
-  success: boolean;
-  /** Nur bei einer Einladung mit Team (GLOSSARY „Beitrittsmarke“). */
-  beitrittsmarke?: string | null;
 }
 
 /** Was beim Beitreten zum Team mitgeht. */

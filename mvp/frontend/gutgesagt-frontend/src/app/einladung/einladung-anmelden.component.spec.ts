@@ -69,7 +69,7 @@ describe('EinladungAnmeldenComponent', () => {
   });
 
   describe('mit einer Einladung mit Team im Merker', () => {
-    beforeEach(() => teamMerkerAblegen({ code: 'Code123', marke: 'Marke1' }));
+    beforeEach(() => teamMerkerAblegen({ code: 'Code123' }));
     afterEach(() => localStorage.clear());
 
     it('fuehrt nach der Anmeldung zurueck auf die Einladung, ohne den Code in der Adresse', () => {

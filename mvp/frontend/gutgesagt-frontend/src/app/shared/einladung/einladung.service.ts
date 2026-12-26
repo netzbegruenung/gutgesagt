@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { stillerKontext } from '../selbst-nachladen';
-import { BeitretenAntwort, EinloesenAntwort, PruefenAntwort, TeamAntwort } from './team-einladung';
+import { BeitretenAntwort, PruefenAntwort, TeamAntwort } from './team-einladung';
 import { TeamArt, TeamMotivEintrag, TeamMotivKategorie } from '../teams/teams';
 
 // Grenzen wie im Backend (services/einladung_service.py).
@@ -209,29 +209,20 @@ export class EinladungService {
     return this.http.put<TeamDuellEinstellung>(`${this.baseUrl}/teams/duell`, anfrage);
   }
 
-  /**
-   * Ob die Einladung gilt und, bei wirksamem Schalter teams, ihr Team (sonst null). ``marke``:
-   * die Beitrittsmarke aus dem Merker; sie wirkt nur angemeldet.
-   */
-  pruefen(code: string, marke?: string): Observable<PruefenAntwort> {
+  /** Ob die Einladung gilt und, bei wirksamem Schalter teams, ihr Team (sonst null). */
+  pruefen(code: string): Observable<PruefenAntwort> {
     return this.http
-      .post<Partial<PruefenAntwort>>(`${this.baseUrl}/pruefen`, { code, ...(marke ? { beitrittsmarke: marke } : {}) })
-      .pipe(
-        map((antwort) => ({
-          einloesbar: antwort?.einloesbar === true,
-          team: antwort?.team ?? null,
-          beitritt_offen: antwort?.beitritt_offen === true,
-        })),
-      );
+      .post<Partial<PruefenAntwort>>(`${this.baseUrl}/pruefen`, { code })
+      .pipe(map((antwort) => ({ einloesbar: antwort?.einloesbar === true, team: antwort?.team ?? null })));
   }
 
   /** Legt das Konto an. Zum Team geht nichts mit: Gefragt wird erst angemeldet (beitreten). */
-  einloesen(code: string, email: string, vorname: string, nachname: string): Observable<EinloesenAntwort> {
-    return this.http.post<EinloesenAntwort>(`${this.baseUrl}/einloesen`, { code, email, vorname, nachname });
+  einloesen(code: string, email: string, vorname: string, nachname: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/einloesen`, { code, email, vorname, nachname });
   }
 
   /** Angemeldet dem Team der Einladung beitreten, nach dem Knopf „Ja, speichert …“. */
-  beitreten(code: string, team: TeamAntwort, marke?: string): Observable<BeitretenAntwort> {
+  beitreten(code: string, team: TeamAntwort): Observable<BeitretenAntwort> {
     const oeffentlich = team.oeffentlich && !!team.oeffentlichKennung;
     return this.http.post<BeitretenAntwort>(`${this.baseUrl}/beitreten`, {
       code,
@@ -239,7 +230,6 @@ export class EinladungService {
       einwilligung_kennung: team.einwilligungKennung,
       oeffentlich,
       ...(oeffentlich ? { oeffentlich_kennung: team.oeffentlichKennung } : {}),
-      ...(marke ? { beitrittsmarke: marke } : {}),
     });
   }
 }

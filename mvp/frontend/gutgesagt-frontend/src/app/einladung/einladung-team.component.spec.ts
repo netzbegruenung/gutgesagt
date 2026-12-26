@@ -17,6 +17,7 @@ import { HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service'
 const URL = `${environment.baseUrl}/api/v1/einladungen`;
 const SITZUNG = `${environment.baseUrl}/api/check-session`;
 const FUNKTIONEN = `${environment.baseUrl}/api/v1/funktionen`;
+const OFFENE = `${environment.baseUrl}/api/v1/teams/offene-einladungen`;
 
 function team(anders: Partial<TeamBeimPruefen> = {}): TeamBeimPruefen {
   return {
@@ -84,14 +85,16 @@ describe('EinladungComponent mit Team', () => {
   }
 
   function pruefen(
-    antwort: { einloesbar: boolean; team: TeamBeimPruefen | null; beitritt_offen?: boolean },
+    antwort: { einloesbar: boolean; team: TeamBeimPruefen | null },
     angemeldet = false,
-    marke?: string,
+    offen: { code: string; team: TeamBeimPruefen }[] = [],
   ) {
     const anfrage = http.expectOne(`${URL}/pruefen`);
-    expect(anfrage.request.body).toEqual({ code: 'Code123', ...(marke ? { beitrittsmarke: marke } : {}) });
+    expect(anfrage.request.body).toEqual({ code: 'Code123' });
     anfrage.flush(antwort);
     http.expectOne(SITZUNG).flush({ isAuthenticated: angemeldet });
+    // Angemeldet fragt die Seite einmal nach offenen Einladungen
+    http.match(OFFENE).forEach((r) => r.flush({ einladungen: offen }));
     fixture.detectChanges();
   }
 
@@ -254,7 +257,7 @@ describe('EinladungComponent mit Team', () => {
       const spaeter = el().querySelector('[data-testid="team-spaeter"]')!;
       expect(spaeter.textContent!.replace(/\s+/g, ' ').trim()).toBe(
         'Ob du ins Team BDK 26 Berlin willst, fragen wir dich nach deiner ersten Anmeldung. ' +
-          'Bis dahin speichern wir nicht, dass du in diesem Team bist.',
+          'Bis du antwortest, höchstens 14 Tage, merken wir uns an deinem neuen Konto, dass diese Team-Einladung noch offen ist.',
       );
       expect(spaeter.closest('form')).not.toBeNull();
       expect(spaeter.compareDocumentPosition(el().querySelector('[data-testid="konto-anlegen"]')!)).toBe(
@@ -263,7 +266,7 @@ describe('EinladungComponent mit Team', () => {
       expect(el().querySelector('[role="status"]')?.textContent).toContain('Einladung ins Team BDK 26 Berlin gefunden');
     });
 
-    it('legt ohne Team-Antwort an, merkt sich Code und Marke und sagt, dass später gefragt wird', () => {
+    it('legt ohne Team-Antwort an, merkt sich nur den Code und sagt, dass später gefragt wird', () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: team() });
       // Vor dem Absenden ist nichts gespeichert, auch nicht im Browser
@@ -273,30 +276,18 @@ describe('EinladungComponent mit Team', () => {
       fixture.componentInstance.einloesen();
       const anfrage = http.expectOne(`${URL}/einloesen`);
       expect(anfrage.request.body).toEqual({ code: 'Code123', email: 'neu@example.org', vorname: 'Anna', nachname: 'Beispiel' });
-      anfrage.flush({ success: true, beitrittsmarke: 'Marke1' }, { status: 202, statusText: 'Accepted' });
+      anfrage.flush({ success: true }, { status: 202, statusText: 'Accepted' });
       fixture.detectChanges();
 
       const nachMail = el().querySelector('[data-testid="team-nach-mail"]')!;
       expect(nachMail.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        'Nach dem Anmelden fragen wir dich hier, ob du ins Team BDK 26 Berlin willst. ' +
-          'Noch ist nicht gespeichert, dass du dabei bist. Landest du nach dem Anmelden nicht wieder hier, ' +
-          'öffne den Link der Einladung noch einmal. Gilt er dann nicht mehr, frag nach einem neuen.',
+        'Noch ist nicht gespeichert, dass du in diesem Team bist. Nach deiner ersten Anmeldung fragen wir dich.',
       );
       const link = Array.from(el().querySelectorAll('a')).find((a) => a.textContent?.includes('melde dich an'))!;
       link.click();
       expect(router.navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/einladung' } });
-      expect(teamMerkerLesen()).toEqual({ code: 'Code123', marke: 'Marke1' });
-      expect(localStorage.getItem(TEAM_MERKER_SCHLUESSEL)).not.toContain('BDK');
-    });
-
-    it('merkt sich bei einer Antwort ohne Marke nur den Code', () => {
-      starten('Code123');
-      pruefen({ einloesbar: true, team: team() });
-      formularAusfuellen();
-      fixture.componentInstance.einloesen();
-      http.expectOne(`${URL}/einloesen`).flush({ success: true, beitrittsmarke: null }, { status: 202, statusText: 'Accepted' });
-
       expect(teamMerkerLesen()).toEqual({ code: 'Code123' });
+      expect(localStorage.getItem(TEAM_MERKER_SCHLUESSEL)).not.toContain('BDK');
     });
 
     it('Schalter aus (kein Team in /pruefen): kein Kasten, kein Hinweis, kein Merker', () => {
@@ -327,20 +318,10 @@ describe('EinladungComponent mit Team', () => {
       expect(router.navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/einladung' } });
     });
 
-    it('„Erst anmelden“ überschreibt eine schon gemerkte Marke nicht', () => {
-      teamMerkerAblegen({ code: 'Code123', marke: 'Marke1' });
-      starten('Code123');
-      pruefen({ einloesbar: true, team: team() }, false, 'Marke1');
-
-      Array.from(el().querySelectorAll('a')).find((a) => a.textContent?.includes('Erst anmelden'))!.click();
-
-      expect(teamMerkerLesen()).toEqual({ code: 'Code123', marke: 'Marke1' });
-    });
-
     it('lässt den Merker liegen, solange niemand angemeldet ist', () => {
-      teamMerkerAblegen({ code: 'Code123', marke: 'Marke1' });
+      teamMerkerAblegen({ code: 'Code123' });
       starten('Code123');
-      pruefen({ einloesbar: true, team: team() }, false, 'Marke1');
+      pruefen({ einloesbar: true, team: team() });
 
       expect(teamMerkerLesen()).not.toBeNull();
     });
@@ -515,9 +496,9 @@ describe('EinladungComponent mit Team', () => {
 
       it('steht auch nach dem Rücksprung vom Anlegen des Kontos da, sobald beigetreten', () => {
         woche.and.returnValue(of(WOCHE));
-        teamMerkerAblegen({ code: 'Code123', marke: 'Marke1' });
+        teamMerkerAblegen({ code: 'Code123' });
         starten('Code123');
-        pruefen({ einloesbar: true, team: team() }, true, 'Marke1');
+        pruefen({ einloesbar: true, team: team() }, true);
         klick('team-ja');
         http
           .expectOne(`${URL}/beitreten`)
@@ -719,16 +700,16 @@ describe('EinladungComponent mit Team', () => {
   describe('Rücksprung nach dem Anlegen', () => {
     const BEIGETRETEN = { team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026' }, nummer: 38, neu: true };
 
-    it('fragt mit dem Code aus dem Merker, sendet nichts von selbst und nach „Ja“ die Marke', () => {
-      teamMerkerAblegen({ code: 'Code123', marke: 'Marke1' });
+    it('fragt mit dem Code aus dem Merker und sendet nichts von selbst', () => {
+      teamMerkerAblegen({ code: 'Code123' });
       starten(null);
-      pruefen({ einloesbar: true, team: team(OEFFENTLICH), beitritt_offen: true }, true, 'Marke1');
+      pruefen({ einloesbar: true, team: team(OEFFENTLICH) }, true);
 
       http.expectNone(`${URL}/beitreten`);
       // nichts vorausgewählt, auch die zweite Frage nicht
       expect(fixture.componentInstance.teamOeffentlich).toBeFalse();
-      // Neuladen vor der Antwort darf die Marke nicht verlieren
-      expect(teamMerkerLesen()).toEqual({ code: 'Code123', marke: 'Marke1' });
+      // Neuladen vor der Antwort darf den Code nicht verlieren
+      expect(teamMerkerLesen()).toEqual({ code: 'Code123' });
 
       klick('team-ja');
       const anfrage = http.expectOne(`${URL}/beitreten`);
@@ -737,7 +718,6 @@ describe('EinladungComponent mit Team', () => {
         einwilligung: true,
         einwilligung_kennung: 'team-2026-11-26',
         oeffentlich: false,
-        beitrittsmarke: 'Marke1',
       });
       anfrage.flush(BEIGETRETEN);
       fixture.detectChanges();
@@ -746,32 +726,20 @@ describe('EinladungComponent mit Team', () => {
       expect(teamMerkerLesen()).toBeNull();
     });
 
-    it('fragt bei aufgebrauchter Einladung mit gültiger Marke trotzdem', () => {
-      teamMerkerAblegen({ code: 'Code123', marke: 'Marke1' });
-      starten(null);
-      pruefen({ einloesbar: false, team: team(), beitritt_offen: true }, true, 'Marke1');
-
-      expect(el().querySelector('[data-testid="team-ja"]')).not.toBeNull();
-      klick('team-ja');
-      const anfrage = http.expectOne(`${URL}/beitreten`);
-      expect(anfrage.request.body.beitrittsmarke).toBe('Marke1');
-      anfrage.flush(BEIGETRETEN);
-    });
-
     it('behält den Merker nach einem Fehler beim Beitreten', () => {
-      teamMerkerAblegen({ code: 'Code123', marke: 'Marke1' });
+      teamMerkerAblegen({ code: 'Code123' });
       starten(null);
-      pruefen({ einloesbar: true, team: team() }, true, 'Marke1');
+      pruefen({ einloesbar: true, team: team() }, true);
       klick('team-ja');
       http.expectOne(`${URL}/beitreten`).flush('kaputt', { status: 500, statusText: 'Fehler' });
 
-      expect(teamMerkerLesen()).toEqual({ code: 'Code123', marke: 'Marke1' });
+      expect(teamMerkerLesen()).toEqual({ code: 'Code123' });
     });
 
     it('löscht den Merker nach „Nein“', () => {
-      teamMerkerAblegen({ code: 'Code123', marke: 'Marke1' });
+      teamMerkerAblegen({ code: 'Code123' });
       starten(null);
-      pruefen({ einloesbar: true, team: team() }, true, 'Marke1');
+      pruefen({ einloesbar: true, team: team() }, true);
       klick('team-nein');
 
       http.expectNone(`${URL}/beitreten`);
@@ -792,9 +760,9 @@ describe('EinladungComponent mit Team', () => {
     });
 
     it('sagt bei einer Einladung, die nicht mehr gilt, dass nichts zum Team gespeichert ist', () => {
-      teamMerkerAblegen({ code: 'Code123', marke: 'Marke1' });
+      teamMerkerAblegen({ code: 'Code123' });
       starten(null);
-      pruefen({ einloesbar: false, team: null }, true, 'Marke1');
+      pruefen({ einloesbar: false, team: null }, true);
 
       const text = el().textContent!.replace(/\s+/g, ' ');
       expect(el().querySelector('[data-testid="kein-team"]')?.textContent).toContain('Kein Team gespeichert');
@@ -807,9 +775,9 @@ describe('EinladungComponent mit Team', () => {
     });
 
     it('löscht den Merker auch, wenn erst das Beitreten die Einladung nicht mehr gelten lässt', () => {
-      teamMerkerAblegen({ code: 'Code123', marke: 'Marke1' });
+      teamMerkerAblegen({ code: 'Code123' });
       starten(null);
-      pruefen({ einloesbar: true, team: team() }, true, 'Marke1');
+      pruefen({ einloesbar: true, team: team() }, true);
       klick('team-ja');
       http.expectOne(`${URL}/beitreten`).flush('weg', { status: 410, statusText: 'Gone' });
       fixture.detectChanges();
@@ -832,6 +800,118 @@ describe('EinladungComponent mit Team', () => {
 
       http.expectNone(`${URL}/pruefen`);
       expect(el().querySelector('input[name="link"]')).not.toBeNull();
+    });
+  });
+
+  describe('offene Einladungen am Konto', () => {
+    const BEIGETRETEN = { team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026' }, nummer: 38, neu: true };
+    const ZWEITE = { code: 'Code456', team: team({ name: 'Bayreuth', knopf_ja: 'Ja, Bayreuth' }) };
+
+    const frage = () => el().querySelector('[data-testid="team-name"]')?.textContent?.trim();
+
+    it('gewinnt gegen den Merker zum selben Code: keine zweite Zeile im Browser', () => {
+      teamMerkerAblegen({ code: 'Code123' });
+      starten(null);
+      // Die Einladung ist voll: Die offene Zeile bringt die Frage trotzdem
+      pruefen({ einloesbar: false, team: null }, true, [{ code: 'Code123', team: team() }]);
+
+      expect(frage()).toBe('BDK 26 Berlin');
+      expect(teamMerkerLesen()).toBeNull();
+      klick('team-ja');
+      const anfrage = http.expectOne(`${URL}/beitreten`);
+      expect(anfrage.request.body.code).toBe('Code123');
+      anfrage.flush(BEIGETRETEN);
+      fixture.detectChanges();
+      expect(el().querySelector('[data-testid="weiter"]')).toBeNull();
+    });
+
+    it('fragt mehrere nacheinander; „Nein“ löscht den Vermerk und geht zur nächsten, dann weiter', () => {
+      starten('Code123');
+      const zur = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+      pruefen({ einloesbar: true, team: team() }, true, [{ code: 'Code123', team: team() }, ZWEITE]);
+
+      klick('team-nein');
+      const nein = http.expectOne(`${OFFENE}/Code123`);
+      expect(nein.request.method).toBe('DELETE');
+      nein.flush(null, { status: 204, statusText: 'No Content' });
+      fixture.detectChanges();
+
+      expect(frage()).toBe('Bayreuth');
+      klick('team-nein');
+      http.expectOne(`${OFFENE}/Code456`).flush(null, { status: 204, statusText: 'No Content' });
+      http.expectNone(`${URL}/beitreten`);
+      expect(zur).toHaveBeenCalledWith('/search');
+    });
+
+    it('nach „Ja“ führt „Weiter“ zur nächsten Frage', () => {
+      starten('Code123');
+      pruefen({ einloesbar: true, team: team() }, true, [{ code: 'Code123', team: team() }, ZWEITE]);
+      klick('team-ja');
+      http.expectOne(`${URL}/beitreten`).flush(BEIGETRETEN);
+      fixture.detectChanges();
+
+      klick('weiter');
+      expect(frage()).toBe('Bayreuth');
+      http.expectNone(`${URL}/beitreten`);
+    });
+
+    it('geht auch nach einem Fehler beim Löschen weiter', () => {
+      starten('Code123');
+      const zur = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+      pruefen({ einloesbar: true, team: team() }, true, [{ code: 'Code123', team: team() }]);
+      klick('team-nein');
+      http.expectOne(`${OFFENE}/Code123`).flush('kaputt', { status: 500, statusText: 'Fehler' });
+
+      expect(zur).toHaveBeenCalledWith('/search');
+    });
+
+    it('ein eigener Link geht vor; die offene Einladung kommt danach', () => {
+      starten('Code123');
+      pruefen({ einloesbar: true, team: team() }, true, [ZWEITE]);
+      expect(frage()).toBe('BDK 26 Berlin');
+      klick('team-ja');
+      http.expectOne(`${URL}/beitreten`).flush(BEIGETRETEN);
+      fixture.detectChanges();
+
+      klick('weiter');
+      expect(frage()).toBe('Bayreuth');
+    });
+
+    it('nimmt bei 410 die Frage zurück und sagt, dass nichts gespeichert ist', () => {
+      starten('Code123');
+      pruefen({ einloesbar: true, team: team() }, true, [{ code: 'Code123', team: team() }]);
+      klick('team-ja');
+      http.expectOne(`${URL}/beitreten`).flush('weg', { status: 410, statusText: 'Gone' });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="kein-team"]')).not.toBeNull();
+      expect(el().querySelector('[data-testid="weiter"]')).toBeNull();
+    });
+
+    it('holt bei neuem Wortlaut die offenen Einladungen noch einmal', () => {
+      starten('Code123');
+      pruefen({ einloesbar: true, team: team() }, true, [{ code: 'Code123', team: team() }]);
+      klick('team-ja');
+      http
+        .expectOne(`${URL}/beitreten`)
+        .flush({ detail: [{ loc: ['body', 'einwilligung_kennung'] }] }, { status: 422, statusText: 'Unprocessable Entity' });
+      http
+        .expectOne(OFFENE)
+        .flush({ einladungen: [{ code: 'Code123', team: team({ einwilligung_text: 'Neuer Wortlaut' }) }] });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="team-wortlaut-neu"]')).not.toBeNull();
+      expect(el().textContent).toContain('Neuer Wortlaut');
+    });
+
+    it('ein gescheiterter Abruf hält die Seite nicht auf', () => {
+      starten('Code123');
+      http.expectOne(`${URL}/pruefen`).flush({ einloesbar: true, team: team() });
+      http.expectOne(SITZUNG).flush({ isAuthenticated: true });
+      http.expectOne(OFFENE).flush('kaputt', { status: 500, statusText: 'Fehler' });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="team-ja"]')).not.toBeNull();
     });
   });
 });

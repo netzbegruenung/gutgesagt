@@ -9,9 +9,11 @@ import { expect, test } from './fixtures';
  *
  * Geprüft wird, was die Seite schickt und zeigt:
  * - neu einlösen: ohne Konto keine Frage, nur der Hinweis auf später, keine Teamfelder in der
- *   Anfrage, der Merker trägt Code und Beitrittsmarke; nach Mail und Anmeldung zurück auf
+ *   Anfrage, der Merker trägt nur den Code; nach Mail und Anmeldung zurück auf
  *   /einladung mit der Frage, erst „Ja“ macht Mitglied („Neu in deiner Sammlung … Nr. N“,
  *   Team unter „Meine Teams“);
+ * - in einem anderen Browser (ohne Merker) fragt die App nach der Anmeldung selbst: Am neuen
+ *   Konto liegt die offene Team-Einladung;
  * - dasselbe mit „Nein“ nach der Anmeldung: keine Mitgliedschaft, Merker weg;
  * - angemeldet beitreten, zweimal = „Du bist schon dabei“ ohne zweiten Beitritt;
  * - „Team verlassen“ mit Rückfrage löscht sofort, die Karte lädt selbst nach;
@@ -27,7 +29,7 @@ const KENNUNG = 'team-2026-11-28';
 const KNOPF_JA = `Ja, speichert, dass ich im Team ${TEAM.name} bin`;
 const KNOPF_NEIN = 'Nein, ohne Team weiter';
 const MERKER = 'gutgesagt-einladung-team';
-const MARKE = 'e2e-beitrittsmarke';
+const OFFENE = '/api/v1/teams/offene-einladungen';
 /** Schon im Team, bevor der Test beginnt (andere Konten): die nächste Nummer ist 4. */
 const ANDERE = 3;
 /** Team nach Gruppe (Teamart „gruppe“): Name der Gruppe und der Satz über der Frage. */
@@ -54,6 +56,8 @@ interface Stand {
   einloesen: Array<Record<string, unknown>>;
   beitreten: Array<Record<string, unknown>>;
   verlassen: string[];
+  /** Am Konto "neu-konto" liegt die offene Team-Einladung. */
+  offen: boolean;
 }
 
 function eigene(stand: Stand): Mitgliedschaft | undefined {
@@ -101,6 +105,7 @@ async function ohneStack(page: Page, start: Partial<Stand> = {}): Promise<Stand>
     einloesen: [],
     beitreten: [],
     verlassen: [],
+    offen: false,
     ...start,
   };
   await page.route('**/api/**', (anfrage: Route) => {
@@ -145,14 +150,14 @@ async function ohneStack(page: Page, start: Partial<Stand> = {}): Promise<Stand>
       if (!einloesbar || !stand.teamsAn) {
         return anfrage.fulfill({ json: { einloesbar } });
       }
-      const beitritt_offen = angemeldet && anfrage.request().postDataJSON().beitrittsmarke === MARKE;
-      return anfrage.fulfill({ json: { einloesbar, team: teamBeimPruefen(stand), beitritt_offen } });
+      return anfrage.fulfill({ json: { einloesbar, team: teamBeimPruefen(stand) } });
     }
     if (pfad === '/api/v1/einladungen/einloesen') {
       const body = anfrage.request().postDataJSON();
       stand.einloesen.push(body);
-      // Neues Konto "neu-konto"; hier entsteht nie eine Mitgliedschaft, nur die Marke
-      return anfrage.fulfill({ status: 202, json: { success: true, beitrittsmarke: stand.teamsAn ? MARKE : null } });
+      // Neues Konto "neu-konto"; hier entsteht nie eine Mitgliedschaft, nur die offene Einladung
+      stand.offen = stand.teamsAn;
+      return anfrage.fulfill({ status: 202, json: { success: true } });
     }
     if (pfad === '/api/v1/einladungen/beitreten') {
       const body = anfrage.request().postDataJSON();
@@ -160,9 +165,19 @@ async function ohneStack(page: Page, start: Partial<Stand> = {}): Promise<Stand>
       if (!angemeldet) return anfrage.fulfill({ status: 401, json: {} });
       if (!stand.teamsAn) return anfrage.fulfill({ status: 404, json: {} });
       if (body.einwilligung !== true) return anfrage.fulfill({ status: 422, json: {} });
+      if (stand.konto === 'neu-konto') stand.offen = false;
       const vorhanden = eigene(stand);
       const m = vorhanden ?? mitgliedWerden(stand, stand.konto!);
       return anfrage.fulfill({ json: { team: TEAM, nummer: m.nummer, neu: !vorhanden } });
+    }
+    if (pfad === OFFENE && methode === 'GET') {
+      if (!angemeldet) return anfrage.fulfill({ status: 401, json: {} });
+      const offen = stand.offen && stand.konto === 'neu-konto';
+      return anfrage.fulfill({ json: { einladungen: offen ? [{ code: CODE, team: teamBeimPruefen(stand) }] : [] } });
+    }
+    if (pfad.startsWith(`${OFFENE}/`) && methode === 'DELETE') {
+      stand.offen = false;
+      return anfrage.fulfill({ status: 204, body: '' });
     }
     if (pfad === '/api/v1/teams/meine' && methode === 'GET') {
       if (!angemeldet) return anfrage.fulfill({ status: 401, json: {} });
@@ -257,9 +272,9 @@ test.describe('Teams über Einladungslinks', () => {
     await expect(page.getByTestId('team-nach-mail')).toBeVisible();
     expect(stand.einloesen).toEqual([{ code: CODE, email: 'neu@example.org', vorname: 'Erika', nachname: 'Muster' }]);
     expect(stand.mitgliedschaften).toHaveLength(ANDERE);
-    // Merker für den Rücksprung: Code und Beitrittsmarke, kein Teamname
+    // Merker für den Rücksprung: Code und Ablauf, kein Teamname
     const merker = await page.evaluate((s) => localStorage.getItem(s), MERKER);
-    expect(JSON.parse(merker!)).toMatchObject({ code: CODE, marke: MARKE });
+    expect(Object.keys(JSON.parse(merker!)).sort()).toEqual(['bis', 'code']);
     expect(merker).not.toContain(TEAM.name);
 
     await nachMailAngemeldet(page, stand);
@@ -274,7 +289,7 @@ test.describe('Teams über Einladungslinks', () => {
     const ergebnis = page.getByTestId('team-ergebnis');
     await expect(ergebnis).toHaveText(`Neu in deiner Sammlung: Team ${TEAM.name}, Nr. ${ANDERE + 1}`);
     expect(stand.beitreten).toEqual([
-      { code: CODE, einwilligung: true, einwilligung_kennung: KENNUNG, oeffentlich: false, beitrittsmarke: MARKE },
+      { code: CODE, einwilligung: true, einwilligung_kennung: KENNUNG, oeffentlich: false },
     ]);
     // Der Merker ist nach dem Beitritt weg
     expect(await page.evaluate((s) => localStorage.getItem(s), MERKER)).toBeNull();
@@ -305,7 +320,9 @@ test.describe('Teams über Einladungslinks', () => {
 
     await nachMailAngemeldet(page, stand);
     await page.getByTestId('team-kasten').getByRole('button', { name: KNOPF_NEIN }).click();
-    await expect(page.getByRole('heading', { name: 'Ohne Team weiter' })).toBeVisible();
+    // Offene Einladung am Konto: „Nein“ löscht sie und es geht gleich weiter
+    await expect(page).toHaveURL(/\/search$/);
+    expect(stand.offen).toBe(false);
     expect(await page.evaluate((s) => localStorage.getItem(s), MERKER)).toBeNull();
     expect(stand.mitgliedschaften).toHaveLength(ANDERE);
 
@@ -315,6 +332,25 @@ test.describe('Teams über Einladungslinks', () => {
     await expect(meine.getByTestId('team')).toHaveCount(0);
     expect(stand.beitreten).toEqual([]);
     await bild('teams-ohne-team-meine-teams', true);
+  });
+
+  test('anderer Browser: nach der Anmeldung fragt die App selbst', async ({ page, bild }) => {
+    const stand = await ohneStack(page);
+    await page.goto(`/einladung#${CODE}`);
+    await formularAusfuellen(page);
+    await page.getByRole('button', { name: 'Konto anlegen' }).click();
+    await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
+    // Wie in einem anderen Browser: kein Merker, kein Verlaufseintrag
+    await page.evaluate(() => localStorage.clear());
+
+    stand.konto = 'neu-konto';
+    await page.goto('/search');
+    await expect(page).toHaveURL(/\/einladung$/);
+    await page.getByTestId('team-kasten').getByRole('button', { name: KNOPF_JA }).click();
+    await expect(page.getByTestId('team-ergebnis')).toContainText(`Team ${TEAM.name}`);
+    await bild('teams-anderer-browser');
+    await page.getByTestId('weiter').click();
+    await expect(page).toHaveURL(/\/search$/);
   });
 
   test('angemeldet beitreten, beim zweiten Mal „schon dabei“, dann Team verlassen', async ({ page, bild }) => {

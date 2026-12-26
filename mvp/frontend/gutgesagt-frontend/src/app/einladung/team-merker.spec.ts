@@ -9,21 +9,14 @@ import {
 describe('team-merker', () => {
   afterEach(() => localStorage.clear());
 
-  it('legt Code und Beitrittsmarke ab und liest sie wieder', () => {
-    teamMerkerAblegen({ code: 'Abc', marke: 'Marke1' }, 1000);
+  it('legt nur Code und Ablauf ab und liest den Code wieder', () => {
+    teamMerkerAblegen({ code: 'Abc' }, 1000);
 
-    expect(teamMerkerLesen(1000)).toEqual({ code: 'Abc', marke: 'Marke1' });
+    expect(teamMerkerLesen(1000)).toEqual({ code: 'Abc' });
     expect(JSON.parse(localStorage.getItem(TEAM_MERKER_SCHLUESSEL)!)).toEqual({
       code: 'Abc',
-      marke: 'Marke1',
       bis: 1000 + TEAM_MERKER_DAUER_MS,
     });
-  });
-
-  it('kommt ohne Marke aus', () => {
-    teamMerkerAblegen({ code: 'Abc' });
-
-    expect(teamMerkerLesen()).toEqual({ code: 'Abc' });
   });
 
   it('liest einen Eintrag im früheren Format als „nur Code“', () => {
@@ -52,10 +45,10 @@ describe('team-merker', () => {
   });
 
   it('bleibt beim Lesen liegen, bis er gelöscht wird', () => {
-    teamMerkerAblegen({ code: 'Abc', marke: 'Marke1' });
+    teamMerkerAblegen({ code: 'Abc' });
 
-    expect(teamMerkerLesen()?.marke).toBe('Marke1');
-    expect(teamMerkerLesen()?.marke).toBe('Marke1');
+    expect(teamMerkerLesen()?.code).toBe('Abc');
+    expect(teamMerkerLesen()?.code).toBe('Abc');
     teamMerkerLoeschen();
     expect(teamMerkerLesen()).toBeNull();
   });

@@ -85,7 +85,7 @@
     <!-- Die Frage „Ins Team?“ samt Einwilligung: erst das Konto, dann das Team -->
     <ng-template #teamFrage>
       @if (team) {
-        <h2 id="team-gruss" class="team-ueberschrift" tabindex="-1" data-testid="team-frage">Ins Team?</h2>
+        <h2 #ueberschrift id="team-gruss" class="team-ueberschrift" tabindex="-1" data-testid="team-frage">Ins Team?</h2>
         <div class="team-kasten">
           <p *ngIf="wortlautNeu" class="team-hinweis" role="alert" data-testid="team-wortlaut-neu">
             Der Text der Einwilligung hat sich inzwischen geändert. Gespeichert ist noch nichts: Lies ihn
@@ -145,6 +145,7 @@
            [routerLink]="ersterSpruch.ziel" [fragment]="ersterSpruch.fragment">{{ ersterSpruch.knopf }}</a>
         <a mat-stroked-button data-testid="zu-meinen-teams" [routerLink]="routen.FORTSCHRITT" [queryParams]="teamsReiter">Zu meinen Teams</a>
         <a mat-stroked-button *ngIf="ersteUebungDa" data-testid="erste-uebung" [routerLink]="routen.UEBEN">Erste Übung (1 Minute)</a>
+        <button mat-stroked-button type="button" *ngIf="weiterDa" data-testid="weiter" (click)="weiter()">Weiter</button>
       </div>
       <!-- Verhaltensregeln kurz beim Beitritt, ohne Bestätigungsklick (14.12.2026, shared/leitbild.ts) -->
       <section *ngIf="beitritt.neu" class="miteinander" aria-labelledby="einladung-miteinander" data-testid="verhaltensregeln">
@@ -159,6 +160,7 @@
       <h2 #ueberschrift tabindex="-1" class="team-ueberschrift">Ohne Team weiter</h2>
       <p>Gut, wir speichern kein Team. Solange der Link gilt, kannst du ihn später noch einmal öffnen.</p>
       <a mat-raised-button color="primary" [routerLink]="routen.SEARCH">Zur Suche</a>
+      <button mat-stroked-button type="button" *ngIf="weiterDa" data-testid="weiter" (click)="weiter()">Weiter</button>
     </ng-container>
 
     <ng-container *ngIf="stand === 'schon_konto'">
@@ -168,6 +170,7 @@
         weiter, der noch keins hat.
       </p>
       <a mat-raised-button color="primary" [routerLink]="routen.SEARCH">Zur Suche</a>
+      <button mat-stroked-button type="button" *ngIf="weiterDa" data-testid="weiter" (click)="weiter()">Weiter</button>
     </ng-container>
 
     <ng-container *ngIf="stand === 'kein_team'">
@@ -178,6 +181,7 @@
         hast, nach einem neuen.
       </p>
       <a mat-raised-button color="primary" [routerLink]="routen.SEARCH">Zur Suche</a>
+      <button mat-stroked-button type="button" *ngIf="weiterDa" data-testid="weiter" (click)="weiter()">Weiter</button>
     </ng-container>
 
     <ng-container *ngIf="stand === 'beitritt_fehler'" [ngSwitch]="beitrittFehler">
@@ -227,8 +231,9 @@
       </mat-form-field>
       <p class="hinweis" id="mail-hinweis">Per Mail legst du dein Passwort fest.</p>
       <p *ngIf="team" class="hinweis" data-testid="team-spaeter">
-        Ob du ins Team {{ team.name }} willst, fragen wir dich nach deiner ersten Anmeldung. Bis dahin
-        speichern wir nicht, dass du in diesem Team bist.
+        Ob du ins Team {{ team.name }} willst, fragen wir dich nach deiner ersten Anmeldung. Bis du
+        antwortest, höchstens 14 Tage, merken wir uns an deinem neuen Konto, dass diese
+        Team-Einladung noch offen ist.
       </p>
       <p class="fussnote">
         Mit dem Konto gelten die <a routerLink="/nutzungsbedingungen">Nutzungsbedingungen</a>; mehr
@@ -272,9 +277,8 @@
         gilt drei Tage. Danach meldest du dich gleich an.
       </p>
       <p *ngIf="team" data-testid="team-nach-mail">
-        Nach dem Anmelden fragen wir dich hier, ob du ins Team {{ team.name }} willst. Noch ist nicht
-        gespeichert, dass du dabei bist. Landest du nach dem Anmelden nicht wieder hier, öffne den Link
-        der Einladung noch einmal. Gilt er dann nicht mehr, frag nach einem neuen.
+        Noch ist nicht gespeichert, dass du in diesem Team bist. Nach deiner ersten Anmeldung fragen
+        wir dich.
       </p>
       <!-- Betreff = executeActionsSubject in keycloak-theme/gutgesagt/email/messages/messages_de.properties -->
       <p data-testid="spam-hinweis">

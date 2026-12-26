@@ -4,15 +4,16 @@
  * Der Code steht nur im Browser (hier und im Verlaufseintrag der Einladungsseite), nie in einer
  * Adresse, die BFF oder Keycloak protokollieren.
  *
- * Abgelegt werden nur der Code, nach dem Anlegen eines Kontos die Beitrittsmarke (GLOSSARY
- * „Beitrittsmarke“: Damit zählt der Beitritt nicht als zweite Einlösung) und bis wann der
- * Eintrag gilt: keine Antwort zum Team, kein Teamname, keine Nummer. Der Merker löst nie
+ * Abgelegt werden nur der Code und bis wann der Eintrag gilt: keine Antwort zum Team, kein
+ * Teamname, keine Nummer. Für ein neu angelegtes Konto merkt sich der Server die offene
+ * Team-Einladung selbst (GLOSSARY „Offene Team-Einladung“); dieser Eintrag trägt den Fall, dass
+ * es zur Adresse schon ein Konto gab, denn den kennt der Browser nicht. Der Merker löst nie
  * selbst einen Beitritt aus, denn angemeldet kann auf einem geteilten Gerät jemand anderes sein.
- * Er bleibt, bis die Frage beantwortet ist oder die Seite gesagt hat, dass die Einladung nicht
- * mehr gilt (auch über Neuladen), und gilt so lange wie der
- * Link in der Mail (MAIL_GUELTIG_SEKUNDEN in keycloak_konten.py).
+ * Er bleibt, bis die Frage beantwortet ist, die offene Einladung am Konto sie übernimmt oder
+ * die Seite gesagt hat, dass die Einladung nicht mehr gilt (auch über Neuladen), und gilt so
+ * lange wie der Link in der Mail (MAIL_GUELTIG_SEKUNDEN in keycloak_konten.py).
  *
- * Ältere Einträge (mit „kennung“ und „oeffentlich“) gelten weiter, aber nur mit ihrem Code.
+ * Ältere Einträge mit weiteren Feldern gelten weiter, aber nur mit ihrem Code.
  *
  * localStorage statt sessionStorage: Der Link in der Mail öffnet meist einen neuen Tab.
  * Ein gesperrter Speicher wirft nicht; dann bleibt es beim Stand auf dem Server.
@@ -22,8 +23,6 @@ export const TEAM_MERKER_DAUER_MS = 3 * 24 * 60 * 60 * 1000;
 
 export interface TeamMerker {
   code: string;
-  /** Beitrittsmarke aus der Antwort von /einloesen; fehlt ohne Kontoanlage. */
-  marke?: string;
 }
 
 interface Abgelegt extends TeamMerker {
@@ -31,11 +30,7 @@ interface Abgelegt extends TeamMerker {
 }
 
 export function teamMerkerAblegen(merker: TeamMerker, jetzt = Date.now()): void {
-  const abgelegt: Abgelegt = {
-    code: merker.code,
-    ...(merker.marke ? { marke: merker.marke } : {}),
-    bis: jetzt + TEAM_MERKER_DAUER_MS,
-  };
+  const abgelegt: Abgelegt = { code: merker.code, bis: jetzt + TEAM_MERKER_DAUER_MS };
   try {
     localStorage.setItem(TEAM_MERKER_SCHLUESSEL, JSON.stringify(abgelegt));
   } catch {
@@ -67,7 +62,7 @@ export function teamMerkerLesen(jetzt = Date.now()): TeamMerker | null {
     const gueltig =
       typeof m.code === 'string' && m.code.length > 0 && typeof m.bis === 'number' && m.bis > jetzt;
     if (gueltig) {
-      return { code: m.code!, ...(typeof m.marke === 'string' && m.marke ? { marke: m.marke } : {}) };
+      return { code: m.code! };
     }
   } catch {
     // kaputt: wie abgelaufen

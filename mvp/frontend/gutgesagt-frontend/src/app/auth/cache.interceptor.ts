@@ -75,6 +75,8 @@ export function nurLesend(): { context: HttpContext } {
 const NIE_CACHEN = [
   '/api/v1/rawinput/',
   '/api/check-session',
+  // Nach Ja oder Nein darf keine alte Liste wiederkommen.
+  '/api/v1/teams/offene-einladungen',
   '/api/user-info',
   '/api/v1/statement/unbeantwortet',
   '/api/v1/moderation/suchanfragen',

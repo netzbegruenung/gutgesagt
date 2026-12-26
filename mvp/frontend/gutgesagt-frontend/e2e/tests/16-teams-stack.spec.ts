@@ -48,8 +48,8 @@ function zeilen(konto: string): string[] {
   return aus ? aus.split('\n') : [];
 }
 
-function marken(): number {
-  return Number(sql('SELECT count(*) FROM einladung_beitrittsmarken'));
+function offene(konto: string): number {
+  return Number(sql(`SELECT count(*) FROM offene_team_einladungen WHERE konto_kennung = '${konto}'`));
 }
 
 function einloesungen(team: string): number {
@@ -154,9 +154,9 @@ test.describe('Teams gegen den echten Stack', () => {
     await formular(page, NEU1.email);
     await page.getByRole('button', { name: 'Konto anlegen' }).click();
     await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
-    // Beim Einlösen entsteht keine Mitgliedschaft, nur die Marke
+    // Beim Einlösen entsteht keine Mitgliedschaft, nur die offene Einladung am neuen Konto
     expect(zeilen(NEU1.id)).toEqual([]);
-    expect(marken()).toBe(1);
+    expect(offene(NEU1.id)).toBe(1);
     // Kein Bezug zur Einladung: die Tabelle hat keine Spalte dafür
     expect(
       sql(`SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_name = 'team_mitgliedschaften'`),
@@ -184,9 +184,9 @@ test.describe('Teams gegen den echten Stack', () => {
     await expect(team).toContainText(TEAM_A.name);
     await expect(team).toContainText('Nr. 1');
     await bild('meine-teams', true);
-    // Ein Eintrag, die Marke ist verbraucht und der Beitritt zählt nicht noch einmal
+    // Ein Eintrag, die offene Einladung ist weg und der Beitritt zählt nicht noch einmal
     expect(zeilen(NEU1.id)).toEqual([`${TEAM_A.name}|${TEAM_A.saison}|1|${KENNUNG}`]);
-    expect(marken()).toBe(0);
+    expect(offene(NEU1.id)).toBe(0);
     expect(einloesungen(TEAM_A.name)).toBe(1);
   });
 

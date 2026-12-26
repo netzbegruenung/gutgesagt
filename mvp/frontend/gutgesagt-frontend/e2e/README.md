@@ -67,7 +67,7 @@ docker compose -p gg-saal -f docker-compose.dev.yml -f docker-compose.saal-stack
 ### Teams gegen den echten Stack (`16-teams-stack`)
 
 Spielt Teams über Einladungslinks mit Frontend, BFF, Suchdienst und PostgreSQL durch: Teamlink im
-Admin-Formular anlegen, neues Konto mit „Ja“ erst nach der Anmeldung (Beitrittsmarke, Nummer,
+Admin-Formular anlegen, neues Konto mit „Ja“ erst nach der Anmeldung (offene Team-Einladung, Nummer,
 „Meine Teams“, Zeile in `team_mitgliedschaften` ohne Bezug zur Einladung), zweites Konto ohne
 Anmeldung (keine Zeile, gezählt), angemeldet
 beitreten und „schon dabei“ ohne zweite Zählung, „Team verlassen“, Kontolöschung über
