@@ -74,6 +74,12 @@ interface Beitritt {
 export const EINLADUNG_PFAD = '/einladung';
 
 /**
+ * Schlüssel im Zustand des Verlaufseintrags (history.state), unter dem der Code liegt. Aus der
+ * Adresse ist er genommen; so übersteht er Neuladen und „Zurück“ (etwa aus der Datenschutzerklärung).
+ */
+export const CODE_IM_VERLAUF = 'einladungCode';
+
+/**
  * 503 mit dieser Begründung (api/v1/einladungen.py): Einlösen ist nicht eingerichtet. Ein 503
  * ohne sie kommt vom Gateway, etwa beim Deploy, und ist vorübergehend.
  */
@@ -187,7 +193,8 @@ export function codeAusEingabe(eingabe: string): string | null {
  * ans Konto, sonst fragte Keycloak beim ersten Anmelden danach; der Link in der Mail
  * bestaetigt die Adresse und fuehrt danach in die Anmeldung (einladung-anmelden). Der Code steht hinter #
  * im Link (einladungslink), damit er in keinem Server-Log landet. Ohne Code, etwa ueber
- * „Einladung einlösen“ auf der Login-Seite, fragt die Seite nach dem Link.
+ * „Einladung einlösen“ auf der Login-Seite, fragt die Seite nach dem Link. Nach dem Lesen steht
+ * der Code nicht mehr in der Adresse, sondern im Verlaufseintrag (CODE_IM_VERLAUF).
  *
  * Teams: Liefert /pruefen ein Team, steht über dem Formular ein Kopf mit Team und Nummer und
  * unter den Feldern der Hinweis, dass nach der ersten Anmeldung gefragt wird. Beim Einlösen
@@ -335,27 +342,38 @@ export class EinladungComponent implements OnInit {
   ) {}
 
   ngOnInit() {
-    const code = (this.route.snapshot.fragment ?? '').trim();
+    // Aus dem Link, sonst nach Neuladen oder „Zurück“ aus dem Verlaufseintrag, sonst beim
+    // Rücksprung nach Mail und Anmeldung (einladung-anmelden) aus dem Merker
+    const code = (this.route.snapshot.fragment ?? '').trim() || this.codeAusVerlauf() || teamMerkerLesen()?.code;
     if (code) {
-      this.codeAusAdresseNehmen();
       this.pruefen(code);
-      return;
-    }
-    // Rücksprung nach Mail und Anmeldung (einladung-anmelden): der Code aus dem Merker
-    const merker = teamMerkerLesen();
-    if (merker) {
-      this.pruefen(merker.code);
       return;
     }
     this.stand = 'eingeben';
   }
 
+  private verlaufZustand(): Record<string, unknown> {
+    const zustand = this.location.getState();
+    return zustand && typeof zustand === 'object' ? (zustand as Record<string, unknown>) : {};
+  }
+
+  private codeAusVerlauf(): string | null {
+    const code = this.verlaufZustand()[CODE_IM_VERLAUF];
+    return typeof code === 'string' && code ? code : null;
+  }
+
   /**
    * Der Code soll nicht in der Adresszeile stehen bleiben (Verlauf, Teilen der Adresse): ohne
-   * Neuladen und ohne neuen Verlaufseintrag entfernen. Die Komponente behält ihn.
+   * Neuladen und ohne neuen Verlaufseintrag aus der Adresse nehmen und in den Zustand des
+   * Eintrags legen; was dort schon steht (Router), bleibt. ``null`` nimmt ihn wieder heraus.
    */
-  private codeAusAdresseNehmen(): void {
-    this.location.replaceState(this.location.path(false), '', this.location.getState());
+  private codeInVerlauf(code: string | null): void {
+    const { [CODE_IM_VERLAUF]: _alt, ...zustand } = this.verlaufZustand();
+    this.location.replaceState(
+      this.location.path(false),
+      '',
+      code ? { ...zustand, [CODE_IM_VERLAUF]: code } : zustand,
+    );
   }
 
   /** Der Merker, nur wenn er zu diesem Code gehört. */
@@ -378,11 +396,14 @@ export class EinladungComponent implements OnInit {
     this.link = '';
     this.linkFalsch = false;
     this.feldFokussieren = true;
+    // Sonst käme nach dem Neuladen wieder die alte Einladung
+    this.codeInVerlauf(null);
     this.stand = 'eingeben';
   }
 
   private pruefen(code: string) {
     this.code = code;
+    this.codeInVerlauf(code);
     this.stand = 'pruefe';
     this.team = null;
     this.teamOeffentlich = false;
@@ -428,7 +449,11 @@ export class EinladungComponent implements OnInit {
         return;
       }
       // Zurück über den Merker, aber hier geht kein Beitritt mehr.
-      this.stand = angemeldet && this.merkerFuer(code) ? 'kein_team' : 'ungueltig';
+      if (angemeldet && this.merkerFuer(code)) {
+        this.keinTeam();
+      } else {
+        this.stand = 'ungueltig';
+      }
       return;
     }
     this.team = antwort.team;
@@ -439,6 +464,12 @@ export class EinladungComponent implements OnInit {
     } else {
       this.angemeldetOhneTeam();
     }
+  }
+
+  /** Die Einladung gilt nicht mehr: Mit dieser Auskunft hat der Merker ausgedient. */
+  private keinTeam(): void {
+    this.merkerVerbrauchen();
+    this.stand = 'kein_team';
   }
 
   private schonImTeam(team: TeamBeimPruefen) {
@@ -538,7 +569,11 @@ export class EinladungComponent implements OnInit {
       error: (e: HttpErrorResponse) => {
         this.ueberschriftFokussieren = true;
         if (e.status === 410) {
-          this.stand = this.merkerFuer(this.code) ? 'kein_team' : 'ungueltig';
+          if (this.merkerFuer(this.code)) {
+            this.keinTeam();
+          } else {
+            this.stand = 'ungueltig';
+          }
         } else if (wortlautBeimBeitretenVeraltet(e)) {
           this.wortlautNeuHolen();
         } else if (e.status === 404 || e.status === 409) {

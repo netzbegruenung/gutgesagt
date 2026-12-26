@@ -1,13 +1,15 @@
 /**
  * Trägt eine Einladung mit Team über den Umweg Mail → Passwort → Anmeldung zurück auf
  * /einladung (einladung-anmelden), damit die Person dort gefragt wird, ob sie ins Team will.
- * Der Code steht nur hier im Browser, nie in einer Adresse, die BFF oder Keycloak protokollieren.
+ * Der Code steht nur im Browser (hier und im Verlaufseintrag der Einladungsseite), nie in einer
+ * Adresse, die BFF oder Keycloak protokollieren.
  *
  * Abgelegt werden nur der Code, nach dem Anlegen eines Kontos die Beitrittsmarke (GLOSSARY
  * „Beitrittsmarke“: Damit zählt der Beitritt nicht als zweite Einlösung) und bis wann der
  * Eintrag gilt: keine Antwort zum Team, kein Teamname, keine Nummer. Der Merker löst nie
  * selbst einen Beitritt aus, denn angemeldet kann auf einem geteilten Gerät jemand anderes sein.
- * Er bleibt, bis die Frage beantwortet ist (auch über Neuladen), und gilt so lange wie der
+ * Er bleibt, bis die Frage beantwortet ist oder die Seite gesagt hat, dass die Einladung nicht
+ * mehr gilt (auch über Neuladen), und gilt so lange wie der
  * Link in der Mail (MAIL_GUELTIG_SEKUNDEN in keycloak_konten.py).
  *
  * Ältere Einträge (mit „kennung“ und „oeffentlich“) gelten weiter, aber nur mit ihrem Code.

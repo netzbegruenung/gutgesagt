@@ -356,6 +356,8 @@ describe('EinladungComponent mit Team', () => {
       expect(ersetzen.calls.mostRecent().args.slice(0, 2)).toEqual(['/einladung', '']);
       expect(pfad).toHaveBeenCalledWith(false);
       expect(gehen).not.toHaveBeenCalled();
+      // Er liegt jetzt im Verlaufseintrag
+      expect(ersetzen.calls.mostRecent().args[2]).toEqual(jasmine.objectContaining({ einladungCode: 'Code123' }));
       // Der Code lebt in der Seite weiter
       pruefen({ einloesbar: true, team: team() });
       formularAusfuellen();
@@ -363,6 +365,48 @@ describe('EinladungComponent mit Team', () => {
       const anfrage = http.expectOne(`${URL}/einloesen`);
       expect(anfrage.request.body.code).toBe('Code123');
       anfrage.flush({ success: true }, { status: 202, statusText: 'Accepted' });
+    });
+  });
+
+  describe('Code im Verlaufseintrag (Neuladen, Zurück)', () => {
+    function verlauf(zustand: unknown) {
+      spyOn(Location.prototype, 'getState').and.returnValue(zustand);
+      return spyOn(Location.prototype, 'replaceState');
+    }
+
+    it('startet ohne Fragment mit dem Code aus dem Verlaufseintrag', () => {
+      verlauf({ einladungCode: 'Code123' });
+      starten(null);
+      pruefen({ einloesbar: true, team: team() }, true);
+
+      expect(el().querySelector('[data-testid="team-ja"]')).not.toBeNull();
+    });
+
+    it('legt den Code ab und behält, was schon im Zustand steht', () => {
+      const ersetzen = verlauf({ navigationId: 3 });
+      starten('Code123');
+
+      expect(ersetzen.calls.mostRecent().args[2]).toEqual({ navigationId: 3, einladungCode: 'Code123' });
+      pruefen({ einloesbar: true, team: team() });
+    });
+
+    it('nimmt den Code aus dem Fragment vor dem im Zustand', () => {
+      const ersetzen = verlauf({ einladungCode: 'Alt456' });
+      starten('Code123');
+
+      expect(ersetzen.calls.mostRecent().args[2]).toEqual({ einladungCode: 'Code123' });
+      pruefen({ einloesbar: true, team: team() });
+    });
+
+    it('„Anderen Link einfügen“ nimmt den Code wieder heraus', () => {
+      const ersetzen = verlauf({ navigationId: 3, einladungCode: 'Code123' });
+      starten(null);
+      pruefen({ einloesbar: false, team: null });
+
+      fixture.componentInstance.andererLink();
+      fixture.detectChanges();
+
+      expect(ersetzen.calls.mostRecent().args[2]).toEqual({ navigationId: 3 });
     });
   });
 
@@ -747,6 +791,20 @@ describe('EinladungComponent mit Team', () => {
         'Diese Einladung gilt inzwischen nicht mehr, deshalb kannst du hier nicht mehr beitreten. ' +
           'Wir haben nicht gespeichert, dass du in diesem Team bist.',
       );
+      // Die Auskunft ist gegeben: /einladung führt nicht wieder hierher
+      expect(teamMerkerLesen()).toBeNull();
+    });
+
+    it('löscht den Merker auch, wenn erst das Beitreten die Einladung nicht mehr gelten lässt', () => {
+      teamMerkerAblegen({ code: 'Code123', marke: 'Marke1' });
+      starten(null);
+      pruefen({ einloesbar: true, team: team() }, true, 'Marke1');
+      klick('team-ja');
+      http.expectOne(`${URL}/beitreten`).flush('weg', { status: 410, statusText: 'Gone' });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="kein-team"]')).not.toBeNull();
+      expect(teamMerkerLesen()).toBeNull();
     });
 
     it('zeigt einem Mitglied auch bei aufgebrauchtem Link das Team und löscht den Merker', () => {

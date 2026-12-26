@@ -8,8 +8,9 @@ import { TEAM_MOTIVE as MOTIV_LISTE, TeamArt, motivBild } from '../teams/teams';
 
 /**
  * Das Team an einer einlösbaren Einladung, nur bei wirksamem Schalter teams. Ist die
- * Einladung nicht mehr einlösbar, kommt es nur für ein angemeldetes Mitglied (mit
- * eigene_nummer), damit es „Du bist schon dabei“ sieht.
+ * Einladung nicht mehr einlösbar, kommt es nur angemeldet: für ein Mitglied (mit
+ * eigene_nummer), damit es „Du bist schon dabei“ sieht, oder mit gültiger Beitrittsmarke
+ * (beitritt_offen), damit die Frage noch kommt.
  */
 export interface TeamBeimPruefen {
   name: string;
