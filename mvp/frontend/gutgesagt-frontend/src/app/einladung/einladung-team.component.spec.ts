@@ -300,6 +300,10 @@ describe('EinladungComponent mit Team', () => {
           'Kommt keine Frage, etwa weil du schon ein Konto hattest, öffne den Link der Einladung angemeldet noch ' +
           'einmal. Gilt er dann nicht mehr, frag nach einem neuen.',
       );
+      // „Schon ein Konto“ steht beim Teamlink nur einmal
+      const seite = el().textContent!.replace(/\s+/g, ' ');
+      expect(seite).toContain('Auch dort nichts? Dann melde dich an');
+      expect(seite.match(/schon ein Konto/g)!.length).toBe(1);
       const link = Array.from(el().querySelectorAll('a')).find((a) => a.textContent?.includes('melde dich an'))!;
       link.click();
       expect(router.navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/einladung' } });

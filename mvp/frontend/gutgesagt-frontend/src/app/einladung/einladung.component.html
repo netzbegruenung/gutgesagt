@@ -293,7 +293,7 @@
         Passwort fest“. Liegt die Mail dort, markier sie als „Kein Spam“, dann geht auch der Knopf darin.
       </p>
       <p>
-        Auch dort nichts, oder gab es schon ein Konto mit dieser Adresse? Dann
+        Auch dort nichts<ng-container *ngIf="!team">, oder gab es schon ein Konto mit dieser Adresse</ng-container>? Dann
         <a href="/login" (click)="anmeldenNachSenden()">melde dich an</a> und nutze dort, falls nötig,
         „Passwort vergessen“.
       </p>
