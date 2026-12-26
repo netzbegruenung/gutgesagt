@@ -97,19 +97,34 @@
   background: var(--akzent-tanne);
 }
 
+/* Der Ring wächst von 8 auf 20 px und verblasst. Als Scheibe mit transform und opacity statt
+   box-shadow: Das übernimmt der Browser ohne Stil und Neuzeichnen in jedem Bild. Sie liegt über
+   dem Punkt, was bei gleicher Farbe nichts ändert */
 @media (prefers-reduced-motion: no-preference) {
   .reiter-neu {
+    position: relative;
+  }
+
+  .reiter-neu::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    background: var(--akzent-tanne);
+    pointer-events: none;
     animation: reiter-neu-puls 1.8s ease-out infinite;
   }
 }
 
 @keyframes reiter-neu-puls {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--akzent-tanne) 60%, transparent);
+    opacity: 0.6;
+    transform: scale(0.4);
   }
   70%,
   100% {
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--akzent-tanne) 0%, transparent);
+    opacity: 0;
+    transform: scale(1);
   }
 }
 
