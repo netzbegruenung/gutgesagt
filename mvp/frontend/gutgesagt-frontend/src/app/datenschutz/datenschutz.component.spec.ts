@@ -1149,6 +1149,9 @@ describe('DatenschutzComponent', () => {
           'und einen abgelaufenen Eintrag beim nächsten Aufruf der Einladung (§ 25 Abs. 2 Nr. 2 TDDDG).'
       );
       expect(text).toContain(
+        'Wir löschen ihn auch, wenn du dich abmeldest oder sich in diesem Browser ein anderes Konto anmeldet.'
+      );
+      expect(text).toContain(
         'Öffnest du eine Einladung, steht ihr Code außerdem im Verlaufseintrag dieses Tabs, damit er beim Neuladen ' +
           'und bei „Zurück“ nicht verloren geht. Sagst du zum Team nein oder fügst du einen anderen Link ein, ' +
           'nehmen wir ihn aus dem gerade geöffneten Verlaufseintrag; sonst, auch in früheren Einträgen dieses Tabs, ' +
