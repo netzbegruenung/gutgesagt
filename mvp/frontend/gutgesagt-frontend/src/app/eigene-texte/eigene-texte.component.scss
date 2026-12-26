@@ -63,6 +63,28 @@ ul {
 .zustimmung {
   display: block;
   margin: 16px 0;
+
+  // Langer Text: Kästchen an der ersten Zeile, nicht in der Mitte des Absatzes
+  ::ng-deep .mdc-form-field {
+    align-items: flex-start;
+  }
+
+  ::ng-deep .mdc-label {
+    padding-top: 8px;
+    line-height: 1.5;
+  }
+}
+
+// Ein Häkchen, das löscht, trägt die Gefahrenfarbe wie der Rand der gewählten Karte, nicht das
+// Grün für „gut“. Haken in --flaeche: Weiß auf #c62828 5,62:1, im Dunklen Anthrazit auf #ff8a80.
+mat-checkbox.gefahr {
+  --mat-checkbox-selected-icon-color: var(--fehler);
+  --mat-checkbox-selected-hover-icon-color: var(--fehler);
+  --mat-checkbox-selected-focus-icon-color: var(--fehler);
+  --mat-checkbox-selected-checkmark-color: var(--flaeche);
+  --mat-checkbox-selected-hover-state-layer-color: var(--fehler);
+  --mat-checkbox-selected-focus-state-layer-color: var(--fehler);
+  --mat-checkbox-selected-pressed-state-layer-color: var(--fehler);
 }
 
 .knoepfe {

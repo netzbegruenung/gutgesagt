@@ -7,15 +7,23 @@ import { EigenerText, TextArt } from './eigene-texte.service';
  */
 export const LOESCH_FASSUNG = '2026-12-24';
 
+/**
+ * Die Einleitung in drei Absätzen: was in jedem Fall wegfällt, was die Person wählt, worauf sie
+ * achtet. Zusammen mit je einem Leerzeichen ergeben sie den Wortlaut der rechtlichen Einschätzung.
+ */
+const EINLEITUNG_ABSAETZE = [
+  'Hier siehst du, was du geschrieben hast. Deine Einwürfe löschen wir in jedem Fall, samt der Sätze anderer daran.',
+  'Von den Texten hier löschen wir ganz, was du anhakst. Der Rest bleibt ohne deinen Namen stehen.',
+  'Ein Text kann trotzdem verraten, wer du bist, etwa durch Namen, ein Amt mit Ort, eigene Erlebnisse oder ' +
+    'Kontaktdaten, und er kann zeigen, wie du politisch denkst. Nennt ein Text andere Menschen, hak ihn auch an. ' +
+    'Du musst nicht wählen; dann sehen wir deine Texte selbst durch.',
+] as const;
+
 /** Wortlaut der rechtlichen Einschätzung (23.12.2026); nur mit ihr ändern. */
 export const EIGENE_TEXTE = {
   titel: 'Was soll ganz weg?',
-  einleitung:
-    'Hier siehst du, was du geschrieben hast. Deine Einwürfe löschen wir in jedem Fall, samt der Sätze anderer daran. ' +
-    'Von den Texten hier löschen wir ganz, was du anhakst. Der Rest bleibt ohne deinen Namen stehen. Ein Text kann ' +
-    'trotzdem verraten, wer du bist, etwa durch Namen, ein Amt mit Ort, eigene Erlebnisse oder Kontaktdaten, und er ' +
-    'kann zeigen, wie du politisch denkst. Nennt ein Text andere Menschen, hak ihn auch an. Du musst nicht wählen; ' +
-    'dann sehen wir deine Texte selbst durch.',
+  einleitung: EINLEITUNG_ABSAETZE.join(' '),
+  einleitungAbsaetze: EINLEITUNG_ABSAETZE,
   achtHinweis: 'Achte auch auf deinen Kontonamen und auf Bilder.',
   alle: 'Alle ganz löschen',
   auswahl: 'Weiter mit meiner Auswahl',

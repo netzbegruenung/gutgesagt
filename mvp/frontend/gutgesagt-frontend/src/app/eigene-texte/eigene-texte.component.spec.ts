@@ -77,10 +77,21 @@ describe('EigeneTexteComponent', () => {
     starten([text('a'), text('s', 'satz'), text('w', 'einwurf')]);
 
     for (const id of ['a', 's', 'w']) expect(el().textContent).toContain(`Voller Wortlaut ${id}`);
-    expect(el().textContent).toContain(EIGENE_TEXTE.einleitung);
+    const absaetze = Array.from(el().querySelectorAll('p')).map(p => p.textContent?.trim());
+    for (const absatz of EIGENE_TEXTE.einleitungAbsaetze) expect(absaetze).toContain(absatz);
     expect(el().querySelectorAll('li input').length).toBe(2);
     expect(el().querySelectorAll('input:checked').length).toBe(0);
     expect(el().textContent).toContain('Wird in jedem Fall gelöscht');
+  });
+
+  it('die Absätze ergeben zusammen den Wortlaut der rechtlichen Einschätzung', () => {
+    expect(EIGENE_TEXTE.einleitung).toBe(
+      'Hier siehst du, was du geschrieben hast. Deine Einwürfe löschen wir in jedem Fall, samt der Sätze anderer daran. ' +
+        'Von den Texten hier löschen wir ganz, was du anhakst. Der Rest bleibt ohne deinen Namen stehen. Ein Text kann ' +
+        'trotzdem verraten, wer du bist, etwa durch Namen, ein Amt mit Ort, eigene Erlebnisse oder Kontaktdaten, und er ' +
+        'kann zeigen, wie du politisch denkst. Nennt ein Text andere Menschen, hak ihn auch an. Du musst nicht wählen; ' +
+        'dann sehen wir deine Texte selbst durch.',
+    );
   });
 
   it('ohne eigenes Häkchen lässt sich der Rest nicht bestätigen', () => {

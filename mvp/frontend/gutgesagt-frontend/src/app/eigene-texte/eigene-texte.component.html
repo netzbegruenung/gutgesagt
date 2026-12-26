@@ -47,13 +47,15 @@
           <button mat-flat-button color="primary" type="button" (click)="zusammenfassen()">Weiter</button>
         </div>
       } @else {
-        <p>{{ texte.einleitung }}</p>
+        @for (absatz of texte.einleitungAbsaetze; track $index) {
+          <p>{{ absatz }}</p>
+        }
         <p>{{ texte.achtHinweis }}</p>
         @for (abschnitt of abschnitte(); track abschnitt.nr) {
           <section class="abschnitt" [attr.aria-labelledby]="'abschnitt-' + abschnitt.nr">
             <h2 [id]="'abschnitt-' + abschnitt.nr">{{ abschnitt.titel }} ({{ abschnitt.anzahl }})</h2>
             @if (abschnitt.waehlbar) {
-              <mat-checkbox class="alle" [checked]="abschnitt.alleGewaehlt"
+              <mat-checkbox class="alle gefahr" [checked]="abschnitt.alleGewaehlt"
                   [indeterminate]="abschnitt.einigeGewaehlt && !abschnitt.alleGewaehlt"
                   (change)="abschnittWaehlen(abschnitt.nr, $event.checked)">
                 Alle in „{{ abschnitt.titel }}“ auswählen
@@ -64,7 +66,8 @@
                 <li [class.gewaehlt]="gewaehlt().has(schluessel(text))" data-testid="eigener-text">
                   <app-eigener-text [text]="text">
                     @if (text.waehlbar) {
-                      <mat-checkbox [checked]="gewaehlt().has(schluessel(text))" (change)="waehlen(text, $event.checked)">
+                      <mat-checkbox class="gefahr" [checked]="gewaehlt().has(schluessel(text))"
+                          (change)="waehlen(text, $event.checked)">
                         Ganz löschen<span class="visually-hidden">: {{ typName(text) }} „{{ text.titel }}“</span>
                       </mat-checkbox>
                     }
