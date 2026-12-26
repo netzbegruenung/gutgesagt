@@ -40,6 +40,7 @@ import {
   NICHT_SICHTBAR,
   STUFEN,
   gueteAus,
+  webadresse,
 } from './karten-daten';
 import { KartenAktionenComponent, KopierVariante } from './karten-aktionen/karten-aktionen.component';
 import { herkunftDomain, mitQuelle, quelleZeile, tragtHerkunftsangaben } from './herkunft-text';
@@ -1173,6 +1174,11 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   /** Die Herkunft als Domain ("lfu.bayern.de", #640, R47). */
   quellenDomain(url: string): string {
     return herkunftDomain(url);
+  }
+
+  /** Die Adresse, wenn die Herkunft eine http- oder https-Adresse ist; sonst wird sie nicht zum Link. */
+  quellenLink(quelle: KartenQuelle): string | undefined {
+    return webadresse(quelle.url);
   }
 
   /** Im Tooltip die volle Adresse, mit Beschreibung davor, wenn es eine gibt. */

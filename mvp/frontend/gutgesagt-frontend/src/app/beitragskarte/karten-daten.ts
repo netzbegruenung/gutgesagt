@@ -39,6 +39,7 @@ export type EinwurfAktion =
 
 export interface KartenQuelle {
   id: string;
+  /** Der gespeicherte Text der Herkunft: meist eine Adresse, auch Freitext. Zum Link nur ueber webadresse(). */
   url?: string;
   beschreibung?: string;
   /** Die Notiz dieses Beitrags, ohne den Text der Herkunft als Ersatz; zum Aendern (#299). */
@@ -299,10 +300,12 @@ function typAusPaket(paket: Suchpaket): string | null {
 }
 
 /**
- * Eine Herkunft wird nur zum Link, wenn sie eine http- oder https-Adresse ist. Der Server
- * sperrt beim Anlegen einzelne Schemata, laesst aber den Rest durch (tel:, intent:,
- * App-Schemata, Text ohne Schema); so etwas oeffnete am Handy fremde Apps oder fuehrte ins
- * Leere. Hier faellt es auf die Zeile ohne Adresse zurueck, auch bei schon gespeicherten.
+ * Die Adresse einer Herkunft, wenn sie eine http- oder https-Adresse ist; sonst nichts. Der
+ * Server sperrt beim Anlegen einzelne Schemata, laesst aber den Rest durch (tel:, intent:,
+ * App-Schemata), und eine Herkunft darf auch Text ohne Adresse sein (GLOSSARY "Herkunft").
+ * Nur was hier durchkommt, wird an Karte und Auswertung zum Link; alles andere steht dort als
+ * Text. ``KartenQuelle.url`` bleibt der gespeicherte Text: Aendern, Zaehlen und Vergleichen
+ * brauchen ihn unveraendert.
  */
 export function webadresse(adresse: string | null | undefined): string | undefined {
   if (!adresse) {
@@ -319,7 +322,7 @@ export function webadresse(adresse: string | null | undefined): string | undefin
 function quelle(referenz: ContentReference): KartenQuelle {
   return {
     id: referenz.reference_id,
-    url: webadresse(referenz.reference_text),
+    url: referenz.reference_text,
     beschreibung: referenz.reference_description || undefined,
     ...(referenz.description ? { notiz: referenz.description } : {}),
   };

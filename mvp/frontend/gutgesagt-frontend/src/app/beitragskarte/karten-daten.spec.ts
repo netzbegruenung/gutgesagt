@@ -75,7 +75,7 @@ describe('karten-daten', () => {
       expect(daten.einwurfAngaben).toBeUndefined();
     });
 
-    it('macht nur http- und https-Adressen zum Link, alles andere bleibt eine Herkunft ohne Adresse', () => {
+    it('behaelt den gespeicherten Text jeder Herkunft, auch ohne Webadresse (Aendern braucht ihn)', () => {
       const daten = ausSuchergebnis(
         paket('commentary_result', {
           references: [
@@ -87,7 +87,13 @@ describe('karten-daten', () => {
         }),
       );
 
-      expect(daten.quellen.map((q) => q.url)).toEqual(['https://example.org/studie', undefined, undefined, undefined]);
+      expect(daten.quellen.map((q) => q.url)).toEqual([
+        'https://example.org/studie',
+        'intent://example.org#Intent;scheme=https;end',
+        'tel:+4930123456',
+        'example.org/ohne-schema',
+      ]);
+      expect(daten.quellen.map((q) => webadresse(q.url))).toEqual(['https://example.org/studie', undefined, undefined, undefined]);
       expect(daten.quellen.map((q) => q.id)).toEqual(['r-1', 'r-2', 'r-3', 'r-4']);
       expect(daten.quellen[1].beschreibung).toBe('App');
     });

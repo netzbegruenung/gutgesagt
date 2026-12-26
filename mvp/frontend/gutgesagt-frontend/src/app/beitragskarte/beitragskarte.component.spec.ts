@@ -458,6 +458,34 @@ describe('BeitragskarteComponent', () => {
       expect(element<HTMLAnchorElement>('.quelle-link').getAttribute('href')).toBe('https://example.org/studie');
     });
 
+    it('verlinkt eine Herkunft nur als http- oder https-Adresse; alles andere steht als Text', () => {
+      zeigen(
+        ausSuchergebnis(
+          paket('commentary_result', {
+            references: [
+              { reference_id: 'r-1', created: '', reference_text: 'https://example.org/studie' },
+              { reference_id: 'r-2', created: '', reference_text: 'Broschüre der Ortsgruppe, Mai 2026' },
+              { reference_id: 'r-3', created: '', reference_text: 'intent://example.org#Intent;scheme=https;end' },
+              { reference_id: 'r-4', created: '', reference_text: 'tel:+4930123456' },
+            ],
+          }),
+        ),
+      );
+
+      const zeilen = Array.from(fixture.nativeElement.querySelectorAll('.quelle')) as HTMLElement[];
+      expect(zeilen.length).toBe(4);
+      expect(zeilen.map((z) => z.querySelector('a')?.getAttribute('href') ?? null)).toEqual([
+        'https://example.org/studie',
+        null,
+        null,
+        null,
+      ]);
+      expect(zeilen[1].querySelector('[data-testid="quelle-ohne-link"]')?.textContent?.trim()).toBe(
+        'Broschüre der Ortsgruppe, Mai 2026',
+      );
+      expect(zeilen[3].textContent).toContain('tel:+4930123456');
+    });
+
     it('zeigt die Herkunft als Domain, die volle Adresse im Tooltip (#640, R47)', () => {
       const url = 'https://www.lfu.bayern.de/natur/vogelschutzwarte/vogelschlag/index.htm';
       zeigen(

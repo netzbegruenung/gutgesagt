@@ -570,7 +570,8 @@ service (`/docs`, `/redoc`, `/openapi.json`); read it at the service itself whil
 
 **Response headers.** The frontend nginx (`nginx.conf`) and the BFF set
 `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`,
-`X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin` on every response.
+`X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin` on every response they
+write (not on a 500 the BFF's web server sends itself after an unhandled exception).
 `Strict-Transport-Security` comes from the reverse proxy in front of both. In `nginx.conf`
 every `location` with its own `add_header` repeats the four lines, because nginx inherits
 `add_header` only into blocks without one (`scripts/tests/test_nginx_schutzkopf.py`).
