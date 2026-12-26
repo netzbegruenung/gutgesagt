@@ -26,8 +26,12 @@ T = TypeVar("T")
 
 KEINE: FrozenSet[str] = frozenset()
 
-# Posts und Bilder sind auch fuer Angemeldete anonym (api/v1/content.py NUR_ANONYM):
-# Fielen sie mit der Person weg, verriete das, welche anonymen Beitraege ihr gehoeren.
+# Posts und Bilder bleiben beim Blockieren sichtbar (Entscheidung Maintainer 10.12.2026, so
+# steht es in der Datenschutzerklaerung). Die fruehere Begruendung hier, sie seien "auch fuer
+# Angemeldete anonym", stimmt nur fuer /content/recent (api/v1/content.py NUR_ANONYM): In der
+# Suche, auf der Beitragsseite und unter /post und /image sehen Angemeldete den Anzeigenamen.
+# Bevor der Schalter "blockieren" an geht, ist deshalb zu entscheiden, ob sie dort mit
+# ausgeblendet werden (Gegenpruefung 26.12.2026).
 NIE_AUSBLENDEN: FrozenSet[str] = frozenset({"post", "image"})
 
 
