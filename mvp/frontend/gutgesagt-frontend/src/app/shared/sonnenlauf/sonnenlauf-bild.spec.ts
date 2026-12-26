@@ -73,6 +73,36 @@ describe('nurBewegt', () => {
     expect(zeit).toEqual({ delay: 0, duration: 1000, endDelay: 0 });
   });
 
+  it('behält einen Ausschlag, der zum Anfangsstand zurückkehrt (hin und zurück)', () => {
+    const { bilder, zeit } = nurBewegt(stand(0, 0, 1, 0, 0), 1000);
+    expect(bilder).toEqual([
+      { opacity: '0', offset: 0 },
+      { opacity: '1', offset: 0.5 },
+      { opacity: '0', offset: 1 },
+    ]);
+    expect(zeit).toEqual({ delay: 250, duration: 500, endDelay: 250 });
+  });
+
+  it('kürzt keinen Stillstand in der Mitte', () => {
+    const { bilder, zeit } = nurBewegt(stand(0, 1, 1, 1, 0), 1000);
+    expect(bilder.length).toBe(5);
+    expect(zeit).toEqual({ delay: 0, duration: 1000, endDelay: 0 });
+  });
+
+  it('eine einzige bewegte Stufe läuft genau in ihrer Zeit', () => {
+    const { bilder, zeit } = nurBewegt(stand(0, 0, 1, 1), 900);
+    expect(bilder).toEqual([
+      { opacity: '0', offset: 0 },
+      { opacity: '1', offset: 1 },
+    ]);
+    expect(zeit).toEqual({ delay: 300, duration: 300, endDelay: 300 });
+  });
+
+  it('Bewegung nur am Anfang wartet danach, nur am Ende davor', () => {
+    expect(nurBewegt(stand(0, 1, 1, 1), 900).zeit).toEqual({ delay: 0, duration: 300, endDelay: 600 });
+    expect(nurBewegt(stand(0, 0, 0, 1), 900).zeit).toEqual({ delay: 600, duration: 300, endDelay: 0 });
+  });
+
   it('hält bei Stillstand nur den Stand', () => {
     const { bilder, zeit } = nurBewegt(stand(1, 1, 1), 1000);
     expect(bilder).toEqual(stand(1, 1));
