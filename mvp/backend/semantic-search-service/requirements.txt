@@ -86,7 +86,7 @@ packaging==25.0
 pillow==11.3.0
 pluggy==1.6.0
 psutil==6.1.1
-Pygments==2.19.2
+Pygments==2.20.0
 referencing==0.36.2
 regex==2025.7.34
 rpds-py==0.26.0
