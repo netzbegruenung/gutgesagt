@@ -11,11 +11,15 @@ import uuid
 from datetime import date
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from core.logging import get_logger
-from api.v1.einladungen import CODE_MAX, TeamPruefenResponse, team_pruefen_response
+from api.v1.einladungen import (
+    CodeRequest,
+    TeamPruefenResponse,
+    team_pruefen_response,
+)
 from dependencies import get_einladung_service, require_user
 from domain.themen import NACH_SCHLUESSEL as THEMEN_NACH_SCHLUESSEL
 from domain.teams import (
@@ -420,14 +424,20 @@ async def offene_einladungen(
     )
 
 
-@router.delete("/offene-einladungen/{code}", status_code=204)
+@router.post("/offene-einladungen/ablehnen", status_code=204)
 async def offene_einladung_ablehnen(
-    code: str = Path(..., max_length=CODE_MAX),
+    request: CodeRequest,
     user_id: str = Depends(require_user),
     einladungen: EinladungService = Depends(get_einladung_service),
 ):
-    """ "Nein, ohne Team weiter": loescht die eigene offene Zeile. Immer 204."""
-    await asyncio.to_thread(einladungen.offene_einladung_ablehnen, user_id, code)
+    """
+    "Nein, ohne Team weiter": loescht die eigene offene Zeile. Immer 204, auch ohne
+    Zeile. Der Code steht im Rumpf, nie im Pfad: Pfade landen mit Adresse und Zeit im
+    Zugriffsprotokoll.
+    """
+    await asyncio.to_thread(
+        einladungen.offene_einladung_ablehnen, user_id, request.code
+    )
     return Response(status_code=204)
 
 

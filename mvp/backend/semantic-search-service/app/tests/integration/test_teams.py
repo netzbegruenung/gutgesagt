@@ -471,6 +471,77 @@ def test_umbenennen_und_danach_nach_dem_neuen_namen_gefragt(db):
     assert _einloesungen(einladungen) == 1
 
 
+def test_fremdes_konto_kann_die_zeile_weder_ablehnen_noch_nutzen(db):
+    einladungen, _, code = _eingeloest(db, erlaubt=2)
+
+    einladungen.offene_einladung_ablehnen("konto-b", code)
+    assert einladungen.offene_einladungen("konto-b", heute=HEUTE) == []
+    einladungen.beitreten(code, "konto-b", heute=HEUTE)
+
+    # B wurde normal gezaehlt, die Zeile von A steht noch
+    assert _einloesungen(einladungen) == 2
+    assert [z["konto_kennung"] for z in _offen(db)] == [NEU]
+
+
+def test_nein_dann_ja_wird_normal_gezaehlt(db):
+    einladungen, _, code = _eingeloest(db, erlaubt=2)
+
+    einladungen.offene_einladung_ablehnen(NEU, code)
+    einladungen.beitreten(code, NEU, heute=HEUTE)
+
+    assert _einloesungen(einladungen) == 2
+
+
+def test_nach_team_verlassen_zaehlt_das_zweite_ja(db):
+    einladungen, teams, code = _eingeloest(db, erlaubt=2)
+    einladungen.beitreten(code, NEU, heute=HEUTE)
+    assert _einloesungen(einladungen) == 1
+    [meine] = teams.meine(NEU)
+    teams.verlassen(NEU, meine.id)
+
+    einladungen.beitreten(code, NEU, heute=HEUTE)
+
+    assert _einloesungen(einladungen) == 2
+
+
+@pytest.mark.parametrize("erlaubt", [1, 5])
+def test_ja_und_nein_gleichzeitig(db, erlaubt):
+    """Hoechstens eine Mitgliedschaft, hoechstens einmal gezaehlt, kein anderer Fehler."""
+    einladungen, _, code = _eingeloest(db, erlaubt=erlaubt)
+    start = threading.Barrier(2, timeout=10)
+
+    def ja():
+        start.wait()
+        try:
+            einladungen.beitreten(code, NEU, heute=HEUTE)
+            return True
+        except EinladungUngueltig:
+            # Nein war schneller und die Einladung ist aufgebraucht
+            return False
+
+    def nein():
+        start.wait()
+        einladungen.offene_einladung_ablehnen(NEU, code)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        beitritt, ablehnen = pool.submit(ja), pool.submit(nein)
+        beigetreten = beitritt.result()
+        ablehnen.result()
+
+    assert _anzahl(db, "team_mitgliedschaften") == int(beigetreten)
+    assert _einloesungen(einladungen) in ((1,) if erlaubt == 1 else (1, 2))
+    assert _offen(db) == []
+
+
+def test_ja_mit_abgelaufener_zeile_scheitert_bei_aufgebrauchter_einladung(db):
+    einladungen, _, code = _eingeloest(db)
+
+    with pytest.raises(EinladungUngueltig):
+        einladungen.beitreten(code, NEU, heute=date(2026, 12, 10))
+
+    assert _anzahl(db, "team_mitgliedschaften") == 0
+
+
 def test_abgelaufene_offene_einladungen_werden_geloescht(db):
     _eingeloest(db)
     with patch("repositories.einladung_repository.get_app_database", return_value=db):

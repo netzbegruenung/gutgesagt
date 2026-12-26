@@ -250,6 +250,29 @@ class TestPostgresUmschreiben:
         assert selbst == 0
         assert _kennung_irgendwo(datenbank, PERSON) == []
 
+    def test_offene_einladung_beider_kennungen_zum_selben_code(self, datenbank, spuren):
+        from datetime import date
+
+        from infrastructure.database.models import OffeneTeamEinladungZeile
+
+        with datenbank.get_session() as s:
+            # spuren: PERSON hat schon eine offene Einladung zu "Code123"
+            s.add(
+                OffeneTeamEinladungZeile(
+                    konto_kennung=NEU, code="Code123", gueltig_bis=date(2026, 12, 20)
+                )
+            )
+
+        bericht = _umschreiben(datenbank)
+
+        assert bericht.kollisionen["offene_team_einladungen.konto_kennung"] == 1
+        with datenbank.get_session() as s:
+            zeilen = [
+                (z.konto_kennung, z.code, z.gueltig_bis)
+                for z in s.query(OffeneTeamEinladungZeile)
+            ]
+        assert zeilen == [(NEU, "Code123", date(2026, 12, 20))]
+
     def test_teams_der_neuen_kennung_gewinnen(self, datenbank, spuren):
         """
         Hat die neue Kennung schon dieselbe Mitgliedschaft (Team und Saison) oder eine

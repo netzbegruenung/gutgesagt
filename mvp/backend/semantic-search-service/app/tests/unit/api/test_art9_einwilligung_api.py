@@ -876,6 +876,8 @@ OFFEN = {
     # ausdrueckliche Einwilligungen, nicht an die Art.-9-Einwilligung gekoppelt
     # (domain/teams.py); die aktuelle Saison setzt ein Admin.
     ("POST", "/api/v1/einladungen/beitreten"),
+    # "Nein" zur offenen Team-Einladung loescht nur (ADR 0008).
+    ("POST", "/api/v1/teams/offene-einladungen/ablehnen"),
     ("PUT", "/api/v1/teams/oeffentlich"),
     # Duell der Woche: eigene Einwilligung je Person und Team (domain/team_duell.py)
     ("PUT", "/api/v1/teams/meine/{mitgliedschaft_id}/duell"),

@@ -871,6 +871,29 @@ class TestEinloesen:
         einladung_repo.offene_einladung_anlegen.assert_not_called()
 
 
+def test_keine_team_oder_einladungsroute_traegt_den_code_im_pfad():
+    """
+    Pfade stehen mit Adresse und Zeit im Zugriffsprotokoll. Ueber alle Routen der App:
+    Pfadparameter von Teams und Einladungen sind UUIDs, nie ein Code (Zeichenkette).
+    """
+    from fastapi.routing import APIRoute
+
+    from main import app
+
+    routen = [
+        r
+        for r in app.routes
+        if isinstance(r, APIRoute)
+        and r.path.startswith(("/api/v1/teams", "/api/v1/einladungen"))
+    ]
+    mit_parameter = [(r, p) for r in routen for p in r.dependant.path_params]
+
+    assert len(routen) > 10 and mit_parameter
+    for route, parameter in mit_parameter:
+        assert "code" not in parameter.name.lower(), route.path
+        assert parameter.field_info.annotation is uuid.UUID, route.path
+
+
 class TestOffeneEinladungen:
     URL = "/api/v1/teams/offene-einladungen"
 
@@ -894,8 +917,8 @@ class TestOffeneEinladungen:
         assert antwort.json() == {"einladungen": []}
 
     def test_nein(self, einladung_repo, team_repo):
-        antwort = _client(einladung_repo, team_repo).delete(
-            f"{self.URL}/{CODE}", headers=PERSON
+        antwort = _client(einladung_repo, team_repo).post(
+            f"{self.URL}/ablehnen", json={"code": CODE}, headers=PERSON
         )
 
         assert antwort.status_code == 204
@@ -908,7 +931,8 @@ class TestOffeneEinladungen:
         client = _client(einladung_repo, team_repo)
 
         assert client.get(self.URL).status_code == 401
-        assert client.delete(f"{self.URL}/{CODE}").status_code == 401
+        ablehnen = client.post(f"{self.URL}/ablehnen", json={"code": CODE})
+        assert ablehnen.status_code == 401
         einladung_repo.offene_einladung_loeschen.assert_not_called()
 
 

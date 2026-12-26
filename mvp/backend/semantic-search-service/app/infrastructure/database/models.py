@@ -523,8 +523,9 @@ class EinladungZeile(Base):
     """Eine Einladung (#429): Wer den Code hat, legt damit ein Konto an.
 
     Haelt nur den Zaehler der Einloesungen, keine Mail-Adresse und keine
-    Kennung: Am Konto steht nicht, ueber welche Einladung es entstand, und hier
-    nicht, wer sie genutzt hat (services/einladung_service.py).
+    Kennung: Am Konto steht nicht dauerhaft, ueber welche Einladung es entstand
+    (befristet: OffeneTeamEinladungZeile, ADR 0008), und hier nicht, wer sie genutzt
+    hat (services/einladung_service.py).
     """
 
     __tablename__ = "einladungen"
