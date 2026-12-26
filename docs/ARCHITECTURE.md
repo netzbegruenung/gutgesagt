@@ -815,9 +815,9 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     name; `gruppe` → `gruppe` with another name only as a spelling fix (normalised Levenshtein
     ≤ 2) with `nur_schreibweise: true`, and without a new member notice. Otherwise 422 with
     text (another group needs new consent of the members, GLOSSARY "Team"). Both renames lock both names of the Saison
-    (advisory lock), so two renames onto the same name give one 409. A membership after
-    account creation (`nach_kontoanlage`) is only written while a link still carries the team
-    name (`FOR SHARE`), so nobody lands under a name that was just renamed. The admin page
+    (advisory lock), so two renames onto the same name give one 409. A join with a
+    Beitrittsmarke is only written while that link is on and still carries the team name and
+    Saison (`FOR SHARE`), so nobody lands under a name that was just renamed. The admin page
     shows teams, and so the rename, only while the switch `teams` is on; the endpoint itself
     also works with it off.
   - Duell der Woche per team (Jura 10.12.2026): `PUT /api/v1/einladungen/teams/duell` (admin,
@@ -844,15 +844,24 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `team-2026-11-28` (short wording, shown in full above the buttons) plus both button texts. For a logged-in
     member it returns `team` with `eigene_nummer` even when the invitation is no longer
     redeemable ("schon dabei"); everyone else gets no team then.
-    `POST /api/v1/einladungen/einloesen` stores a Mitgliedschaft only with
-    `team_einwilligung: true` plus `team_einwilligung_kennung` (the wording id shown; unknown, earlier
-    or missing: 422) and only when Keycloak creates a new account. New consents accept only the
-    ids in `EINWILLIGUNG_GELTEND` (the current one and `team-2026-11-26`, which covers the same); earlier ids stay in `EINWILLIGUNG_WORTLAUTE`
+    `POST /api/v1/einladungen/einloesen` never stores a Mitgliedschaft or a consent: the person
+    at the form has not shown that the account is theirs. The former `team_*` fields are still
+    accepted and ignored (cached frontends send them). For an invitation with a team and the
+    switch on, the answer carries `beitrittsmarke` (the same for a new and an existing
+    account); table `einladung_beitrittsmarken` holds its SHA-256, the invitation code and the
+    last valid day (issue day + 3), no account and no address. Expired marks are deleted when a
+    new one is issued and by the daily retention run.
+    New consents accept only the ids in `EINWILLIGUNG_GELTEND` (the current one and
+    `team-2026-11-26`, which covers the same); earlier ids stay in `EINWILLIGUNG_WORTLAUTE`
     for existing memberships, which keep them.
   - Joining while logged in: `POST /api/v1/einladungen/beitreten` `{code, einwilligung: true,
-    einwilligung_kennung, oeffentlich?, oeffentlich_kennung?}` counts against the invitation's
-    limit once; a second join returns the existing number (`neu: false`). Own rate limit per
-    person (see above).
+    einwilligung_kennung, oeffentlich?, oeffentlich_kennung?, beitrittsmarke?}` counts against
+    the invitation's limit once; a second join returns the existing number (`neu: false`). A
+    valid `beitrittsmarke` for this code is used up in the same transaction and replaces the
+    counting, also when the invitation is used up or past its last day; it does not help when
+    the invitation is off or no longer carries the team. An unknown or expired mark means the
+    normal way. Logged in, `/pruefen` with the mark answers `beitritt_offen: true` and the team.
+    Own rate limit per person (see above).
   - Own teams only: `GET /api/v1/teams/meine` (all Saisons, newest first),
     `DELETE /api/v1/teams/meine/{id}` ("Team verlassen", deletes at once, also with the switch
     off; the number is never reassigned) and `PUT /api/v1/teams/oeffentlich` (second consent

@@ -101,6 +101,9 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Passworts in einer Konfigurationsdatei; Anmelde-Cookie; an Einladungen nur Zähler und Notiz, bei
   einem Teamlink dazu Teamname, Motiv, Saison und Teamart, bei einem Team nach Gruppe der Tag
   der schriftlichen Zustimmung der Gruppenleitung ohne Namen (Mitgliedschaften unter T13).
+  Beim Einlösen eines Teamlinks eine Beitrittsmarke ohne Kontobezug (Prüfsumme eines
+  Zufallszeichens, Code der Einladung, Ablauftag; höchstens bis zum vierten Tag, LK „Fristen“),
+  Zeichen und Code bis zu drei Tage im Browser.
   Im Browser bis zum Tabschluss, höchstens eine Stunde, ein angefangener Kommentar mit Prüfwert
   des Kontos (DSE „Weitere Einträge“, E1). Nach „Konto löschen“ in der App der Löschantrag
   (Kennung, beantragt am, Frist; LK „Konto löschen in der App“) bis zur Kontolöschung, danach
@@ -383,8 +386,8 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   und von „Punkte und Meilensteine“; für die Anzeige am Namen eine zweite, eigene Einwilligung
   (`team-oeffentlich-2026-12-09`, vorher `-2026-11-25`; Jura
   09.12.2026). DSE „Teams“.
-- **Betroffene:** angemeldete Personen, die über einen Teamlink beitreten oder ein Konto
-  anlegen und einwilligen.
+- **Betroffene:** angemeldete Personen, die über einen Teamlink beitreten und einwilligen, auch
+  nach dem Anlegen eines Kontos über den Link.
 - **Daten:** je Mitgliedschaft Kennung, Teamname, Motiv (aus einer festen Liste ohne Symbole
   zu Religion, Gesundheit, Sexualität oder Herkunft), Saison, laufende Nummer, Tag des
   Beitritts, Kennung des Wortlauts und Zeitpunkt der Einwilligung (`team_mitgliedschaften`),

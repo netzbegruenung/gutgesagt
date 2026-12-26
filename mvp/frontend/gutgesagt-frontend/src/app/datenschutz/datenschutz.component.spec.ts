@@ -617,7 +617,7 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('und eine E-Mail-Adresse ein');
       expect(text).toContain('über seinen Mailserver');
       expect(text).toContain('Die Plattform selbst speichert und protokolliert deine E-Mail-Adresse nicht');
-      expect(text).toContain('An der Einladung speichern wir nur, wie oft sie eingelöst wurde');
+      expect(text).toContain('An der Einladung selbst speichern wir nur, wie oft sie eingelöst wurde');
       expect(text).toContain('Am Konto steht nicht, über welche Einladung es entstand');
       expect(text).toContain('Artikel 6 Absatz 1 Buchstabe b DSGVO');
     });
@@ -720,7 +720,18 @@ describe('DatenschutzComponent', () => {
 
       expect(text).toContain('Am Konto steht nicht, über welche Einladung es entstand');
       expect(text).toContain(
-        'Nur wenn eine Einladung zu einem Team gehört und du ausdrücklich zustimmst, speichern wir dein Team (siehe „Teams“), nicht aber die Einladung.'
+        'Nur wenn eine Einladung zu einem Team gehört und du angemeldet ausdrücklich zustimmst, speichern wir dein Team (siehe „Teams“), nicht aber die Einladung.'
+      );
+    });
+
+    it('Beitrittsmarke: nur Prüfsumme, Code und Ablauf; der Browser merkt sich keine Antwort', () => {
+      expect(abschnitt('Konto aus einer Einladung').replace(/\s+/g, ' ')).toContain(
+        'Wir speichern davon nur eine Prüfsumme, den Code der Einladung und bis wann es gilt, nichts über dich. ' +
+          'So zählt dein Beitritt nicht als zweite Einlösung. Trittst du bei, löschen wir es; sonst nach Ablauf, ' +
+          'spätestens nach vier Tagen.',
+      );
+      expect(ganzerText().replace(/\s+/g, ' ')).toContain(
+        'Eine Antwort zum Team, den Namen des Teams oder deine Nummer enthält er nicht.',
       );
     });
 
@@ -1113,24 +1124,20 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('Ohne eigene Wahl speichern wir nichts');
     });
 
-    it('Gerätespeicher: der Merker einer Einladung mit Team, höchstens drei Tage, nach dem Lesen gelöscht (team-merker.ts)', () => {
+    it('Gerätespeicher: der Merker einer Einladung mit Team, höchstens drei Tage, ohne Antwort (team-merker.ts)', () => {
       const text = abschnitt('Weitere Einträge').replace(/\s+/g, ' ');
 
       expect(text).toContain(
-        'Sagst du ohne Konto bei einer Einladung zu einem Team „Ja, speichert …“, merkt sich dein Browser, auch über ' +
-          'das Schließen des Tabs hinaus, den Code der Einladung, die Kennung des Wortlauts, dem du zugestimmt hast, ' +
-          'ob du der zweiten Frage zugestimmt hast, ob deine Teams an deinem Namen erscheinen dürfen (ohne diese ' +
-          'Frage: nein), und bis wann der Eintrag gilt.'
+        'Legst du über eine Einladung zu einem Team ein Konto an, merkt sich dein Browser, auch über das Schließen ' +
+          'des Tabs hinaus, den Code der Einladung, das Zufallszeichen und bis wann der Eintrag gilt. ' +
+          'So können wir dich nach der Anmeldung fragen.'
       );
-      expect(text).toContain('Damit trägt er deine Antwort bis zur Anmeldung nach dem Anlegen deines Kontos.');
-      expect(text).toContain(
-        'Hast du schon ein Konto und willst dich zum Beitreten erst anmelden, merkt er sich nur den Code, bis du angemeldet zurückkommst.'
-      );
-      expect(text).toContain('Den Namen des Teams und deine Nummer enthält der Eintrag nie.');
+      expect(text).toContain('Eine Antwort zum Team, den Namen des Teams oder deine Nummer enthält er nicht.');
+      expect(text).toContain('Hast du schon ein Konto und willst dich zum Beitreten erst anmelden, merkt er sich nur den Code.');
       expect(text).toContain('Er gilt höchstens drei Tage, so lange wie der Link in der Mail.');
       expect(text).toContain(
-        'Wir löschen ihn, sobald die Seite der Einladung ihn nach deiner Anmeldung gelesen hat, und einen abgelaufenen ' +
-          'Eintrag beim nächsten Aufruf der Einladung.'
+        'Wir löschen ihn, sobald du die Frage zum Team beantwortet hast oder wir sehen, dass du schon im Team bist, ' +
+          'und einen abgelaufenen Eintrag beim nächsten Aufruf der Einladung.'
       );
     });
 
@@ -2643,8 +2650,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 24. Dezember 2026', () => {
-    expect(stand(seite())).toBe('24. Dezember 2026');
+  it('Stand: 26. Dezember 2026', () => {
+    expect(stand(seite())).toBe('26. Dezember 2026');
   });
 
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {
