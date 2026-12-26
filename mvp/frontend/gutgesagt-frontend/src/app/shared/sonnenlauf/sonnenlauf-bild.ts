@@ -42,6 +42,33 @@ export interface Bild {
   neon: { blase: number; oben: number; unten: number; ring: number; anmelden: number };
 }
 
+/**
+ * Eine Bewegung aus gleichmäßig verteilten Stützstellen, gekürzt auf die Zeit, in der sich etwas
+ * ändert; davor und danach hält `fill` den Stand. Sonst rechnete der Browser in jedem Bild den
+ * Stil neu, auch wo alles stillsteht, bei vererbten Variablen (Röhren am Suchfeld) für alles
+ * darunter. Die Gesamtlänge bleibt `dauer`, damit Ende und Rückwärtslauf gleich bleiben.
+ */
+export function nurBewegt(
+  werte: Keyframe[],
+  dauer: number,
+): { bilder: Keyframe[]; zeit: { delay: number; duration: number; endDelay: number } } {
+  const gleich = (i: number, j: number): boolean => JSON.stringify(werte[i]) === JSON.stringify(werte[j]);
+  const ende = werte.length - 1;
+  let von = 0;
+  while (von < ende && gleich(von + 1, 0)) von++;
+  let bis = ende;
+  while (bis > von && gleich(bis - 1, ende)) bis--;
+  if (von === bis) {
+    // Nichts ändert sich: zweimal derselbe Stand
+    return { bilder: [werte[0], werte[0]], zeit: { delay: 0, duration: 0, endDelay: dauer } };
+  }
+  const schritt = dauer / ende;
+  return {
+    bilder: werte.slice(von, bis + 1).map((w, i) => ({ ...w, offset: i / (bis - von) })),
+    zeit: { delay: von * schritt, duration: (bis - von) * schritt, endDelay: (ende - bis) * schritt },
+  };
+}
+
 const klemm = (v: number): number => Math.min(1, Math.max(0, v));
 /** Weiche Stufe von 0 bis 1 zwischen a und b. */
 export const stufe = (a: number, b: number, x: number): number => {

@@ -1,4 +1,4 @@
-import { ABEND_MS, Bild, Lage, MORGEN_MS, abend, morgen } from './sonnenlauf-bild';
+import { ABEND_MS, Bild, Lage, MORGEN_MS, abend, morgen, nurBewegt } from './sonnenlauf-bild';
 
 describe('Zeitplan des Wechsels hell/dunkel', () => {
   const lage: Lage = {
@@ -51,5 +51,31 @@ describe('Zeitplan des Wechsels hell/dunkel', () => {
   it('lässt den Ring am Seitensymbol bis 3450 ms aus', () => {
     expect(abend(lage, 3440).neon.ring).toBe(0);
     expect(abend(lage, 3600).neon.ring).toBe(1);
+  });
+});
+
+describe('nurBewegt', () => {
+  const stand = (...werte: number[]): Keyframe[] => werte.map((v) => ({ opacity: String(v) }));
+
+  it('kürzt auf die Zeit der Änderung und behält die Gesamtlänge', () => {
+    const { bilder, zeit } = nurBewegt(stand(0, 0, 0, 0.5, 1, 1), 1000);
+    expect(bilder).toEqual([
+      { opacity: '0', offset: 0 },
+      { opacity: '0.5', offset: 0.5 },
+      { opacity: '1', offset: 1 },
+    ]);
+    expect(zeit).toEqual({ delay: 400, duration: 400, endDelay: 200 });
+  });
+
+  it('lässt eine durchgehende Bewegung, wie sie ist', () => {
+    const { bilder, zeit } = nurBewegt(stand(0, 0.5, 1), 1000);
+    expect(bilder.length).toBe(3);
+    expect(zeit).toEqual({ delay: 0, duration: 1000, endDelay: 0 });
+  });
+
+  it('hält bei Stillstand nur den Stand', () => {
+    const { bilder, zeit } = nurBewegt(stand(1, 1, 1), 1000);
+    expect(bilder).toEqual(stand(1, 1));
+    expect(zeit).toEqual({ delay: 0, duration: 0, endDelay: 1000 });
   });
 });
