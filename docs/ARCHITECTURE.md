@@ -815,8 +815,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     name; `gruppe` → `gruppe` with another name only as a spelling fix (normalised Levenshtein
     ≤ 2) with `nur_schreibweise: true`, and without a new member notice. Otherwise 422 with
     text (another group needs new consent of the members, GLOSSARY "Team"). Both renames lock both names of the Saison
-    (advisory lock), so two renames onto the same name give one 409. A join with a
-    Beitrittsmarke is only written while that link is on and still carries the team name and
+    (advisory lock), so two renames onto the same name give one 409. A join for an
+    open team invitation is only written while that link is on and still carries the team name and
     Saison (`FOR SHARE`), so nobody lands under a name that was just renamed. The admin page
     shows teams, and so the rename, only while the switch `teams` is on; the endpoint itself
     also works with it off.
@@ -847,21 +847,26 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `POST /api/v1/einladungen/einloesen` never stores a Mitgliedschaft or a consent: the person
     at the form has not shown that the account is theirs. The former `team_*` fields are still
     accepted and ignored (cached frontends send them). For an invitation with a team and the
-    switch on, the answer carries `beitrittsmarke` (the same for a new and an existing
-    account); table `einladung_beitrittsmarken` holds its SHA-256, the invitation code and the
-    last valid day (issue day + 3), no account and no address. Expired marks are deleted when a
-    new one is issued and by the daily retention run.
+    switch on, and only if Keycloak newly created the account in this call, table
+    `offene_team_einladungen` gets the account id, the invitation code and the last day
+    (redemption day + 14, `OFFENE_EINLADUNG_TAGE`), ADR 0008. An existing account gets nothing;
+    the response is the same in both cases. If writing the row fails, the redemption still
+    succeeds (only the error type is logged). Expired rows are deleted by the daily retention
+    run.
     New consents accept only the ids in `EINWILLIGUNG_GELTEND` (the current one and
     `team-2026-11-26`, which covers the same); earlier ids stay in `EINWILLIGUNG_WORTLAUTE`
     for existing memberships, which keep them.
   - Joining while logged in: `POST /api/v1/einladungen/beitreten` `{code, einwilligung: true,
-    einwilligung_kennung, oeffentlich?, oeffentlich_kennung?, beitrittsmarke?}` counts against
-    the invitation's limit once; a second join returns the existing number (`neu: false`). A
-    valid `beitrittsmarke` for this code is used up in the same transaction and replaces the
-    counting, also when the invitation is used up or past its last day; it does not help when
-    the invitation is off or carries no team (after a rename the join takes the new name). An
-    unknown or expired mark means the normal way. Logged in, `/pruefen` with the mark answers
-    `beitritt_offen: true` and the team.
+    einwilligung_kennung, oeffentlich?, oeffentlich_kennung?}` counts against the invitation's
+    limit once; a second join returns the existing number (`neu: false`). An open team
+    invitation of this account for this code is used up in the same transaction and replaces
+    the counting, also when the invitation is used up or past its last day; it does not help
+    when the invitation is off or carries no team (after a rename the join takes the new name).
+  - Open team invitations: `GET /api/v1/teams/offene-einladungen` answers `{einladungen:
+    [{code, team}]}` (`team` as in `/pruefen`) for the logged-in account and deletes rows whose
+    question is moot (invitation off or without team, switch `teams` off, already a member);
+    `DELETE /api/v1/teams/offene-einladungen/{code}` ("Nein", 204). The frontend asks once per
+    page load (`shared/einladung/offene-einladungen.service.ts`) and leads to `/einladung`.
     Own rate limit per person (see above).
   - Own teams only: `GET /api/v1/teams/meine` (all Saisons, newest first),
     `DELETE /api/v1/teams/meine/{id}` ("Team verlassen", deletes at once, also with the switch
