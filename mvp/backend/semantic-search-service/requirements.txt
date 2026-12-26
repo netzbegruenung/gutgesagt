@@ -40,7 +40,7 @@ PyYAML==6.0.2
 # HTTP clients
 httpx==0.28.1
 httpcore==1.0.9
-requests==2.32.4
+requests==2.33.0
 
 # Utilities
 python-dateutil==2.9.0.post0
