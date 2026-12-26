@@ -268,7 +268,7 @@
                                target="_blank" rel="noopener noreferrer"
                                [matTooltip]="quellenTooltip(quelle)" matTooltipPosition="above">{{ quellenDomain(quelle.url) }}</a>
                             <ng-template #ohneLink>
-                                <span class="quelle-link" data-testid="quelle-ohne-link"
+                                <span class="quelle-link quelle-text" data-testid="quelle-ohne-link"
                                       [matTooltip]="quellenTooltip(quelle)" matTooltipPosition="above">{{ quelle.url }}</span>
                             </ng-template>
                         </ng-container>
