@@ -135,8 +135,8 @@ app-himmel .funkel s {
     inset: auto;
     width: var(--g);
     height: var(--g);
-    background: #ffe9bd;
-    clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+    /* Als Bild statt clip-path: Der Ausschnitt bekäme je funkelndem Stern eine eigene Masken-Ebene */
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='%23ffe9bd' d='M50 0 60 40 100 50 60 60 50 100 40 60 0 50 40 40z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
     animation: gg-funkeln var(--t) ease-in-out var(--v) infinite;
 }
 
