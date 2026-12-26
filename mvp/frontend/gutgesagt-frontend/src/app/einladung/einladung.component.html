@@ -66,44 +66,37 @@
       </header>
       <!-- Bildfolge statt eines Erklärsatzes; nur auf dem Weg mit neuem Konto -->
       <ol *ngIf="!angemeldet" class="team-schritte" aria-label="Schritte" data-testid="team-schritte">
-        <li class="jetzt" aria-current="step">
+        <li class="jetzt" aria-current="step"><span class="team-schritt-kreis emoji" aria-hidden="true">✉️</span>Konto</li>
+        <li class="team-schritt-pfeil" aria-hidden="true">→</li>
+        <li>
           <span class="team-schritt-kreis" [class.emoji]="istEmoji" aria-hidden="true">
             <app-team-motiv *ngIf="hatMotiv" [motiv]="motiv" [zierde]="true" [groesse]="20"></app-team-motiv>
-            <ng-container *ngIf="!hatMotiv">1</ng-container>
+            <ng-container *ngIf="!hatMotiv">2</ng-container>
           </span>
           Team
         </li>
         <li class="team-schritt-pfeil" aria-hidden="true">→</li>
-        <li><span class="team-schritt-kreis emoji" aria-hidden="true">✉️</span>Konto</li>
-        <li class="team-schritt-pfeil" aria-hidden="true">→</li>
         <li><span class="team-schritt-kreis" aria-hidden="true">✓</span>fertig</li>
       </ol>
-      <!-- Angemeldet steht die Frage gleich hier, statt des Formulars; ohne Konto unter den Feldern im Formular -->
+      <!-- Die Frage kommt nur angemeldet, statt des Formulars -->
       <ng-container *ngIf="angemeldet" [ngTemplateOutlet]="teamFrage"></ng-container>
     </section>
 
-    <!--
-      Die Frage „Ins Team?“ samt Einwilligung, Inhalt für beide Wege gleich. Ohne Konto steht sie
-      im Formular unter Namen und Mail, vor „Konto anlegen“: erst das Konto, dann das Team (07.12.2026).
-    -->
+    <!-- Die Frage „Ins Team?“ samt Einwilligung: erst das Konto, dann das Team -->
     <ng-template #teamFrage>
       @if (team) {
-        <h2 #teamFrageUeberschrift id="team-gruss" class="team-ueberschrift" tabindex="-1" data-testid="team-frage">Ins Team?</h2>
+        <h2 #ueberschrift id="team-gruss" class="team-ueberschrift" tabindex="-1" data-testid="team-frage">Ins Team?</h2>
         <div class="team-kasten">
           <p *ngIf="wortlautNeu" class="team-hinweis" role="alert" data-testid="team-wortlaut-neu">
             Der Text der Einwilligung hat sich inzwischen geändert. Gespeichert ist noch nichts: Lies ihn
             bitte neu und entscheide noch einmal.
           </p>
-          <p *ngIf="nochmalGefragt" class="team-hinweis" data-testid="team-nochmal">
-            Beim Anlegen wurde hier schon „Ja“ gewählt, gespeichert ist aber noch nichts: Zur Adresse
-            gab es schon ein Konto. Entscheide bitte hier mit deinem angemeldeten Konto.
-          </p>
-          <!-- Nur bei einem Team nach Gruppe, direkt über der Frage (beide Wege: neues Konto und angemeldet) -->
+          <!-- Nur bei einem Team nach Gruppe, direkt über der Frage -->
           <p *ngIf="gruppeSatz(team) as satz" id="team-gruppe" class="team-gruppe" data-testid="team-gruppe">{{ satz }}</p>
           <!-- Der Kurzwortlaut der Einwilligung (team-2026-11-28), wortgleich vom Server, ganz sichtbar vor den Knöpfen -->
           <p id="team-erklaerung" class="team-wortlaut-text" data-testid="team-wortlaut-text">{{ team.einwilligung_text }}</p>
           <ng-container *ngIf="team.oeffentlich_text">
-            <mat-checkbox name="teamOeffentlich" [(ngModel)]="teamOeffentlich" [disabled]="stand === 'tritt_bei' || stand === 'sendet'"
+            <mat-checkbox name="teamOeffentlich" [(ngModel)]="teamOeffentlich" [disabled]="stand === 'tritt_bei'"
                           aria-describedby="team-oeffentlich-text" data-testid="team-oeffentlich">
               Team öffentlich am Namen zeigen
             </mat-checkbox>
@@ -111,24 +104,24 @@
               {{ team.oeffentlich_text }} Gilt nur zusammen mit „Ja“.
             </p>
           </ng-container>
+          <p *ngIf="neinFehler === 'unbekannt'" class="warnung" role="alert" data-testid="nein-fehler">
+            Das hat gerade nicht geklappt. Bitte versuch es noch einmal.
+          </p>
+          <p *ngIf="neinFehler === 'abgemeldet'" class="warnung" role="alert" data-testid="nein-fehler">
+            Du bist nicht mehr angemeldet. Bitte <a routerLink="/login">melde dich an</a> und versuch es noch einmal.
+          </p>
           <div class="team-knoepfe" role="group" aria-labelledby="team-gruss"
                [attr.aria-describedby]="knoepfeBeschreibung(team)">
             <button mat-stroked-button type="button" class="team-knopf" data-testid="team-ja"
-                    [class.gewaehlt]="teamWahl === 'ja'" [attr.aria-pressed]="angemeldet ? null : teamWahl === 'ja'"
-                    [disabled]="stand === 'tritt_bei' || stand === 'sendet'" (click)="wahl('ja')">
+                    [disabled]="stand === 'tritt_bei'" (click)="wahl('ja')">
               {{ team.knopf_ja }}
             </button>
             <button mat-stroked-button type="button" class="team-knopf" data-testid="team-nein"
-                    [class.gewaehlt]="teamWahl === 'nein'" [attr.aria-pressed]="angemeldet ? null : teamWahl === 'nein'"
-                    [disabled]="stand === 'tritt_bei' || stand === 'sendet'" (click)="wahl('nein')">
+                    [disabled]="stand === 'tritt_bei'" (click)="wahl('nein')">
               {{ team.knopf_nein }}
             </button>
           </div>
-          <p *ngIf="!angemeldet && teamWahl" class="team-gewaehlt" data-testid="team-gewaehlt">
-            <ng-container *ngIf="teamWahl === 'ja'">Gewählt: Wir speichern dein Team, sobald dein Konto angelegt ist.</ng-container>
-            <ng-container *ngIf="teamWahl === 'nein'">Gewählt: ohne Team. Wir speichern nichts dazu.</ng-container>
-          </p>
-          <p *ngIf="stand === 'tritt_bei'">Wird gespeichert …</p>
+          <p *ngIf="stand === 'tritt_bei' && !lehntAb">Wird gespeichert …</p>
           <p class="team-leise" data-testid="team-datenschutz">
             Mehr dazu in der <a routerLink="/datenschutz" fragment="teams">Datenschutzerklärung</a> unter „Teams“.
           </p>
@@ -158,6 +151,7 @@
            [routerLink]="ersterSpruch.ziel" [fragment]="ersterSpruch.fragment">{{ ersterSpruch.knopf }}</a>
         <a mat-stroked-button data-testid="zu-meinen-teams" [routerLink]="routen.FORTSCHRITT" [queryParams]="teamsReiter">Zu meinen Teams</a>
         <a mat-stroked-button *ngIf="ersteUebungDa" data-testid="erste-uebung" [routerLink]="routen.UEBEN">Erste Übung (1 Minute)</a>
+        <button mat-stroked-button type="button" *ngIf="weiterDa" data-testid="weiter" (click)="weiter()">Weiter</button>
       </div>
       <!-- Verhaltensregeln kurz beim Beitritt, ohne Bestätigungsklick (14.12.2026, shared/leitbild.ts) -->
       <section *ngIf="beitritt.neu" class="miteinander" aria-labelledby="einladung-miteinander" data-testid="verhaltensregeln">
@@ -172,6 +166,7 @@
       <h2 #ueberschrift tabindex="-1" class="team-ueberschrift">Ohne Team weiter</h2>
       <p>Gut, wir speichern kein Team. Solange der Link gilt, kannst du ihn später noch einmal öffnen.</p>
       <a mat-raised-button color="primary" [routerLink]="routen.SEARCH">Zur Suche</a>
+      <button mat-stroked-button type="button" *ngIf="weiterDa" data-testid="weiter" (click)="weiter()">Weiter</button>
     </ng-container>
 
     <ng-container *ngIf="stand === 'schon_konto'">
@@ -181,16 +176,18 @@
         weiter, der noch keins hat.
       </p>
       <a mat-raised-button color="primary" [routerLink]="routen.SEARCH">Zur Suche</a>
+      <button mat-stroked-button type="button" *ngIf="weiterDa" data-testid="weiter" (click)="weiter()">Weiter</button>
     </ng-container>
 
     <ng-container *ngIf="stand === 'kein_team'">
       <h2 #ueberschrift tabindex="-1" class="team-ueberschrift" data-testid="kein-team">Kein Team gespeichert</h2>
       <p>
-        Zu deiner Adresse gab es schon ein Konto; dann speichern wir beim Anlegen kein Team. Diese
-        Einladung gilt inzwischen nicht mehr, deshalb kannst du hier nicht mehr beitreten. Frag die
-        Person, von der du den Link hast, nach einem neuen.
+        Diese Einladung gilt inzwischen nicht mehr, deshalb kannst du hier nicht mehr beitreten. Wir
+        haben nicht gespeichert, dass du in diesem Team bist. Frag die Person, von der du den Link
+        hast, nach einem neuen.
       </p>
       <a mat-raised-button color="primary" [routerLink]="routen.SEARCH">Zur Suche</a>
+      <button mat-stroked-button type="button" *ngIf="weiterDa" data-testid="weiter" (click)="weiter()">Weiter</button>
     </ng-container>
 
     <ng-container *ngIf="stand === 'beitritt_fehler'" [ngSwitch]="beitrittFehler">
@@ -208,9 +205,9 @@
 
     <form *ngIf="stand === 'formular' || stand === 'sendet' || stand === 'fehler'" (ngSubmit)="einloesen()">
       <h2 class="team-ueberschrift formular-ueberschrift">Konto anlegen</h2>
-      <!-- Mit Team zuerst: Ein vorhandenes Konto kommt nur nach dem Anmelden ins Team -->
+      <!-- Mit Team zuerst: Mit vorhandenem Konto braucht es nur die Anmeldung -->
       <p *ngIf="team" class="hinweis" data-testid="team-schon-konto">
-        Schon ein Konto? <a href="/login" (click)="anmeldenUmBeizutreten()">Erst anmelden</a>, sonst kommt es nicht ins Team.
+        Schon ein Konto? <a href="/login" (click)="anmeldenUmBeizutreten()">Erst anmelden</a>, dann fragen wir dich gleich.
       </p>
       <!-- Ohne Team: Anonym steht hier weder Navigation noch „Anmelden“ im Kopf, der Weg zum Konto bleibt hier -->
       <p *ngIf="!team && !angemeldet" class="hinweis" data-testid="schon-konto">Hast du schon ein Konto? Dann <a routerLink="/login">melde dich an</a>.</p>
@@ -239,11 +236,11 @@
                aria-describedby="mail-hinweis" [(ngModel)]="email" (ngModelChange)="feldGeaendert()" required />
       </mat-form-field>
       <p class="hinweis" id="mail-hinweis">Per Mail legst du dein Passwort fest.</p>
-      <!-- Ohne Konto mit Team: die Frage unter den Feldern, Fehlermeldungen und Knopf darunter -->
-      <section *ngIf="kastenZeigen && team && !angemeldet" class="team-bereich team-frage-im-formular"
-               aria-labelledby="team-gruss" data-testid="team-frage-bereich">
-        <ng-container [ngTemplateOutlet]="teamFrage"></ng-container>
-      </section>
+      <p *ngIf="team" class="hinweis" data-testid="team-spaeter">
+        Ob du ins Team {{ team.name }} willst, fragen wir dich, wenn du angemeldet bist. Wird dabei ein
+        neues Konto angelegt, merken wir uns daran, dass diese Team-Einladung noch offen ist, bis du
+        antwortest; sonst löschen wir das spätestens am 15. Tag.
+      </p>
       <p class="fussnote">
         Mit dem Konto gelten die <a routerLink="/nutzungsbedingungen">Nutzungsbedingungen</a>; mehr
         zum Umgang mit deinen Daten steht in der <a routerLink="/datenschutz">Datenschutzerklärung</a>.
@@ -266,16 +263,13 @@
           Das hat nicht geklappt. Bitte versuch es in ein paar Minuten noch einmal.
         </p>
       </ng-container>
-      <p *ngIf="teamWahlFehlt" class="warnung" role="alert" data-testid="team-wahl-fehlt">
-        Bitte wähl noch: mit Team oder ohne Team.
-      </p>
       <!-- Aktiv auch mit leeren Feldern: Ein grauer Knopf sagt nicht, was fehlt (Rundgang 2, V8a) -->
       <p class="warnung" role="alert" data-testid="felder-fehlen">@if (fehlendeFelder.length) {Es fehlt noch: {{ fehlendeFelder.join(', ') }}.}</p>
       <button #kontoKnopf mat-raised-button color="primary" type="submit" class="konto-knopf" [disabled]="stand === 'sendet'" data-testid="konto-anlegen">
         Konto anlegen
       </button>
       <p *ngIf="stand === 'sendet' && vielLos" class="viel-los" data-testid="viel-los">
-        {{ vielLosText }} Lass die Seite einfach offen, deine Angaben<ng-container *ngIf="team"> und deine Wahl zum Team</ng-container> bleiben erhalten.
+        {{ vielLosText }} Lass die Seite einfach offen, deine Angaben bleiben erhalten.
       </p>
     </form>
 
@@ -288,10 +282,10 @@
         Dort ist eine Mail, mit der du dein Passwort festlegst. Der Link darin
         gilt drei Tage. Danach meldest du dich gleich an.
       </p>
-      <p *ngIf="team && teamWahl === 'ja'" data-testid="team-nach-mail">
-        Ist dein Konto neu, speichern wir dein Team gleich mit; nach dem Anmelden siehst du es unter
-        „Fortschritt“ → „Teams“. Gab es zu deiner Adresse schon ein Konto, speichern wir kein Team: Melde dich
-        dann an, und wir fragen dich hier noch einmal.
+      <p *ngIf="team" data-testid="team-nach-mail">
+        Noch ist nicht gespeichert, dass du in diesem Team bist. Nach deiner ersten Anmeldung fragen
+        wir dich. Kommt keine Frage, etwa weil du schon ein Konto hattest, öffne den Link der
+        Einladung angemeldet noch einmal. Gilt er dann nicht mehr, frag nach einem neuen.
       </p>
       <!-- Betreff = executeActionsSubject in keycloak-theme/gutgesagt/email/messages/messages_de.properties -->
       <p data-testid="spam-hinweis">
@@ -299,7 +293,7 @@
         Passwort fest“. Liegt die Mail dort, markier sie als „Kein Spam“, dann geht auch der Knopf darin.
       </p>
       <p>
-        Auch dort nichts, oder gab es schon ein Konto mit dieser Adresse? Dann
+        Auch dort nichts<ng-container *ngIf="!team">, oder gab es schon ein Konto mit dieser Adresse</ng-container>? Dann
         <a href="/login" (click)="anmeldenNachSenden()">melde dich an</a> und nutze dort, falls nötig,
         „Passwort vergessen“.
       </p>

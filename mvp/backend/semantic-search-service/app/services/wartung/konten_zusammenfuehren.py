@@ -90,6 +90,17 @@ class Konto:
     anzeigename: Optional[str] = None
 
 
+# Zieht mit um, steht aber in keinem Bericht an Admins: Eine offene Team-Einladung sieht
+# im Admin-Bereich niemand (ADR 0008).
+NICHT_ANGEZEIGT = frozenset({"offene_team_einladungen"})
+
+
+def _fuer_admins(je_spalte: Dict[str, int]) -> Dict[str, int]:
+    return {
+        k: v for k, v in je_spalte.items() if k.split(".")[0] not in NICHT_ANGEZEIGT
+    }
+
+
 @dataclass
 class Zusammenfuehrung:
     ausgefuehrt: bool
@@ -279,8 +290,8 @@ class KontenZusammenfuehrenService:
             ausgefuehrt=ausfuehren,
             ziel=ergebnis_ziel,
             quelle=ergebnis_quelle,
-            zeilen={k: v for k, v in bericht.geaendert.items() if v},
-            kollisionen=bericht.kollisionen,
+            zeilen=_fuer_admins({k: v for k, v in bericht.geaendert.items() if v}),
+            kollisionen=_fuer_admins(bericht.kollisionen),
             saetze_bleiben=bericht.stehen_geblieben,
             beitraege=beitraege,
             hinweise=hinweise,

@@ -34,7 +34,13 @@ services/erster_weg_service.py (beide angewendet hier).
   hinein. Was "nie benutzt" heisst: KeycloakKonten.nie_benutzte_loeschen. Ohne Zugang
   zur Keycloak-Admin-Schnittstelle (Dev-Stack) entfaellt die Frist. Mit dem Konto gehen
   seine Team-Mitgliedschaften und die Antwort auf "Team öffentlich am Namen zeigen"
-  (TeamRepository.konten_loeschen): Sie entstehen schon beim Anlegen des Kontos.
+  (TeamRepository.konten_loeschen): Mitgliedschaften, die vor dem Ausrollen der Frage
+  im angemeldeten Konto schon beim Anlegen entstanden sind, koennen an Konten haengen,
+  die nie benutzt wurden.
+- Offene Team-Einladungen (offene_team_einladungen): am Tag nach ihrem letzten Tag
+  (EinladungRepository.offene_einladungen_loeschen_vor; wie lange gefragt wird, steht
+  bei OFFENE_EINLADUNG_TAGE in services/einladung_service.py). Mit dem Konto auch bei
+  nie benutzten Konten (TeamRepository.konten_loeschen).
 - Suchereignisse (#495): Ist ein UTC-Tag abgeschlossen, werden seine Suchereignisse
   zum Tageszaehler der Suchen verdichtet (SearchTrackingRepository.verdichten_vor):
   Zahl der Suchen, der Suchen ohne Treffer und der Personen, kein Tagespseudonym.
@@ -155,7 +161,10 @@ class LoeschfristenService:
         uebung_einreichungen: Optional[Any] = None,
         themen_stimmen: Optional[Any] = None,
         haeppchen_tage: Optional[Any] = None,
+        offene_einladungen: Optional[Any] = None,
     ):
+        # Abgelaufene offene Team-Einladungen (EinladungRepository)
+        self._offene_einladungen = offene_einladungen
         # Themenwahlen je Konto nach THEMEN_STIMME_TAGE (Jura 23.12.)
         self._themen_stimmen = themen_stimmen
         # Abgelehnte Uebungs-Einreichungen nach ABGELEHNT_TAGE
@@ -204,6 +213,12 @@ class LoeschfristenService:
                 self._suchereignisse.verdichten_vor,
                 _grenze(heute, 0),
                 "search events of closed days (compacted into day counters)",
+            )
+        if self._offene_einladungen is not None:
+            await self._frist_anwenden(
+                self._offene_einladungen.offene_einladungen_loeschen_vor,
+                heute,
+                "open team invitations",
             )
         await self._frist_anwenden(
             self._meldungen.bearbeitete_loeschen_vor,

@@ -582,8 +582,9 @@ Ohne Mapper: die Kennungen in `REDAKTION_USER_IDS` der BFF (`docs/ARCHITECTURE.m
   und persönlicher Link (ein Konto, zwei Wochen) sind dasselbe.
 - Der Link ist `<app>/einladung#<code>`. Der Code steht hinter `#`, damit er in keinem
   Server-Log landet.
-- Gezählt wird nur, wie oft eine Einladung eingelöst wurde. Am Konto steht nicht, über
-  welche Einladung es entstand, und an der Einladung keine Mail-Adresse (Art. 9 DSGVO: Eine
+- Gezählt wird nur, wie oft eine Einladung eingelöst wurde. Dauerhaft steht am Konto nicht,
+  über welche Einladung es entstand (Ausnahme, befristet: offene Team-Einladung an neu angelegten
+  Konten, ADR 0008), und an der Einladung keine Mail-Adresse (Art. 9 DSGVO: Eine
   Einladung für eine bestimmte Gruppe verriete sonst die Zugehörigkeit). Ganz ausschließen
   lässt sich der Bezug nicht: Wer Keycloak-Admin ist, sieht, wann ein Konto entstand, und
   kann das bei einem persönlichen Link mit dem Zähler vergleichen; ebenso, wer den Zeitpunkt

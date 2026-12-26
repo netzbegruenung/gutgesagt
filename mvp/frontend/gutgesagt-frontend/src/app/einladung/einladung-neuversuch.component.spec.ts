@@ -197,13 +197,15 @@ describe('EinladungComponent im vollen Saal (Neuversuch)', () => {
       );
       starten(null);
       http.expectOne(SITZUNG).flush({ isAuthenticated: true });
+      http.expectOne(`${environment.baseUrl}/api/v1/teams/offene-einladungen`).flush({ einladungen: [] });
       pruefenAnfrage().flush('zu viele', ZU_VIELE);
 
       expect(teamMerkerLesen()?.code).toBe('Code123');
       tick(NEUVERSUCH_START_MS);
       mitTeamAntworten();
       expect(el().querySelector('[data-testid="team-ja"]')).not.toBeNull();
-      expect(teamMerkerLesen()).toBeNull();
+      // Erst die Antwort auf die Frage verbraucht ihn: Neuladen davor verliert nichts.
+      expect(teamMerkerLesen()?.code).toBe('Code123');
     }));
   });
 
@@ -212,7 +214,6 @@ describe('EinladungComponent im vollen Saal (Neuversuch)', () => {
       starten();
       http.expectOne(SITZUNG).flush({ isAuthenticated: false });
       mitTeamAntworten();
-      el().querySelector<HTMLButtonElement>('[data-testid="team-ja"]')!.click();
       const c = fixture.componentInstance;
       c.email = 'neu@example.org';
       c.vorname = 'Anna';
@@ -221,19 +222,18 @@ describe('EinladungComponent im vollen Saal (Neuversuch)', () => {
       fixture.detectChanges();
     }
 
-    it('bei 429 Hinweis, Team und Angaben bleiben, derselbe Antrag geht noch einmal', fakeAsync(() => {
+    it('bei 429 Hinweis, Team-Kopf und Angaben bleiben, derselbe Antrag geht noch einmal', fakeAsync(() => {
       mitTeamImFormular();
       const erste = http.expectOne(`${URL}/einloesen`);
       const body = erste.request.body;
-      expect(body.team_einwilligung).toBeTrue();
+      expect(Object.keys(body)).toEqual(['code', 'email', 'vorname', 'nachname']);
       erste.flush('zu viele', ZU_VIELE);
       fixture.detectChanges();
 
       expect(hinweis()?.textContent).toContain(VIEL_LOS);
-      expect(hinweis()?.textContent).toContain('Wahl zum Team');
+      expect(hinweis()?.textContent).toContain('deine Angaben bleiben erhalten');
       expect(el().textContent).not.toContain('Viertelstunde');
       expect(el().querySelector('[data-testid="team-kasten"]')).not.toBeNull();
-      expect(el().querySelector<HTMLButtonElement>('[data-testid="team-ja"]')!.disabled).toBeTrue();
       // Wer jetzt noch tippt, ändert nichts mehr am Antrag: Die Felder sind gesperrt.
       tick();
       fixture.detectChanges();
@@ -256,7 +256,7 @@ describe('EinladungComponent im vollen Saal (Neuversuch)', () => {
 
       expect(el().textContent).toContain('Postfach');
       expect(hinweis()).toBeNull();
-      expect(teamMerkerLesen()).toEqual({ code: 'Code123', kennung: TEAM.einwilligung_kennung, oeffentlich: false });
+      expect(teamMerkerLesen()).toEqual({ code: 'Code123' });
     }));
 
     it(`nach Serverfehlern höchstens ${EINLOESEN_NEUVERSUCHE} Neuversuche, dann die Meldung`, fakeAsync(() => {

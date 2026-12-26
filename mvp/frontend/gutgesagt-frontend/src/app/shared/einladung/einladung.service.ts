@@ -216,18 +216,9 @@ export class EinladungService {
       .pipe(map((antwort) => ({ einloesbar: antwort?.einloesbar === true, team: antwort?.team ?? null })));
   }
 
-  /** ``team``: nur bei einer Einladung mit Team; ohne bleibt der Aufruf wie vor den Teams. */
-  einloesen(code: string, email: string, vorname: string, nachname: string, team?: TeamAntwort): Observable<unknown> {
-    const oeffentlich = !!team?.einwilligung && team.oeffentlich && !!team.oeffentlichKennung;
-    const teamfelder = team
-      ? {
-          team_einwilligung: team.einwilligung,
-          team_oeffentlich: oeffentlich,
-          ...(team.einwilligung ? { team_einwilligung_kennung: team.einwilligungKennung } : {}),
-          ...(oeffentlich ? { team_oeffentlich_kennung: team.oeffentlichKennung } : {}),
-        }
-      : {};
-    return this.http.post(`${this.baseUrl}/einloesen`, { code, email, vorname, nachname, ...teamfelder });
+  /** Legt das Konto an. Zum Team geht nichts mit: Gefragt wird erst angemeldet (beitreten). */
+  einloesen(code: string, email: string, vorname: string, nachname: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/einloesen`, { code, email, vorname, nachname });
   }
 
   /** Angemeldet dem Team der Einladung beitreten, nach dem Knopf „Ja, speichert …“. */
