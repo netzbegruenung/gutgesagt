@@ -1,6 +1,6 @@
 import { Component, DestroyRef, ElementRef, Injector, OnInit, ViewChild, afterNextRender, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -26,7 +26,7 @@ import { ROUTES } from '../shared/constants/app.constants';
 import { sitzungPruefen } from '../auth/sitzung';
 import { FunktionenService } from '../services/funktionen.service';
 import { TEAM_WORTLAUT_AUFKLAPPER, TEAM_WORTLAUT_AUFKLAPPER_TITEL, teamGruppeSatz } from '../shared/team-texte';
-import { teamMerkerAblegen, teamMerkerLesen, teamMerkerLoeschen, teamMerkerNehmen } from './team-merker';
+import { TeamMerker, teamMerkerAblegen, teamMerkerLesen, teamMerkerLoeschen } from './team-merker';
 import { ERSTER_SPRUCH } from './erster-spruch';
 import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
@@ -36,10 +36,10 @@ import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /**
  * Stände der Seite. Ohne Konto: eingeben … gesendet, bei einer Einladung mit Team mit dem
- * Team-Kopf über dem Formular und der Frage darin, unter den Feldern. Angemeldet (Teams): team_frage → tritt_bei → beigetreten oder
+ * Team-Kopf über dem Formular. Angemeldet (Teams): team_frage → tritt_bei → beigetreten oder
  * beitritt_fehler; ohne_team nach „Nein“; schon_konto bei einer Einladung ohne Team;
- * kein_team nach dem Rücksprung mit „Ja“, wenn keine Mitgliedschaft entstand (zur Adresse
- * gab es schon ein Konto) und der Link inzwischen nicht mehr gilt.
+ * kein_team nach dem Rücksprung (Merker), wenn die Einladung nicht mehr gilt und keine
+ * Beitrittsmarke mehr hilft.
  */
 type Stand =
   | 'eingeben'
@@ -57,7 +57,7 @@ type Stand =
   | 'schon_konto'
   | 'kein_team';
 /** Warum Einloesen scheiterte, nach dem Status der Antwort (api/v1/einladungen.py). */
-type Fehler = 'adresse' | 'name' | 'wortlaut' | 'nicht_eingerichtet' | 'vielleicht_gesendet' | 'unbekannt';
+type Fehler = 'adresse' | 'name' | 'nicht_eingerichtet' | 'vielleicht_gesendet' | 'unbekannt';
 /** Warum Beitreten scheiterte, nach dem Status der Antwort von /beitreten. */
 type BeitrittFehler = 'zu_oft' | 'abgemeldet' | 'unbekannt';
 
@@ -113,8 +113,8 @@ const ANSAGE: Record<Stand, string> = {
 };
 
 /**
- * 422 wegen des Namens oder eines inzwischen geänderten Wortlauts statt der Adresse: FastAPI
- * nennt das Feld in detail[].loc.
+ * 422 wegen des Namens statt der Adresse (beim Beitreten: wegen eines inzwischen geänderten
+ * Wortlauts): FastAPI nennt das Feld in detail[].loc.
  */
 function felderBei422(e: HttpErrorResponse): unknown[] {
   const details: unknown = e.error?.detail;
@@ -123,9 +123,6 @@ function felderBei422(e: HttpErrorResponse): unknown[] {
 
 function fehlerBei422(e: HttpErrorResponse): Fehler {
   const felder = felderBei422(e);
-  if (felder.includes('team_einwilligung_kennung') || felder.includes('team_oeffentlich_kennung')) {
-    return 'wortlaut';
-  }
   return felder.includes('vorname') || felder.includes('nachname') ? 'name' : 'adresse';
 }
 
@@ -192,12 +189,13 @@ export function codeAusEingabe(eingabe: string): string | null {
  * im Link (einladungslink), damit er in keinem Server-Log landet. Ohne Code, etwa ueber
  * „Einladung einlösen“ auf der Login-Seite, fragt die Seite nach dem Link.
  *
- * Teams: Liefert /pruefen ein Team, steht über dem Formular ein Kopf mit Team und Nummer,
- * unter den Feldern die Frage, ob das Team gespeichert werden soll („Ja, speichert, dass ich im Team X bin“ /
- * „Nein, ohne Team weiter“, gleichwertig, nichts vorausgewählt). Gespeichert wird es erst
- * mit „Ja“: beim Anlegen des Kontos (team_einwilligung) oder, angemeldet, über /beitreten.
- * Angemeldet gibt es kein Formular. Ohne wirksamen Schalter teams liefert /pruefen kein
- * Team, und die Seite bleibt wie vorher.
+ * Teams: Liefert /pruefen ein Team, steht über dem Formular ein Kopf mit Team und Nummer und
+ * unter den Feldern der Hinweis, dass nach der ersten Anmeldung gefragt wird. Beim Einlösen
+ * geht nichts zum Team mit. Gefragt wird nur angemeldet („Ja, speichert, dass ich im Team X
+ * bin“ / „Nein, ohne Team weiter“, gleichwertig, nichts vorausgewählt), und erst dieser Klick
+ * speichert (/beitreten, mit der Beitrittsmarke aus dem Merker). Angemeldet gibt es kein
+ * Formular. Ohne wirksamen Schalter teams liefert /pruefen kein Team, und die Seite bleibt
+ * wie vorher.
  */
 @Component({
   selector: 'app-einladung',
@@ -268,6 +266,7 @@ export class EinladungComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly funktionen = inject(FunktionenService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly haeppchen = inject(HaeppchenService);
@@ -288,22 +287,12 @@ export class EinladungComponent implements OnInit {
   /** Das Team der Einladung aus /pruefen; null ohne Team oder bei Schalter aus. */
   team: TeamBeimPruefen | null = null;
   angemeldet = false;
-  /** Antwort auf die Frage im Kasten; null: noch nicht gewählt (nichts vorausgewählt). */
-  teamWahl: 'ja' | 'nein' | null = null;
   /** Zweite Frage „Team öffentlich am Namen zeigen“, Standard nein. */
   teamOeffentlich = false;
-  /** Ohne Konto „Konto anlegen“ gedrückt, ohne bei der Team-Frage gewählt zu haben. */
-  teamWahlFehlt = false;
   beitritt: Beitritt | null = null;
   /** Hat die Person beim Beitritt „Team öffentlich am Namen zeigen“ gewählt (teams_oeffentlich)? */
   amNamenGewaehlt = false;
   beitrittFehler: BeitrittFehler = 'unbekannt';
-  /**
-   * Nach dem Rücksprung mit „Ja“ vom Anlegen, aber ohne Mitgliedschaft (zur Adresse gab es
-   * schon ein Konto): Die Frage kommt noch einmal, gespeichert wird erst mit diesem Klick.
-   * Nie automatisch: Auf einem geteilten Gerät könnte jemand anderes angemeldet sein.
-   */
-  nochmalGefragt = false;
   /**
    * Der gezeigte Wortlaut galt beim Absenden nicht mehr (inzwischen neu): Die Seite hat den
    * neuen selbst geholt und fragt noch einmal, gespeichert ist nichts.
@@ -326,9 +315,6 @@ export class EinladungComponent implements OnInit {
   @ViewChild('nachnameFeld') private nachnameFeld?: ElementRef<HTMLInputElement>;
   @ViewChild('emailFeld') private emailFeld?: ElementRef<HTMLInputElement>;
   @ViewChild('kontoKnopf', { read: ElementRef }) private kontoKnopf?: ElementRef<HTMLButtonElement>;
-  /** Überschrift „Ins Team?“: Ziel des Fokus, wenn beim Absenden die Wahl fehlt. */
-  @ViewChild('teamFrageUeberschrift') private teamFrageUeberschrift?: ElementRef<HTMLElement>;
-
   /**
    * Was beim Klick auf „Konto anlegen“ noch fehlte, als Namen der Felder (WCAG 3.3.1):
    * Der Knopf ist nicht mehr nur grau, er sagt, was fehlt (Rundgang 2, V8a).
@@ -351,6 +337,7 @@ export class EinladungComponent implements OnInit {
   ngOnInit() {
     const code = (this.route.snapshot.fragment ?? '').trim();
     if (code) {
+      this.codeAusAdresseNehmen();
       this.pruefen(code);
       return;
     }
@@ -361,6 +348,20 @@ export class EinladungComponent implements OnInit {
       return;
     }
     this.stand = 'eingeben';
+  }
+
+  /**
+   * Der Code soll nicht in der Adresszeile stehen bleiben (Verlauf, Teilen der Adresse): ohne
+   * Neuladen und ohne neuen Verlaufseintrag entfernen. Die Komponente behält ihn.
+   */
+  private codeAusAdresseNehmen(): void {
+    this.location.replaceState(this.location.path(false), '', this.location.getState());
+  }
+
+  /** Der Merker, nur wenn er zu diesem Code gehört. */
+  private merkerFuer(code: string): TeamMerker | null {
+    const merker = teamMerkerLesen();
+    return merker?.code === code ? merker : null;
   }
 
   /** Den eingefuegten Link uebernehmen und weiter wie beim Aufruf ueber den Link. */
@@ -384,15 +385,14 @@ export class EinladungComponent implements OnInit {
     this.code = code;
     this.stand = 'pruefe';
     this.team = null;
-    this.teamWahl = null;
     this.teamOeffentlich = false;
-    this.nochmalGefragt = false;
+    this.amNamenGewaehlt = false;
     this.wortlautNeu = false;
     this.vielLos = false;
     this.pruefenVersuche = 0;
     this.pruefung?.unsubscribe();
     this.pruefung = forkJoin({
-      antwort: this.einladungService.pruefen(code).pipe(
+      antwort: this.einladungService.pruefen(code, this.merkerFuer(code)?.marke).pipe(
         // Im vollen Saal reisst das Limit je Anschluss: nicht still ohne Team weiter, sondern
         // mit Hinweis warten und selbst noch einmal fragen, bis die Antwort da ist.
         mitNeuversuch({
@@ -414,40 +414,45 @@ export class EinladungComponent implements OnInit {
   private geprueft(code: string, antwort: PruefenAntwort | null, angemeldet: boolean) {
     this.vielLos = false;
     this.angemeldet = angemeldet;
-    // Der Merker gilt einmal und nur für diesen Code; ohne Anmeldung bleibt er für den Rücksprung.
-    const merker = angemeldet && teamMerkerLesen()?.code === code ? teamMerkerNehmen() : null;
     if (!antwort) {
       this.stand = 'formular';
       return;
     }
-    const mitJa = !!merker?.kennung;
-    this.amNamenGewaehlt = mitJa && !!merker?.oeffentlich;
     if (!antwort.einloesbar) {
-      if (angemeldet && antwort.team && antwort.team.eigene_nummer != null) {
-        // Auch nach Ablauf: Ein Mitglied sieht seine Nummer statt „gilt nicht“.
-        this.team = antwort.team;
-        this.schonImTeam(antwort.team, mitJa);
+      const team = angemeldet ? antwort.team : null;
+      if (team && (team.eigene_nummer != null || antwort.beitritt_offen)) {
+        // Auch nach Ablauf: Ein Mitglied sieht seine Nummer, und wer eine gültige
+        // Beitrittsmarke hat, wird noch gefragt.
+        this.team = team;
+        this.angemeldetMitTeam(team);
         return;
       }
-      // Nach „Ja“ beim Anlegen, aber ohne Mitgliedschaft, und der Link gilt nicht mehr.
-      this.stand = angemeldet && mitJa ? 'kein_team' : 'ungueltig';
+      // Zurück über den Merker, aber hier geht kein Beitritt mehr.
+      this.stand = angemeldet && this.merkerFuer(code) ? 'kein_team' : 'ungueltig';
       return;
     }
     this.team = antwort.team;
     if (!angemeldet) {
       this.stand = 'formular';
     } else if (this.team) {
-      this.angemeldetMitTeam(this.team, mitJa);
+      this.angemeldetMitTeam(this.team);
     } else {
       this.angemeldetOhneTeam();
     }
   }
 
-  /** Mit Ja beim Anlegen: gerade beim Anlegen des Kontos beigetreten; sonst schon länger dabei. */
-  private schonImTeam(team: TeamBeimPruefen, mitJa: boolean) {
-    this.beitritt = { name: team.name, motiv: team.motiv, motiv_name: team.motiv_name, nummer: team.eigene_nummer ?? 0, neu: mitJa };
+  private schonImTeam(team: TeamBeimPruefen) {
+    this.merkerVerbrauchen();
+    this.beitritt = { name: team.name, motiv: team.motiv, motiv_name: team.motiv_name, nummer: team.eigene_nummer ?? 0, neu: false };
     this.stand = 'beigetreten';
     this.ersteUebungSuchen();
+  }
+
+  /** Erst wenn die Frage beantwortet ist (oder sich erübrigt): den Merker dieses Codes löschen. */
+  private merkerVerbrauchen(): void {
+    if (this.merkerFuer(this.code)) {
+      teamMerkerLoeschen();
+    }
   }
 
   /**
@@ -469,14 +474,11 @@ export class EinladungComponent implements OnInit {
       .subscribe((woche) => (this.ersteUebungDa = !!woche?.haeppchen.length));
   }
 
-  private angemeldetMitTeam(team: TeamBeimPruefen, mitJa: boolean) {
+  private angemeldetMitTeam(team: TeamBeimPruefen) {
     if (team.eigene_nummer !== null && team.eigene_nummer !== undefined) {
-      this.schonImTeam(team, mitJa);
+      this.schonImTeam(team);
       return;
     }
-    // „Ja“ beim Einlösen, aber zur Adresse gab es schon ein Konto: Dort entstand keine
-    // Mitgliedschaft. Gefragt wird noch einmal; der Merker sendet nie selbst eine Einwilligung.
-    this.nochmalGefragt = mitJa;
     this.stand = 'team_frage';
     // Gehört zum Beitreten und kommt immer, verbraucht aber den Besuch (#788).
     this.injector.get(EinwilligungsBudgetService).gezeigt('team');
@@ -487,18 +489,12 @@ export class EinladungComponent implements OnInit {
     this.funktionen.frisch('teams').subscribe((teamsAn) => (this.stand = teamsAn ? 'schon_konto' : 'formular'));
   }
 
-  /** Einer der beiden gleichwertigen Knöpfe im Kasten. */
+  /** Einer der beiden gleichwertigen Knöpfe im Kasten (nur angemeldet). */
   wahl(antwort: 'ja' | 'nein') {
-    if (!this.angemeldet) {
-      // Die Frage steht seit 07.12.2026 unter den Feldern, „Konto anlegen“ gleich darunter: Der
-      // Fokus bleibt auf dem gedrückten Knopf (aria-pressed sagt die Wahl an), kein Sprung nach oben.
-      this.teamWahl = antwort;
-      this.teamWahlFehlt = false;
-      return;
-    }
     if (antwort === 'ja' && this.team) {
-      this.beitretenSenden(this.teamAntwort(this.team, true));
+      this.beitretenSenden(this.teamAntwort(this.team));
     } else {
+      this.merkerVerbrauchen();
       this.ueberschriftFokussieren = true;
       this.stand = 'ohne_team';
     }
@@ -510,11 +506,11 @@ export class EinladungComponent implements OnInit {
   }
 
   /** Antwort mit den Kennungen der gezeigten Wortlaute; die zweite Frage nur, wenn sie gestellt wurde. */
-  private teamAntwort(team: TeamBeimPruefen, ja: boolean): TeamAntwort {
+  private teamAntwort(team: TeamBeimPruefen): TeamAntwort {
     return {
-      einwilligung: ja,
+      einwilligung: true,
       einwilligungKennung: team.einwilligung_kennung,
-      oeffentlich: ja && this.teamOeffentlich && !!team.oeffentlich_kennung,
+      oeffentlich: this.teamOeffentlich && !!team.oeffentlich_kennung,
       oeffentlichKennung: team.oeffentlich_kennung,
     };
   }
@@ -525,8 +521,9 @@ export class EinladungComponent implements OnInit {
     }
     this.stand = 'tritt_bei';
     this.amNamenGewaehlt = antwort.oeffentlich;
-    this.einladungService.beitreten(this.code, antwort).subscribe({
+    this.einladungService.beitreten(this.code, antwort, this.merkerFuer(this.code)?.marke).subscribe({
       next: (antwort) => {
+        this.merkerVerbrauchen();
         this.beitritt = {
           name: antwort.team.name,
           motiv: antwort.team.motiv,
@@ -541,7 +538,7 @@ export class EinladungComponent implements OnInit {
       error: (e: HttpErrorResponse) => {
         this.ueberschriftFokussieren = true;
         if (e.status === 410) {
-          this.stand = 'ungueltig';
+          this.stand = this.merkerFuer(this.code) ? 'kein_team' : 'ungueltig';
         } else if (wortlautBeimBeitretenVeraltet(e)) {
           this.wortlautNeuHolen();
         } else if (e.status === 404 || e.status === 409) {
@@ -556,19 +553,24 @@ export class EinladungComponent implements OnInit {
     });
   }
 
-  /** „Melde dich an“ im Kasten: nur den Code merken, keine Einwilligung; gefragt wird danach. */
+  /**
+   * „Erst anmelden“ im Formular: nur den Code merken, gefragt wird danach. Liegt zu diesem Code
+   * schon ein Merker, bleibt er samt Beitrittsmarke.
+   */
   anmeldenUmBeizutreten(): false {
-    teamMerkerAblegen({ code: this.code, kennung: null, oeffentlich: false });
+    if (!this.merkerFuer(this.code)) {
+      teamMerkerAblegen({ code: this.code });
+    }
     void this.router.navigate([ROUTES.LOGIN], { queryParams: { returnUrl: EINLADUNG_PFAD } });
     return false;
   }
 
   /**
-   * „Melde dich an“ nach dem Senden: Mit „Ja“ liegt der Merker schon; dann zurück auf diese
-   * Seite, wo die Frage für das angemeldete Konto noch einmal kommt. Sonst wie bisher.
+   * „Melde dich an“ nach dem Senden: Bei einem Team zurück auf diese Seite, wo die Frage
+   * für das angemeldete Konto kommt. Sonst wie bisher.
    */
   anmeldenNachSenden(): false {
-    const mitTeam = !!this.team && this.teamWahl === 'ja' && teamMerkerLesen()?.code === this.code;
+    const mitTeam = !!this.team && !!this.merkerFuer(this.code);
     void this.router.navigate([ROUTES.LOGIN], mitTeam ? { queryParams: { returnUrl: EINLADUNG_PFAD } } : {});
     return false;
   }
@@ -594,7 +596,7 @@ export class EinladungComponent implements OnInit {
     return vomServer || (motiv && TEAM_MOTIVE[motiv]) || '';
   }
 
-  /** Kasten mit der Frage: ohne Konto im Formular unter den Feldern, angemeldet statt des Formulars. */
+  /** Der Team-Kopf: ohne Konto über dem Formular, angemeldet mit der Frage statt des Formulars. */
   get kastenZeigen(): boolean {
     if (!this.team) {
       return false;
@@ -650,27 +652,18 @@ export class EinladungComponent implements OnInit {
       return;
     }
     this.fehlendeFelder = [];
-    if (this.team && this.teamWahl === null) {
-      // Neutraler Hinweis, nie ein stilles Ja; Fokus auf die Frage, damit sie als Nächstes dran ist
-      this.teamWahlFehlt = true;
-      this.zuFokussieren(this.teamFrageUeberschrift?.nativeElement);
-      return;
-    }
     if (!nameGueltig(this.vorname) || !nameGueltig(this.nachname)) {
       this.fehler = 'name';
       this.stand = 'fehler';
       return;
     }
     this.stand = 'sendet';
-    const team = this.team;
-    const ja = !!team && this.teamWahl === 'ja';
-    const teamAntwort = team ? this.teamAntwort(team, ja) : undefined;
     this.vielLos = false;
     // Ein früherer Versuch kam vielleicht doch an: Dann zählt ein Neuversuch die Einlösung noch
     // einmal und bekommt bei der letzten erlaubten 410, obwohl das Konto angelegt ist.
     let unsicher = false;
     this.einladungService
-      .einloesen(this.code, email, this.vorname.trim(), this.nachname.trim(), teamAntwort)
+      .einloesen(this.code, email, this.vorname.trim(), this.nachname.trim())
       .pipe(
         mitNeuversuch({
           nochmal: einloesenNeuversuch(),
@@ -682,11 +675,12 @@ export class EinladungComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => {
+        next: (antwort) => {
           this.vielLos = false;
-          // Für den Rücksprung nach der Mail: nur nach „Ja“, nur Code und Kennung des Wortlauts.
-          if (team && ja) {
-            teamMerkerAblegen({ code: this.code, kennung: team.einwilligung_kennung, oeffentlich: !!teamAntwort?.oeffentlich });
+          // Für den Rücksprung nach der Mail: nur bei einem Team, nur Code und Beitrittsmarke.
+          const marke = antwort?.beitrittsmarke ?? undefined;
+          if (this.team || marke) {
+            teamMerkerAblegen({ code: this.code, marke });
           } else {
             teamMerkerLoeschen();
           }
@@ -706,10 +700,6 @@ export class EinladungComponent implements OnInit {
           }
           this.fehler =
             e.status === 422 ? fehlerBei422(e) : nichtEingerichtet(e) ? 'nicht_eingerichtet' : 'unbekannt';
-          if (this.fehler === 'wortlaut') {
-            this.wortlautNeuHolen();
-            return;
-          }
           this.stand = 'fehler';
         },
       });

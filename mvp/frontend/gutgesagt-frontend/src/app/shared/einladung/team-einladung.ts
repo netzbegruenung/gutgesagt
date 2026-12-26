@@ -41,9 +41,18 @@ export interface TeamBeimPruefen {
 export interface PruefenAntwort {
   einloesbar: boolean;
   team: TeamBeimPruefen | null;
+  /** Angemeldet mit gültiger Beitrittsmarke: Beitreten geht, auch wenn sie nicht mehr einlösbar ist. */
+  beitritt_offen?: boolean;
 }
 
-/** Was beim Einlösen ohne Konto oder beim Beitreten zum Team mitgeht. */
+/** Antwort von POST /einladungen/einloesen. */
+export interface EinloesenAntwort {
+  success: boolean;
+  /** Nur bei einer Einladung mit Team (GLOSSARY „Beitrittsmarke“). */
+  beitrittsmarke?: string | null;
+}
+
+/** Was beim Beitreten zum Team mitgeht. */
 export interface TeamAntwort {
   /** Knopf „Ja, speichert, dass ich im Team X bin“ */
   einwilligung: boolean;

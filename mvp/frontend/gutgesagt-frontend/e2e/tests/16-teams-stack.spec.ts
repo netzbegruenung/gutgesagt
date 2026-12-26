@@ -48,6 +48,10 @@ function zeilen(konto: string): string[] {
   return aus ? aus.split('\n') : [];
 }
 
+function marken(): number {
+  return Number(sql('SELECT count(*) FROM einladung_beitrittsmarken'));
+}
+
 function einloesungen(team: string): number {
   return Number(sql(`SELECT einloesungen FROM einladungen WHERE team_name = '${team}'`));
 }
@@ -135,25 +139,24 @@ test.describe('Teams gegen den echten Stack', () => {
     await bild('admin-liste');
   });
 
-  test('2 neues Konto über den Teamlink mit „Ja“', async ({ page, bild }) => {
+  test('2 neues Konto über den Teamlink, „Ja“ erst angemeldet', async ({ page, bild }) => {
     await page.goto(links['A']);
-    // Ohne Konto: Kopf im Team-Bereich, die Frage im Formular darunter (07.12.2026)
+    // Ohne Konto: Kopf im Team-Bereich, keine Frage, nur der Hinweis auf später
     const kasten = page.locator('app-einladung');
     await expect(kasten.getByTestId('team-nummer')).toHaveText('Du wärst Nr. 1');
+    await expect(kasten.getByTestId('team-spaeter')).toBeVisible();
+    await expect(kasten.getByTestId('team-ja')).toHaveCount(0);
     await bild('begruessung', true);
     // Der Server liefert den geltenden Wortlaut: Kennung des Kurzwortlauts
     const pruefen = await page.request.post('/api/v1/einladungen/pruefen', { data: { code: links['A'].split('#')[1] } });
     expect(pruefen.status()).toBe(200);
     expect((await pruefen.json()).team.einwilligung_kennung).toBe(KENNUNG);
-    const wortlaut = kasten.locator('details.team-wortlaut');
-    await wortlaut.locator('summary').click();
-    await expect(wortlaut).toContainText('Beiträge, Bewertungen und Kommentare');
-    await expect(wortlaut).toContainText('Meldungen „Ja, gepostet“');
-    await kasten.getByTestId('team-ja').click();
     await formular(page, NEU1.email);
     await page.getByRole('button', { name: 'Konto anlegen' }).click();
     await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
-    expect(zeilen(NEU1.id)).toEqual([`${TEAM_A.name}|${TEAM_A.saison}|1|${KENNUNG}`]);
+    // Beim Einlösen entsteht keine Mitgliedschaft, nur die Marke
+    expect(zeilen(NEU1.id)).toEqual([]);
+    expect(marken()).toBe(1);
     // Kein Bezug zur Einladung: die Tabelle hat keine Spalte dafür
     expect(
       sql(`SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_name = 'team_mitgliedschaften'`),
@@ -164,8 +167,14 @@ test.describe('Teams gegen den echten Stack', () => {
     // Erstes Anmelden ohne Nutzungsbedingungen und Art.-9-Einwilligung, wie bei einem echten neuen Konto
     await anmelden(page, NEU1.email, PASSWORT, false);
     await page.goto('/einladung/anmelden');
-    // Der Merker führt zuerst zurück auf die Einladung, mit dem Ergebnis (nicht auf /einwilligung)
+    // Der Merker führt zuerst zurück auf die Einladung, mit der Frage (nicht auf /einwilligung)
     await expect(page).toHaveURL(/\/einladung$/);
+    const frage = page.getByTestId('team-kasten');
+    const wortlaut = frage.locator('details.team-wortlaut');
+    await wortlaut.locator('summary').click();
+    await expect(wortlaut).toContainText('Beiträge, Bewertungen und Kommentare');
+    await expect(wortlaut).toContainText('Meldungen „Ja, gepostet“');
+    await frage.getByTestId('team-ja').click();
     await expect(page.getByTestId('team-ergebnis')).toHaveText(`Neu in deiner Sammlung: Team ${TEAM_A.name}, Nr. 1`);
     await bild('neu-in-der-sammlung', true);
     await page.getByRole('link', { name: 'Zu meinen Teams' }).click();
@@ -175,16 +184,16 @@ test.describe('Teams gegen den echten Stack', () => {
     await expect(team).toContainText(TEAM_A.name);
     await expect(team).toContainText('Nr. 1');
     await bild('meine-teams', true);
-    // Kein zweiter Eintrag durch den Rücksprung
-    expect(zeilen(NEU1.id)).toHaveLength(1);
+    // Ein Eintrag, die Marke ist verbraucht und der Beitritt zählt nicht noch einmal
+    expect(zeilen(NEU1.id)).toEqual([`${TEAM_A.name}|${TEAM_A.saison}|1|${KENNUNG}`]);
+    expect(marken()).toBe(0);
     expect(einloesungen(TEAM_A.name)).toBe(1);
   });
 
-  test('3 zweites Konto mit „Nein“: keine Zeile, Einladung gezählt', async ({ page }) => {
+  test('3 zweites Konto ohne Anmeldung: keine Zeile, Einladung gezählt', async ({ page }) => {
     await page.goto(links['A']);
     const kasten = page.locator('app-einladung');
     await expect(kasten.getByTestId('team-nummer')).toHaveText('Du wärst Nr. 2');
-    await kasten.getByTestId('team-nein').click();
     await formular(page, NEU2.email);
     await page.getByRole('button', { name: 'Konto anlegen' }).click();
     await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
