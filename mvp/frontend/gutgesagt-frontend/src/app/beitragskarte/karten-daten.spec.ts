@@ -1,4 +1,4 @@
-import { ausBeitrag, ausEinwurf, ausEinzelansicht, ausSuchergebnis } from './karten-daten';
+import { ausBeitrag, ausEinwurf, ausEinzelansicht, ausSuchergebnis, webadresse } from './karten-daten';
 import { ContentResult } from '../services/dtos/contributionDtos';
 import { Einwurf, Satz, AusformuliertIn } from '../services/einwurf.service';
 
@@ -73,6 +73,29 @@ describe('karten-daten', () => {
       expect(daten.nutzung).toBe(3);
       expect(daten.quellen).toEqual([{ id: 'r-1', url: 'https://example.org', beschreibung: 'Studie' }]);
       expect(daten.einwurfAngaben).toBeUndefined();
+    });
+
+    it('behaelt den gespeicherten Text jeder Herkunft, auch ohne Webadresse (Aendern braucht ihn)', () => {
+      const daten = ausSuchergebnis(
+        paket('commentary_result', {
+          references: [
+            { reference_id: 'r-1', created: '', reference_text: 'https://example.org/studie', reference_description: 'Studie' },
+            { reference_id: 'r-2', created: '', reference_text: 'intent://example.org#Intent;scheme=https;end', reference_description: 'App' },
+            { reference_id: 'r-3', created: '', reference_text: 'tel:+4930123456', reference_description: '' },
+            { reference_id: 'r-4', created: '', reference_text: 'example.org/ohne-schema', reference_description: '' },
+          ],
+        }),
+      );
+
+      expect(daten.quellen.map((q) => q.url)).toEqual([
+        'https://example.org/studie',
+        'intent://example.org#Intent;scheme=https;end',
+        'tel:+4930123456',
+        'example.org/ohne-schema',
+      ]);
+      expect(daten.quellen.map((q) => webadresse(q.url))).toEqual(['https://example.org/studie', undefined, undefined, undefined]);
+      expect(daten.quellen.map((q) => q.id)).toEqual(['r-1', 'r-2', 'r-3', 'r-4']);
+      expect(daten.quellen[1].beschreibung).toBe('App');
     });
 
     it('uebernimmt die Zahl der Varianten, ohne Angabe 0 (#356)', () => {
@@ -619,6 +642,33 @@ describe('karten-daten', () => {
 
       expect(karte.einwurfAngaben!.stufe).toBe('ausformuliert');
       expect(karte.einwurfAngaben!.verwerfbar).toBeFalse();
+    });
+  });
+
+  describe('webadresse', () => {
+    it('laesst http und https unveraendert durch', () => {
+      expect(webadresse('https://example.org/a?b=1#c')).toBe('https://example.org/a?b=1#c');
+      expect(webadresse('http://example.org')).toBe('http://example.org');
+      expect(webadresse('HTTPS://EXAMPLE.ORG/x')).toBe('HTTPS://EXAMPLE.ORG/x');
+    });
+
+    it('verwirft andere Schemata, Text ohne Schema und Leeres', () => {
+      for (const wert of [
+        'javascript:alert(1)',
+        'data:text/html,x',
+        'intent://example.org#Intent;end',
+        'tel:+4930123456',
+        'mailto:a@example.org',
+        'ftp://example.org/datei',
+        'example.org/pfad',
+        'Studie: Titel',
+        '//example.org',
+        '',
+        null,
+        undefined,
+      ]) {
+        expect(webadresse(wert)).withContext(String(wert)).toBeUndefined();
+      }
     });
   });
 });

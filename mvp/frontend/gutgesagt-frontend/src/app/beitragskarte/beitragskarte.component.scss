@@ -656,6 +656,11 @@ a.quelle-link {
   > span.quelle-link {
     padding: var(--spacing-xs) 0;
   }
+  // Herkunft ohne Webadresse (Freitext, fremdes Schema): Text, sieht nicht nach Link aus
+  > span.quelle-text {
+    color: var(--text);
+    text-decoration: none;
+  }
 }
 
 // Kurz/Mittel/Lang - auch am Handy, dort mit 44 px Tippflaeche (#355). Ansichts-

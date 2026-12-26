@@ -75,7 +75,8 @@ public class AuthGatePipelineTests
         };
     }
 
-    private static WebApplicationFactory<Program> CreateHost(
+    // internal: SchutzKopfPipelineTests startet denselben Host.
+    internal static WebApplicationFactory<Program> CreateHost(
         bool useKeycloak, string? adminUserIds = null, ILoggerProvider? logs = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
