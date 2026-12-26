@@ -865,8 +865,11 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   - Open team invitations: `GET /api/v1/teams/offene-einladungen` answers `{einladungen:
     [{code, team}]}` (`team` as in `/pruefen`) for the logged-in account and deletes rows whose
     question is moot (invitation off or without team, switch `teams` off, already a member);
-    `DELETE /api/v1/teams/offene-einladungen/{code}` ("Nein", 204). The frontend asks once per
-    page load (`shared/einladung/offene-einladungen.service.ts`) and leads to `/einladung`.
+    `POST /api/v1/teams/offene-einladungen/ablehnen` with `{code}` ("Nein", 204, also without a
+    row). The code is never a path parameter, because paths are written to the access log. The
+    frontend leads to `/einladung` once per page load
+    (`shared/einladung/offene-einladungen.service.ts`) and fetches the list again before every
+    question.
     Own rate limit per person (see above).
   - Own teams only: `GET /api/v1/teams/meine` (all Saisons, newest first),
     `DELETE /api/v1/teams/meine/{id}` ("Team verlassen", deletes at once, also with the switch

@@ -9,7 +9,8 @@ Ergänzt [ADR 0006](0006-eigener-realm-zaehler-statt-zuordnung.md). Dauerhaft st
 Solange ein solcher Eintrag offen ist, verbindet er Konto und Einladung, bei einem Team nach Gruppe also mit der Gruppe (Art. 9 DSGVO). Deshalb:
 
 - gespeichert werden nur Konto-Kennung, Code der Einladung und Ablauftag (Tabelle `offene_team_einladungen`), kein Teamname und kein Zeitpunkt; das Team wird bei jeder Frage von der Einladung gelesen;
-- kein Admin-Blick, kein Export, keine Statistik, keine Zeile im Log, und der Eintrag zählt in keiner Teamzahl und bei keiner Nummer;
+- im Admin-Bereich wird der Eintrag nicht angezeigt (auch nicht im Probelauf „Konten zusammenführen“, der ihn mit umzieht), kein Export, keine Statistik, keine Zeile im Log, und er zählt in keiner Teamzahl und bei keiner Nummer; wer die Datenbank betreibt, könnte ihn technisch lesen;
+- der Code steht in keiner Anfrage im Pfad, weil Pfade mit Adresse und Zeit protokolliert werden;
 - nur neu angelegte Konten; an ein vorhandenes Konto wird nichts geschrieben, und Antwort und Zähler sind in beiden Fällen gleich;
 - gelöscht bei Ja, bei Nein, nach Ablauf, wenn sich die Frage erübrigt (Einladung abgeschaltet oder ohne Team, Schalter `teams` aus, schon Mitglied) und mit dem Konto.
 
@@ -23,4 +24,9 @@ Ein Ja zu einer offenen Einladung zählt nicht als zweite Einlösung. Rechtsgrun
 
 ## Consequences
 
-Wer schon ein Konto hat und einen Teamlink ohne Anmeldung einlöst, wird wie bisher nur im selben Browser gefragt (Eintrag mit Code, drei Tage), und ein Ja zählt ein zweites Mal. Das gilt auch für einen zweiten Teamlink, den jemand vor der ersten Anmeldung mit derselben Adresse einlöst: Das Konto besteht dann schon. Am neuen Konto liegt deshalb über das Einlösen höchstens ein Eintrag; das Datenmodell trägt mehrere. Lässt sich der Eintrag beim Einlösen nicht schreiben, gelingt das Einlösen trotzdem, und es bleibt der Browser-Eintrag. „Jetzt beenden“ an der Einladung stoppt offene Einträge nicht, „Abschalten“ tut es.
+Wer schon ein Konto hat und einen Teamlink ohne Anmeldung einlöst, wird wie bisher nur im selben Browser gefragt (Eintrag mit Code, drei Tage), und ein Ja zählt ein zweites Mal. Das gilt auch für einen zweiten Teamlink, den jemand vor der ersten Anmeldung mit derselben Adresse einlöst: Das Konto besteht dann schon. Am neuen Konto liegt deshalb über das Einlösen höchstens ein Eintrag; das Datenmodell trägt mehrere. „Jetzt beenden“ an der Einladung stoppt offene Einträge nicht, „Abschalten“ tut es.
+
+- Lässt sich der Eintrag beim Einlösen nicht schreiben, gelingt das Einlösen trotzdem; dann wird trotz der Ankündigung im Formular nur über den Browser-Eintrag gefragt.
+- Auch ein neu angelegtes Konto kann zu einer fremden Adresse gehören; der Eintrag verfällt dann nach höchstens 14 Tagen, das unbenutzte Konto nach etwa 33 Tagen.
+- Zwei Geräte: Sagt eines Nein und das andere danach auf der noch offenen Frage Ja, zählt dieser Beitritt wie ein normaler angemeldeter Beitritt oder scheitert, wenn die Einladung aufgebraucht ist.
+- Abschalten löscht die offene Einladung beim nächsten Abruf endgültig; ein späteres Wiedereinschalten bringt die Frage nicht zurück.

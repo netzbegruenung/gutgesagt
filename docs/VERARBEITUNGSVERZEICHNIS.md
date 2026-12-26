@@ -103,7 +103,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   einem Teamlink dazu Teamname, Motiv, Saison und Teamart, bei einem Team nach Gruppe der Tag
   der schriftlichen Zustimmung der Gruppenleitung ohne Namen (Mitgliedschaften unter T13).
   Wird beim Einlösen eines Teamlinks ein Konto neu angelegt, an diesem Konto eine offene
-  Team-Einladung (Kennung, Code der Einladung, Ablauftag; bis zur Antwort, höchstens 14 Tage,
+  Team-Einladung (Kennung, Code der Einladung, Ablauftag; bis zur Antwort, höchstens 14 Tage, spätestens am 15. Tag gelöscht,
   LK „Fristen“; lit. b; ADR 0008); im Browser der Code, drei Tage gültig, abgelaufen beim
   nächsten Aufruf der Einladung gelöscht.
   Im Browser bis zum Tabschluss, höchstens eine Stunde, ein angefangener Kommentar mit Prüfwert
