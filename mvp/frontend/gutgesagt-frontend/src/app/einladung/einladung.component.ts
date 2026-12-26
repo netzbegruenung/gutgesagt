@@ -526,6 +526,8 @@ export class EinladungComponent implements OnInit {
       this.beitretenSenden(this.teamAntwort(this.team));
     } else {
       this.merkerVerbrauchen();
+      // Sonst fragte die Seite nach Neuladen oder „Zurück“ noch einmal
+      this.codeInVerlauf(null);
       this.ueberschriftFokussieren = true;
       this.stand = 'ohne_team';
     }

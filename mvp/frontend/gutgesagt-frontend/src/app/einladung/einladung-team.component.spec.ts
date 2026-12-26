@@ -398,6 +398,17 @@ describe('EinladungComponent mit Team', () => {
       pruefen({ einloesbar: true, team: team() });
     });
 
+    it('„Nein“ nimmt den Code heraus: Neuladen fragt nicht noch einmal', () => {
+      const ersetzen = verlauf({ navigationId: 3, einladungCode: 'Code123' });
+      starten(null);
+      pruefen({ einloesbar: true, team: team() }, true);
+
+      fixture.componentInstance.wahl('nein');
+      fixture.detectChanges();
+
+      expect(ersetzen.calls.mostRecent().args[2]).toEqual({ navigationId: 3 });
+    });
+
     it('„Anderen Link einfügen“ nimmt den Code wieder heraus', () => {
       const ersetzen = verlauf({ navigationId: 3, einladungCode: 'Code123' });
       starten(null);
