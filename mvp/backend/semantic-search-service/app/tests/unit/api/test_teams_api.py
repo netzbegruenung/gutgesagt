@@ -30,7 +30,8 @@ from domain.teams import (
 )
 from repositories.team_repository import Mitgliedschaft, OeffentlichAntwort
 from services.beitrag_fuer_aufrufer import BEITRAG, Aufrufer, personen_fuer_aufrufer
-from services.einladung_service import EinladungService
+from domain.interfaces.konten_im_realm import KontoErgebnis
+from services.einladung_service import EinladungService, marke_hashen
 from services.team_service import TeamService, team_service_setzen
 from utils.rate_limiter import (
     einladung_pruefen_rate_limiter,
@@ -101,6 +102,7 @@ def einladung_repo():
     repo.anlegen.side_effect = lambda **w: _zeile(**w)
     repo.aendern.side_effect = lambda einladung_id, **w: _zeile(**w)
     repo.einloesung_zaehlen.return_value = True
+    repo.beitrittsmarke_gilt.return_value = False
     return repo
 
 
@@ -638,7 +640,11 @@ class TestPruefen:
             "/api/v1/einladungen/pruefen", json={"code": CODE}
         )
 
-        assert antwort.json() == {"einloesbar": False, "team": None}
+        assert antwort.json() == {
+            "einloesbar": False,
+            "team": None,
+            "beitritt_offen": False,
+        }
 
     def test_nicht_einloesbar_fuer_mitglied_schon_dabei(
         self, einladung_repo, team_repo
@@ -665,7 +671,58 @@ class TestPruefen:
             "/api/v1/einladungen/pruefen", json={"code": CODE}, headers=PERSON
         )
 
-        assert antwort.json() == {"einloesbar": False, "team": None}
+        assert antwort.json() == {
+            "einloesbar": False,
+            "team": None,
+            "beitritt_offen": False,
+        }
+
+
+class TestPruefenMitMarke:
+    def _pruefen(self, client, headers=PERSON):
+        return client.post(
+            "/api/v1/einladungen/pruefen",
+            json={"code": CODE, "beitrittsmarke": "die-marke"},
+            headers=headers,
+        ).json()
+
+    def test_aufgebraucht_mit_marke_liefert_team(self, einladung_repo, team_repo):
+        einladung_repo.nach_code.return_value = _zeile(einloesungen=50)
+        einladung_repo.beitrittsmarke_gilt.return_value = True
+
+        body = self._pruefen(_client(einladung_repo, team_repo))
+
+        assert body["einloesbar"] is False
+        assert body["beitritt_offen"] is True
+        assert body["team"]["name"] == "BDK 26 Berlin"
+        assert body["team"]["einwilligung_kennung"] == EINWILLIGUNG_KENNUNG
+        einladung_repo.beitrittsmarke_gilt.assert_called_once_with(
+            marke_hashen("die-marke"), CODE, heute_utc()
+        )
+
+    def test_ungueltige_marke_verraet_nichts(self, einladung_repo, team_repo):
+        einladung_repo.nach_code.return_value = _zeile(einloesungen=50)
+
+        body = self._pruefen(_client(einladung_repo, team_repo))
+
+        assert body == {"einloesbar": False, "team": None, "beitritt_offen": False}
+
+    def test_ohne_anmeldung_nichts(self, einladung_repo, team_repo):
+        einladung_repo.nach_code.return_value = _zeile(einloesungen=50)
+        einladung_repo.beitrittsmarke_gilt.return_value = True
+
+        body = self._pruefen(_client(einladung_repo, team_repo), headers={})
+
+        assert body == {"einloesbar": False, "team": None, "beitritt_offen": False}
+        einladung_repo.beitrittsmarke_gilt.assert_not_called()
+
+    def test_abgeschaltet_mit_marke_nichts(self, einladung_repo, team_repo):
+        einladung_repo.nach_code.return_value = _zeile(abgeschaltet=True)
+        einladung_repo.beitrittsmarke_gilt.return_value = True
+
+        body = self._pruefen(_client(einladung_repo, team_repo))
+
+        assert body == {"einloesbar": False, "team": None, "beitritt_offen": False}
 
 
 class TestBeitreten:
@@ -768,6 +825,23 @@ class TestBeitreten:
         args = team_repo.oeffentlich_setzen.call_args.args
         assert args[:3] == ("konto-1", True, OEFFENTLICH_KENNUNG)
 
+    def test_mit_marke(self, einladung_repo, team_repo):
+        antwort = self._beitreten(
+            _client(einladung_repo, team_repo), beitrittsmarke="die-marke"
+        )
+
+        assert antwort.status_code == 200
+        kw = team_repo.beitreten.call_args.kwargs
+        assert kw["marke_hash"] == marke_hashen("die-marke")
+
+    def test_zu_lange_marke_422(self, einladung_repo, team_repo):
+        antwort = self._beitreten(
+            _client(einladung_repo, team_repo), beitrittsmarke="x" * 65
+        )
+
+        assert antwort.status_code == 422
+        team_repo.beitreten.assert_not_called()
+
     def test_ohne_anmeldung(self, einladung_repo, team_repo):
         antwort = _client(einladung_repo, team_repo).post(
             "/api/v1/einladungen/beitreten", json={"code": CODE, "einwilligung": True}
@@ -798,60 +872,59 @@ class TestBeitreten:
 
 
 class TestEinloesen:
-    def test_einwilligung_geht_an_den_dienst(self, einladung_repo, team_repo):
-        client = _client(einladung_repo, team_repo)
+    def _einloesen(self, client, **json):
         service = client.app.dependency_overrides[get_einladung_service]()
-        service._konten.konto_anlegen.return_value = None
-
+        service._konten.konto_anlegen.return_value = KontoErgebnis.ANGELEGT
         antwort = client.post(
             "/api/v1/einladungen/einloesen",
-            json={
-                "code": CODE,
-                "email": "neu@example.org",
+            json={"code": CODE, "email": "neu@example.org", **json},
+        )
+        return antwort, service
+
+    @pytest.mark.parametrize(
+        "alte_felder",
+        [
+            {},
+            {"team_einwilligung": True, "team_oeffentlich": True},
+            {
                 "team_einwilligung": True,
                 "team_einwilligung_kennung": EINWILLIGUNG_KENNUNG,
+                "team_oeffentlich": True,
+                "team_oeffentlich_kennung": OEFFENTLICH_KENNUNG,
             },
+            {
+                "team_einwilligung": True,
+                "team_einwilligung_kennung": "team-1999-01-01",
+                "team_oeffentlich": True,
+                "team_oeffentlich_kennung": "erfunden",
+            },
+        ],
+    )
+    def test_nichts_zum_team_auch_mit_feldern_alter_seiten(
+        self, einladung_repo, team_repo, alte_felder
+    ):
+        antwort, service = self._einloesen(
+            _client(einladung_repo, team_repo), **alte_felder
         )
 
         assert antwort.status_code == 202
-        bei_angelegt = service._konten.konto_anlegen.call_args.kwargs["bei_angelegt"]
-        bei_angelegt("konto-neu")
-        kw = team_repo.beitreten.call_args.kwargs
-        assert kw["konto"] == "konto-neu"
-        assert kw["einwilligung_kennung"] == EINWILLIGUNG_KENNUNG
+        marke = antwort.json()["beitrittsmarke"]
+        assert len(marke) == 43
+        service._konten.konto_anlegen.assert_called_once_with(
+            "neu@example.org", None, None
+        )
+        assert team_repo.method_calls == []
+        args = einladung_repo.beitrittsmarke_anlegen.call_args.args
+        assert args[:2] == (marke_hashen(marke), CODE)
 
-    @pytest.mark.parametrize("kennung", [None, "team-1999-01-01", "team-2026-11-25"])
-    def test_einwilligung_ohne_geltenden_wortlaut_422(
-        self, einladung_repo, team_repo, kennung
-    ):
-        client = _client(einladung_repo, team_repo)
-        service = client.app.dependency_overrides[get_einladung_service]()
-
-        antwort = client.post(
-            "/api/v1/einladungen/einloesen",
-            json={
-                "code": CODE,
-                "email": "neu@example.org",
-                "team_einwilligung": True,
-                "team_einwilligung_kennung": kennung,
-            },
+    def test_einladung_ohne_team_ohne_marke(self, einladung_repo, team_repo):
+        einladung_repo.nach_code.return_value = _zeile(
+            team_name=None, team_motiv=None, team_saison=None
         )
 
-        assert antwort.status_code == 422
-        assert "team_einwilligung_kennung" in repr(antwort.json()["detail"])
-        service._konten.konto_anlegen.assert_not_called()
-        einladung_repo.einloesung_zaehlen.assert_not_called()
+        antwort, _ = self._einloesen(_client(einladung_repo, team_repo))
 
-    def test_ohne_einwilligung_kein_team(self, einladung_repo, team_repo):
-        client = _client(einladung_repo, team_repo)
-        service = client.app.dependency_overrides[get_einladung_service]()
-
-        client.post(
-            "/api/v1/einladungen/einloesen",
-            json={"code": CODE, "email": "neu@example.org", "team_oeffentlich": True},
-        )
-
-        assert service._konten.konto_anlegen.call_args.kwargs == {}
+        assert antwort.json() == {"success": True, "beitrittsmarke": None}
 
 
 class TestMeineTeams:

@@ -27,7 +27,6 @@ class IKontenImRealm(Protocol):
         email: str,
         vorname: Optional[str] = None,
         nachname: Optional[str] = None,
-        bei_angelegt: Optional[Callable[[str], None]] = None,
     ) -> KontoErgebnis: ...
 
 

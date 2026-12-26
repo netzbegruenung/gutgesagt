@@ -25,6 +25,7 @@ from domain.teams import (
     schreibkorrektur,
 )
 from infrastructure.database.models import (
+    EinladungBeitrittsmarkeZeile,
     EinladungZeile,
     TeamDuellEinstellungZeile,
     TeamDuellWocheZeile,
@@ -221,35 +222,38 @@ class TeamRepository:
         zeitpunkt: datetime,
         heute: date,
         code: Optional[str] = None,
-        nur_mit_link: bool = False,
+        marke_hash: Optional[str] = None,
     ) -> Tuple[Mitgliedschaft, bool]:
         """
         Legt die Mitgliedschaft mit der naechsten Nummer an, in einer Transaktion.
-        ``nur_mit_link`` (ohne ``code``, nach der Kontoanlage): nur, solange es einen
-        Teamlink mit diesem Namen und dieser Saison gibt; die Zeile bleibt bis zum Ende
-        gesperrt (FOR SHARE). So landet niemand unter einem Namen, den ein Admin gerade
-        umbenannt hat (``umbenennen`` sperrt die Links FOR UPDATE); sonst NichtEinloesbar.
         Mit ``code`` zaehlt dieselbe Transaktion die Einloesung (nur, solange die
         Einladung aktiv ist und noch zu diesem Team gehoert; sonst NichtEinloesbar).
-        Ist die Person schon im Team, aendert sich nichts und nichts wird gezaehlt:
-        ``(vorhandene Mitgliedschaft, False)``. Gleichzeitige Beitritte derselben
-        Person laufen auf den eindeutigen Schluessel und zaehlen einmal.
+        Mit ``marke_hash`` (Beitrittsmarke, GLOSSARY.md) verbraucht sie stattdessen
+        eine gueltige Marke dieses Codes: Die Einloesung ist dann schon gezaehlt,
+        Ablauf und Zaehler der Einladung zaehlen nicht mehr. Die Einladung muss es noch
+        geben, eingeschaltet und zu diesem Team gehoerig (sonst NichtEinloesbar, die
+        Marke bleibt). Ohne passende Marke wird wie ohne sie gezaehlt.
+        Ist die Person schon im Team, aendert sich nichts, nichts wird gezaehlt und
+        keine Marke verbraucht: ``(vorhandene Mitgliedschaft, False)``. Gleichzeitige
+        Beitritte derselben Person laufen auf den eindeutigen Schluessel und zaehlen
+        einmal.
         """
         try:
             with self.db.get_session() as session:
                 vorhanden = self._mitgliedschaft(session, konto, team_name, saison)
                 if vorhanden is not None:
                     return vorhanden, False
-                if code is not None and not self._einloesung_zaehlen(
-                    session, code, team_name, saison, heute
-                ):
-                    raise NichtEinloesbar()
-                if (
-                    code is None
-                    and nur_mit_link
-                    and not self._link_da(session, team_name, saison)
-                ):
-                    raise NichtEinloesbar()
+                if code is not None:
+                    if marke_hash is not None and self._marke_verbrauchen(
+                        session, marke_hash, code, heute
+                    ):
+                        gilt = self._link_gilt(session, code, team_name, saison)
+                    else:
+                        gilt = self._einloesung_zaehlen(
+                            session, code, team_name, saison, heute
+                        )
+                    if not gilt:
+                        raise NichtEinloesbar()
                 nummer = self._naechste_nummer(session, team_name, saison)
                 eingefuegt = session.execute(
                     pg_insert(TeamMitgliedschaftZeile)
@@ -270,7 +274,7 @@ class TeamRepository:
                     .returning(TeamMitgliedschaftZeile.id)
                 ).scalar_one_or_none()
                 if eingefuegt is None:
-                    # Rollt Zaehler und Einloesung dieser Transaktion zurueck.
+                    # Rollt Zaehler, Einloesung und Marke dieser Transaktion zurueck.
                     raise _SchonDabei()
                 return (
                     Mitgliedschaft(
@@ -307,15 +311,37 @@ class TeamRepository:
         return ergebnis.rowcount == 1
 
     @staticmethod
-    def _link_da(session, team_name: str, saison: str) -> bool:
+    def _marke_verbrauchen(session, marke_hash, code, heute) -> bool:
+        return (
+            session.execute(
+                delete(EinladungBeitrittsmarkeZeile)
+                .where(
+                    EinladungBeitrittsmarkeZeile.marke_hash == marke_hash,
+                    EinladungBeitrittsmarkeZeile.code == code,
+                    EinladungBeitrittsmarkeZeile.gueltig_bis >= heute,
+                )
+                .returning(EinladungBeitrittsmarkeZeile.code)
+            ).first()
+            is not None
+        )
+
+    @staticmethod
+    def _link_gilt(session, code, team_name: str, saison: str) -> bool:
+        """
+        Die Einladung zur Marke: noch da, eingeschaltet und zu diesem Team. Die Zeile
+        bleibt bis zum Ende gesperrt (FOR SHARE), damit niemand unter einem Namen
+        landet, den ein Admin gerade umbenennt (``umbenennen`` sperrt FOR UPDATE).
+        """
         return (
             session.execute(
                 select(EinladungZeile.id)
                 .where(
+                    EinladungZeile.code == code,
                     EinladungZeile.team_name == team_name,
                     EinladungZeile.team_saison == saison,
+                    EinladungZeile.abgeschaltet.is_(False),
+                    mit_nachweis(),
                 )
-                .limit(1)
                 .with_for_update(read=True)
             ).first()
             is not None

@@ -85,6 +85,24 @@ def test_fristen_wie_im_loeschkonzept():
     assert ERLEDIGTER_LOESCHAUFTRAG_TAGE == 365
 
 
+def test_abgelaufene_beitrittsmarken_gehen_mit_dem_taeglichen_lauf(
+    meldungen, einwuerfe, beitraege, moderation, sperren
+):
+    marken = Mock(**{"beitrittsmarken_loeschen_vor.return_value": 2})
+    service = LoeschfristenService(
+        meldungen,
+        einwuerfe,
+        beitraege,
+        moderation,
+        sperren,
+        beitrittsmarken=marken,
+    )
+
+    asyncio.run(service.fristen_anwenden(date(2026, 12, 30)))
+
+    marken.beitrittsmarken_loeschen_vor.assert_called_once_with(date(2026, 12, 30))
+
+
 class TestLoeschantraege:
     """Loeschantraege (Konto loeschen): ueberfaellige melden, alte Nachweise loeschen."""
 
@@ -601,9 +619,12 @@ class TestTakt:
         service.fristen_anwenden = AsyncMock()
         schlafen = AsyncMock(side_effect=asyncio.CancelledError())
 
-        with patch("services.loeschfristen_service.asyncio.sleep", schlafen), patch(
-            "services.loeschfristen_service.sekunden_bis_mitternacht",
-            return_value=20 * 60 * 60,
+        with (
+            patch("services.loeschfristen_service.asyncio.sleep", schlafen),
+            patch(
+                "services.loeschfristen_service.sekunden_bis_mitternacht",
+                return_value=20 * 60 * 60,
+            ),
         ):
             with pytest.raises(asyncio.CancelledError):
                 await loeschen_im_takt(service)
@@ -616,10 +637,13 @@ class TestTakt:
         service.fristen_anwenden = AsyncMock()
         schlafen = AsyncMock(side_effect=[None, asyncio.CancelledError()])
 
-        with patch("services.loeschfristen_service.asyncio.sleep", schlafen), patch(
-            "services.loeschfristen_service.sekunden_bis_mitternacht",
-            # erster Lauf 00:00:01, zweiter 00:05:01
-            side_effect=[24 * 60 * 60 - 1, 24 * 60 * 60 - 301],
+        with (
+            patch("services.loeschfristen_service.asyncio.sleep", schlafen),
+            patch(
+                "services.loeschfristen_service.sekunden_bis_mitternacht",
+                # erster Lauf 00:00:01, zweiter 00:05:01
+                side_effect=[24 * 60 * 60 - 1, 24 * 60 * 60 - 301],
+            ),
         ):
             with pytest.raises(asyncio.CancelledError):
                 await loeschen_im_takt(service)

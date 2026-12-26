@@ -557,6 +557,28 @@ class EinladungZeile(Base):
     team_zustimmung_am = Column(Date, nullable=True)
 
 
+class EinladungBeitrittsmarkeZeile(Base):
+    """
+    Beitrittsmarke (GLOSSARY.md): Wer eine Einladung mit Team eingeloest hat, kann dem
+    Team spaeter angemeldet beitreten, ohne ein zweites Mal gezaehlt zu werden.
+
+    Gespeichert sind nur der Hash der Marke, der Code der Einladung und der letzte Tag
+    der Gueltigkeit: kein Konto, keine Mail-Adresse, kein Name, kein Zeitpunkt des
+    Ausstellens und keine fortlaufende Nummer, damit sich die Zeile nicht mit einer
+    Kontoanlage abgleichen laesst (services/einladung_service.py). Geloescht beim
+    Beitritt, abgelaufene vom taeglichen Lauf der Loeschfristen und beim Ausstellen.
+    Schema: postgres-app/migrations/2026-12-26-einladung-beitrittsmarken.sql.
+    """
+
+    __tablename__ = "einladung_beitrittsmarken"
+
+    # SHA-256 (hex) der Marke; den Klartext hat nur der Browser.
+    marke_hash = Column(String(64), primary_key=True)
+    code = Column(String(64), nullable=False)
+    # Letzter Tag (UTC), an dem die Marke gilt.
+    gueltig_bis = Column(Date, nullable=False)
+
+
 class TeamMitgliedschaftZeile(Base):
     """
     Eine Mitgliedschaft in einem Team, nur mit ausdruecklicher Einwilligung der Person

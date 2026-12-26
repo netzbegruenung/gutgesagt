@@ -1,8 +1,8 @@
 """
 Teams ueber Einladungen: TeamService und die Teamwege im EinladungService, mit
 gemocktem Repository. Geprueft wird, dass nichts ohne Schalter und ohne Einwilligung
-gespeichert wird, dass ein vorhandenes Konto beim Einloesen kein Team bekommt und
-dass Teams am Namen nur mit eigenem Schalter und eigener Einwilligung erscheinen.
+gespeichert wird, dass beim Einloesen nichts zum Team entsteht (nur eine
+Beitrittsmarke) und dass Teams am Namen nur mit eigenem Schalter und eigener Einwilligung erscheinen.
 """
 
 import uuid
@@ -25,6 +25,7 @@ from services.einladung_service import (
     EinladungOhneTeam,
     EinladungService,
     EinladungUngueltig,
+    marke_hashen,
 )
 from services.einstellungen_service import (
     EinstellungenService,
@@ -147,15 +148,8 @@ class TestBeitreten:
             zeitpunkt=JETZT,
             heute=HEUTE,
             code=CODE,
-            nur_mit_link=False,
+            marke_hash=None,
         )
-
-    def test_nach_kontoanlage_nur_solange_der_teamlink_den_namen_traegt(
-        self, team_repo
-    ):
-        _teams(team_repo).nach_kontoanlage("konto-1", TEAM)
-
-        assert team_repo.beitreten.call_args.kwargs["nur_mit_link"] is True
 
     def test_speichert_die_gezeigte_kennung(self, team_repo):
         _teams(team_repo).beitreten(
@@ -196,21 +190,8 @@ class TestBeitreten:
 
         assert _teams(team_repo).info(TEAM, "konto-1").eigene_nummer == 12
 
-    def test_nach_kontoanlage_scheitert_still(self, team_repo):
-        team_repo.beitreten.side_effect = RuntimeError("Datenbank weg")
-
-        _teams(team_repo).nach_kontoanlage("konto-1", TEAM)  # kein Fehler
-
-    def test_nach_kontoanlage_mit_oeffentlich(self, team_repo):
-        _teams(team_repo).nach_kontoanlage("konto-1", TEAM, oeffentlich=True)
-
-        team_repo.oeffentlich_setzen.assert_called_once_with(
-            "konto-1", True, OEFFENTLICH_KENNUNG, JETZT
-        )
-
 
 class TestOeffentlich:
-
     def test_nein_geht_immer(self, team_repo):
         _teams(team_repo, AUS).oeffentlich_antworten(
             "konto-1", False, OEFFENTLICH_KENNUNG
@@ -239,7 +220,6 @@ class TestOeffentlich:
 
 
 class TestEinladungMitTeam:
-
     def test_anlegen_mit_schalter_speichert_das_team(self, einladung_repo, team_repo):
         service = EinladungService(einladung_repo, None, _teams(team_repo))
 
@@ -249,46 +229,44 @@ class TestEinladungMitTeam:
 
         assert einladung.team == TEAM
 
-    def test_einloesen_ohne_einwilligung_keine_mitgliedschaft(
-        self, einladung_repo, team_repo, konten
+    @pytest.mark.parametrize(
+        "ergebnis", [KontoErgebnis.ANGELEGT, KontoErgebnis.VORHANDEN]
+    )
+    def test_einloesen_legt_nichts_zum_team_an_und_gibt_eine_marke(
+        self, einladung_repo, team_repo, konten, ergebnis
     ):
+        # Bei neuem wie vorhandenem Konto dasselbe: Die Antwort verraet nichts.
+        konten.konto_anlegen.return_value = ergebnis
         service = EinladungService(einladung_repo, konten, _teams(team_repo))
 
-        service.einloesen(CODE, "neu@example.org", heute=HEUTE)
+        marke = service.einloesen(CODE, "neu@example.org", heute=HEUTE)
 
         konten.konto_anlegen.assert_called_once_with("neu@example.org", None, None)
-        team_repo.beitreten.assert_not_called()
+        assert team_repo.method_calls == []
+        assert len(marke) == 43
+        # Gueltig bis einschliesslich Ausstellungstag + 3, gespeichert nur der Hash.
+        einladung_repo.beitrittsmarke_anlegen.assert_called_once_with(
+            marke_hashen(marke), CODE, date(2026, 11, 28), HEUTE
+        )
+        assert marke not in repr(einladung_repo.beitrittsmarke_anlegen.call_args)
 
-    def test_einloesen_mit_einwilligung_tritt_beim_anlegen_bei(
-        self, einladung_repo, team_repo, konten
-    ):
-        def anlegen(email, vorname, nachname, bei_angelegt=None):
-            bei_angelegt("neues-konto")
-            return KontoErgebnis.ANGELEGT
-
-        konten.konto_anlegen.side_effect = anlegen
+    def test_einloesen_ohne_team_keine_marke(self, einladung_repo, team_repo, konten):
+        einladung_repo.nach_code.return_value = _zeile(
+            team_name=None, team_motiv=None, team_saison=None
+        )
         service = EinladungService(einladung_repo, konten, _teams(team_repo))
 
-        service.einloesen(CODE, "neu@example.org", heute=HEUTE, team_einwilligung=True)
+        assert service.einloesen(CODE, "neu@example.org", heute=HEUTE) is None
+        einladung_repo.beitrittsmarke_anlegen.assert_not_called()
 
-        kw = team_repo.beitreten.call_args.kwargs
-        assert kw["konto"] == "neues-konto"
-        assert kw["team_name"] == TEAM.name and kw["saison"] == TEAM.saison
-        # Gezaehlt ist schon beim Einloesen, nicht noch einmal
-        assert kw["code"] is None
-        assert kw["einwilligung_kennung"] == EINWILLIGUNG_KENNUNG
-
-    def test_einloesen_vorhandenes_konto_bekommt_kein_team(
+    def test_einloesen_marke_nicht_speicherbar_ohne_fehler(
         self, einladung_repo, team_repo, konten
     ):
-        # Keycloak ruft bei_angelegt fuer ein vorhandenes Konto nicht auf.
-        konten.konto_anlegen.return_value = KontoErgebnis.VORHANDEN
+        einladung_repo.beitrittsmarke_anlegen.side_effect = RuntimeError("weg")
         service = EinladungService(einladung_repo, konten, _teams(team_repo))
 
-        service.einloesen(CODE, "alt@example.org", heute=HEUTE, team_einwilligung=True)
-
-        assert "bei_angelegt" in konten.konto_anlegen.call_args.kwargs
-        team_repo.beitreten.assert_not_called()
+        assert service.einloesen(CODE, "neu@example.org", heute=HEUTE) is None
+        einladung_repo.einloesung_zuruecknehmen.assert_not_called()
 
     def test_beitreten(self, einladung_repo, team_repo):
         service = EinladungService(einladung_repo, None, _teams(team_repo))
@@ -297,6 +275,17 @@ class TestEinladungMitTeam:
 
         assert team == TEAM and neu is True and mitgliedschaft.nummer == 37
         assert team_repo.beitreten.call_args.kwargs["code"] == CODE
+        assert team_repo.beitreten.call_args.kwargs["marke_hash"] is None
+
+    def test_beitreten_mit_marke_gibt_nur_den_hash_weiter(
+        self, einladung_repo, team_repo
+    ):
+        service = EinladungService(einladung_repo, None, _teams(team_repo))
+
+        service.beitreten(CODE, "konto-1", heute=HEUTE, beitrittsmarke="die-marke")
+
+        kw = team_repo.beitreten.call_args.kwargs
+        assert kw["marke_hash"] == marke_hashen("die-marke")
 
     def test_beitreten_einladung_zaehlt_nicht_mehr(self, einladung_repo, team_repo):
         team_repo.beitreten.side_effect = NichtEinloesbar()
@@ -335,6 +324,39 @@ class TestEinladungMitTeam:
         service = EinladungService(einladung_repo, None, _teams(team_repo))
 
         assert service.team_info(CODE, "konto-1", heute=HEUTE).eigene_nummer == 12
+
+    def test_team_info_mit_offenem_beitritt(self, einladung_repo, team_repo):
+        einladung_repo.nach_code.return_value = _zeile(einloesungen=50)
+        service = EinladungService(einladung_repo, None, _teams(team_repo))
+
+        info = service.team_info(CODE, "konto-1", heute=HEUTE, beitritt_offen=True)
+
+        assert info.team == TEAM and info.eigene_nummer is None
+
+    def test_beitritt_offen_liest_nur(self, einladung_repo, team_repo):
+        einladung_repo.beitrittsmarke_gilt.return_value = True
+        service = EinladungService(einladung_repo, None, _teams(team_repo))
+
+        assert service.beitritt_offen(CODE, "die-marke", heute=HEUTE) is True
+        einladung_repo.beitrittsmarke_gilt.assert_called_once_with(
+            marke_hashen("die-marke"), CODE, HEUTE
+        )
+        team_repo.beitreten.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "werte",
+        [
+            {"abgeschaltet": True},
+            {"team_name": None, "team_motiv": None, "team_saison": None},
+            {"team_art": "gruppe", "team_zustimmung_am": None},
+        ],
+    )
+    def test_beitritt_nicht_offen(self, einladung_repo, team_repo, werte):
+        einladung_repo.nach_code.return_value = _zeile(**werte)
+        einladung_repo.beitrittsmarke_gilt.return_value = True
+        service = EinladungService(einladung_repo, None, _teams(team_repo))
+
+        assert service.beitritt_offen(CODE, "die-marke", heute=HEUTE) is False
 
 
 class TestEinstellungen:

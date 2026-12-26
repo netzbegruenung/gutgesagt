@@ -884,6 +884,8 @@ def get_loeschfristen_service() -> LoeschfristenService:
         get_schalter_repository(),
         # Teamdaten nie benutzter Konten gehen mit dem Konto.
         get_team_repository(),
+        # Abgelaufene Beitrittsmarken am Tag nach ihrem letzten Tag.
+        beitrittsmarken=get_einladung_repository(),
         # Ankuenfte je Kampagnenwort und Tag nach zwoelf Monaten.
         ankuenfte=get_ankunft_repository(),
         # Erster Weg je Kampagnenwort und Tag nach zwoelf Monaten.

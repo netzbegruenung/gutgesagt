@@ -34,7 +34,10 @@ services/erster_weg_service.py (beide angewendet hier).
   hinein. Was "nie benutzt" heisst: KeycloakKonten.nie_benutzte_loeschen. Ohne Zugang
   zur Keycloak-Admin-Schnittstelle (Dev-Stack) entfaellt die Frist. Mit dem Konto gehen
   seine Team-Mitgliedschaften und die Antwort auf "Team öffentlich am Namen zeigen"
-  (TeamRepository.konten_loeschen): Sie entstehen schon beim Anlegen des Kontos.
+  (TeamRepository.konten_loeschen): Bis zum 26.12.2026 entstanden sie schon beim
+  Anlegen des Kontos, seither nur angemeldet.
+- Beitrittsmarken (einladung_beitrittsmarken): am Tag nach ihrem letzten
+  Gueltigkeitstag (EinladungRepository.beitrittsmarken_loeschen_vor).
 - Suchereignisse (#495): Ist ein UTC-Tag abgeschlossen, werden seine Suchereignisse
   zum Tageszaehler der Suchen verdichtet (SearchTrackingRepository.verdichten_vor):
   Zahl der Suchen, der Suchen ohne Treffer und der Personen, kein Tagespseudonym.
@@ -155,7 +158,10 @@ class LoeschfristenService:
         uebung_einreichungen: Optional[Any] = None,
         themen_stimmen: Optional[Any] = None,
         haeppchen_tage: Optional[Any] = None,
+        beitrittsmarken: Optional[Any] = None,
     ):
+        # Abgelaufene Beitrittsmarken (EinladungRepository)
+        self._beitrittsmarken = beitrittsmarken
         # Themenwahlen je Konto nach THEMEN_STIMME_TAGE (Jura 23.12.)
         self._themen_stimmen = themen_stimmen
         # Abgelehnte Uebungs-Einreichungen nach ABGELEHNT_TAGE
@@ -204,6 +210,12 @@ class LoeschfristenService:
                 self._suchereignisse.verdichten_vor,
                 _grenze(heute, 0),
                 "search events of closed days (compacted into day counters)",
+            )
+        if self._beitrittsmarken is not None:
+            await self._frist_anwenden(
+                self._beitrittsmarken.beitrittsmarken_loeschen_vor,
+                heute,
+                "invitation join tokens",
             )
         await self._frist_anwenden(
             self._meldungen.bearbeitete_loeschen_vor,

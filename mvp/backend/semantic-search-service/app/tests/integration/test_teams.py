@@ -25,6 +25,7 @@ from infrastructure.database.models import (
     TeamDuellWocheZeile,
     TeamDuellZeile,
     Base,
+    EinladungBeitrittsmarkeZeile,
     EinladungZeile,
     EinstellungZeile,
     SaisonZeile,
@@ -44,11 +45,13 @@ from services.einladung_service import (
     EinladungService,
     EinladungUngueltig,
     KeinEigenesTeam,
+    marke_hashen,
 )
 from services.team_service import (
     AndereGruppe,
     GruppeNichtImNamen,
     NeutralerNameNoetig,
+    NichtEinloesbar,
     NichtsZuAendern,
     SchreibweiseBestaetigen,
     Team,
@@ -82,6 +85,7 @@ GRUPPE = Team(
 
 TABELLEN = [
     EinladungZeile.__table__,
+    EinladungBeitrittsmarkeZeile.__table__,
     TeamMitgliedschaftZeile.__table__,
     TeamNummerZeile.__table__,
     TeamOeffentlichZeile.__table__,
@@ -97,18 +101,15 @@ TABELLEN = [
 
 
 class KontenAttrappe:
-    """Legt "Konten" an und ruft bei_angelegt wie KeycloakKonten."""
+    """Legt "Konten" an wie KeycloakKonten."""
 
     def __init__(self, ergebnis=KontoErgebnis.ANGELEGT):
         self.ergebnis = ergebnis
         self.angelegt = []
 
-    def konto_anlegen(self, email, vorname=None, nachname=None, bei_angelegt=None):
+    def konto_anlegen(self, email, vorname=None, nachname=None):
         if self.ergebnis is KontoErgebnis.ANGELEGT:
-            kennung = f"konto-{email}"
-            self.angelegt.append(kennung)
-            if bei_angelegt is not None:
-                bei_angelegt(kennung)
+            self.angelegt.append(f"konto-{email}")
         return self.ergebnis
 
 
@@ -230,49 +231,150 @@ def test_verlassen_loescht_sofort_und_die_nummer_bleibt_vergeben(db):
     assert teams.info(TEAM).mitglieder == 2
 
 
-def test_einloesen_mit_einwilligung_legt_mitgliedschaft_beim_konto_an(db):
-    konten = KontenAttrappe()
-    einladungen, teams = _dienste(db, konten=konten)
-    code = _teamlink(einladungen)
-
-    einladungen.einloesen(code, "neu@example.org", heute=HEUTE, team_einwilligung=True)
-
-    [m] = teams.meine("konto-neu@example.org")
-    assert (m.team_name, m.saison, m.nummer) == (TEAM.name, TEAM.saison, 1)
+def _anzahl(db, tabelle: str) -> int:
     with db.engine.connect() as c:
-        kennung, zeitpunkt = c.execute(
-            text(
-                "SELECT einwilligung_kennung, einwilligung_zeitpunkt "
-                "FROM team_mitgliedschaften"
-            )
-        ).one()
-    assert kennung == EINWILLIGUNG_KENNUNG and zeitpunkt is not None
-    # Einmal gezaehlt, nicht noch einmal beim Beitritt
+        return c.execute(text(f"SELECT count(*) FROM {tabelle}")).scalar()
+
+
+def _eingeloest(db, erlaubt=1, ergebnis=KontoErgebnis.ANGELEGT):
+    """Ein Teamlink, einmal eingeloest: Dienste, Code und Beitrittsmarke."""
+    einladungen, teams = _dienste(db, konten=KontenAttrappe(ergebnis))
+    code = _teamlink(einladungen, erlaubt=erlaubt)
+    marke = einladungen.einloesen(code, "neu@example.org", heute=HEUTE)
+    return einladungen, teams, code, marke
+
+
+@pytest.mark.parametrize("ergebnis", [KontoErgebnis.ANGELEGT, KontoErgebnis.VORHANDEN])
+def test_einloesen_legt_nichts_zum_team_an(db, ergebnis):
+    einladungen, _, code, marke = _eingeloest(db, ergebnis=ergebnis)
+
+    assert marke
+    assert _anzahl(db, "team_mitgliedschaften") == 0
+    assert _anzahl(db, "team_oeffentlich") == 0
+    assert _einloesungen(einladungen) == 1
+    with db.engine.connect() as c:
+        zeile = c.execute(text("SELECT * FROM einladung_beitrittsmarken")).one()
+    # Nur Hash, Code und letzter Tag: kein Konto, keine Adresse, kein Zeitpunkt
+    assert zeile._asdict() == {
+        "marke_hash": marke_hashen(marke),
+        "code": code,
+        "gueltig_bis": date(2026, 11, 28),
+    }
+
+
+@pytest.mark.parametrize("tag", [HEUTE, date(2026, 11, 28)])
+def test_beitritt_mit_marke_zaehlt_nicht_noch_einmal(db, tag):
+    # Die Einladung ist mit einer Einloesung aufgebraucht.
+    einladungen, _, code, marke = _eingeloest(db)
+
+    _, m, neu = einladungen.beitreten(code, "konto-a", heute=tag, beitrittsmarke=marke)
+
+    assert neu is True and m.nummer == 1
+    assert _einloesungen(einladungen) == 1
+    assert _anzahl(db, "einladung_beitrittsmarken") == 0
+
+
+def test_beitritt_mit_marke_nach_dem_letzten_tag_der_einladung(db):
+    konten = KontenAttrappe()
+    einladungen, _ = _dienste(db, konten=konten)
+    code = _teamlink(einladungen)
+    marke = einladungen.einloesen(code, "neu@example.org", heute=LETZTER_TAG)
+
+    _, _, neu = einladungen.beitreten(
+        code, "konto-a", heute=date(2027, 1, 2), beitrittsmarke=marke
+    )
+
+    assert neu is True
     assert _einloesungen(einladungen) == 1
 
 
-def test_einloesen_ohne_einwilligung_keine_mitgliedschaft(db):
-    konten = KontenAttrappe()
-    einladungen, teams = _dienste(db, konten=konten)
-    code = _teamlink(einladungen)
+def test_marke_gilt_einmal(db):
+    einladungen, _, code, marke = _eingeloest(db)
+    einladungen.beitreten(code, "konto-a", heute=HEUTE, beitrittsmarke=marke)
 
-    einladungen.einloesen(code, "neu@example.org", heute=HEUTE)
+    with pytest.raises(EinladungUngueltig):
+        einladungen.beitreten(code, "konto-b", heute=HEUTE, beitrittsmarke=marke)
 
-    assert konten.angelegt == ["konto-neu@example.org"]
-    assert teams.meine("konto-neu@example.org") == []
-    assert _einloesungen(einladungen) == 1
+    assert _anzahl(db, "team_mitgliedschaften") == 1
 
 
-def test_einloesen_mit_vorhandenem_konto_keine_mitgliedschaft(db):
-    einladungen, _ = _dienste(db, konten=KontenAttrappe(KontoErgebnis.VORHANDEN))
-    code = _teamlink(einladungen)
+@pytest.mark.parametrize("fall", ["falsch", "abgelaufen", "fremder_code"])
+def test_unpassende_marke_zaehlt_wie_ohne(db, fall):
+    einladungen, _, code, marke = _eingeloest(db, erlaubt=2)
+    tag = HEUTE
+    if fall == "falsch":
+        marke = "erfunden"
+    elif fall == "abgelaufen":
+        tag = date(2026, 11, 29)
+    else:
+        code = _teamlink(einladungen, erlaubt=2)
 
-    einladungen.einloesen(code, "alt@example.org", heute=HEUTE, team_einwilligung=True)
+    einladungen.beitreten(code, "konto-a", heute=tag, beitrittsmarke=marke)
 
-    with db.engine.connect() as c:
-        assert (
-            c.execute(text("SELECT count(*) FROM team_mitgliedschaften")).scalar() == 0
+    zaehler = {e.code: e.einloesungen for e in einladungen.alle()}
+    assert zaehler[code] == (1 if fall == "fremder_code" else 2)
+    assert _anzahl(db, "einladung_beitrittsmarken") == 1
+
+
+def test_unpassende_marke_bei_aufgebrauchter_einladung(db):
+    einladungen, _, code, _ = _eingeloest(db)
+
+    with pytest.raises(EinladungUngueltig):
+        einladungen.beitreten(code, "konto-a", heute=HEUTE, beitrittsmarke="erfunden")
+
+
+def test_abgeschaltete_einladung_sperrt_trotz_marke(db):
+    einladungen, _, code, marke = _eingeloest(db)
+    [e] = einladungen.alle()
+    einladungen.schalten(e.id, True)
+
+    with pytest.raises(EinladungUngueltig):
+        einladungen.beitreten(code, "konto-a", heute=HEUTE, beitrittsmarke=marke)
+
+    assert _anzahl(db, "team_mitgliedschaften") == 0
+    # Zurueckgerollt: Nach dem Einschalten gilt die Marke wieder.
+    assert _anzahl(db, "einladung_beitrittsmarken") == 1
+
+
+def test_umbenanntes_team_sperrt_trotz_marke(db):
+    """Das Team stand vor der Transaktion fest; inzwischen heisst es anders."""
+    einladungen, teams, code, marke = _eingeloest(db)
+    teams.umbenennen("2026", TEAM.name, "Team Winter 26", "anlass")
+
+    with pytest.raises(NichtEinloesbar):
+        teams.beitreten(
+            "konto-a",
+            TEAM,
+            code=code,
+            heute=HEUTE,
+            marke_hash=marke_hashen(marke),
         )
+
+    assert _anzahl(db, "team_mitgliedschaften") == 0
+    assert _anzahl(db, "einladung_beitrittsmarken") == 1
+
+
+def test_schon_dabei_verbraucht_die_marke_nicht(db):
+    einladungen, _, code, marke = _eingeloest(db, erlaubt=5)
+    einladungen.beitreten(code, "konto-a", heute=HEUTE)
+
+    _, _, neu = einladungen.beitreten(
+        code, "konto-a", heute=HEUTE, beitrittsmarke=marke
+    )
+
+    assert neu is False
+    assert _anzahl(db, "einladung_beitrittsmarken") == 1
+
+
+def test_abgelaufene_marken_werden_geloescht(db):
+    _eingeloest(db)
+    with patch("repositories.einladung_repository.get_app_database", return_value=db):
+        repository = EinladungRepository()
+
+    # Am letzten Gueltigkeitstag bleibt sie, am Tag danach geht sie.
+    assert repository.beitrittsmarken_loeschen_vor(date(2026, 11, 28)) == 0
+    assert repository.beitrittsmarken_loeschen_vor(date(2026, 11, 29)) == 1
+    assert _anzahl(db, "einladung_beitrittsmarken") == 0
 
 
 def test_admin_sieht_nur_zahlen_und_mitgliedschaft_kennt_die_einladung_nicht(db):
@@ -394,8 +496,8 @@ def test_migration_auf_bestehender_einladungstabelle(postgres_url):
 
 def test_nie_benutztes_konto_nimmt_seine_teamdaten_mit(db):
     """
-    Die Mitgliedschaft entsteht beim Anlegen des Kontos. Loescht die Frist das nie
-    benutzte Konto im Realm (loeschfristen_service), gehen auch seine Teamdaten.
+    Loescht die Frist ein nie benutztes Konto mit Mitgliedschaft (entstanden beim
+    Anlegen, bis 26.12.2026) im Realm (loeschfristen_service), gehen auch seine Teamdaten.
     """
     einladungen, teams = _dienste(db)
     code = _teamlink(einladungen)
@@ -857,20 +959,6 @@ def test_gemischte_teamart_an_den_links_gilt_als_gruppe(db):
     )
 
     assert ergebnis.art_vorher == "gruppe"
-
-
-def test_beitritt_nach_kontoanlage_nicht_unter_einem_umbenannten_namen(db):
-    """Das Team stand schon vor der Kontoanlage fest; inzwischen heisst es anders."""
-    einladungen, teams = _dienste(db)
-    _teamlink(einladungen, team=ANLASS)
-    teams.umbenennen(
-        "2026", "Initiative Sonnenfeld Sommer 26", "Team Winter 26", "anlass"
-    )
-
-    teams.nach_kontoanlage("konto-neu", ANLASS)
-
-    assert teams.meine("konto-neu") == []
-    assert _zeilen(db, "team_nummern", "Initiative Sonnenfeld Sommer 26") == 0
 
 
 def test_gleichzeitige_umbenennungen_auf_denselben_namen_ergeben_ein_409(db):

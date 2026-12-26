@@ -20,13 +20,17 @@ etwa fuer eine bestimmte Gruppe die Zugehoerigkeit einer Person ableiten (Art. 9
 DSGVO). Keycloak bekommt deshalb nie den Code, die Datenbank weder Mail-Adresse noch
 Namen, und keine Logzeile nennt eines davon.
 
-Teams (services/team_service.py): Eine Einladung kann zu einem Team gehoeren. Die
-Mitgliedschaft entsteht nur mit ausdruecklicher Einwilligung und traegt nicht, ueber
-welche Einladung sie entstand. Ohne wirksamen Schalter ``teams`` werden Teamfelder
-ignoriert.
+Teams (services/team_service.py): Eine Einladung kann zu einem Team gehoeren. Beim
+Einloesen entsteht weder Mitgliedschaft noch Einwilligung; gefragt wird erst im
+angemeldeten Konto (/einladungen/beitreten). Damit dieser Beitritt nicht ein zweites
+Mal zaehlt, gibt einloesen eine Beitrittsmarke zurueck (GLOSSARY.md): Gespeichert sind
+nur ihr Hash, der Code und der letzte Tag ihrer Gueltigkeit, weder Konto noch Adresse.
+Die Mitgliedschaft traegt nicht, ueber welche Einladung sie entstand. Ohne wirksamen
+Schalter ``teams`` werden Teamfelder ignoriert.
 """
 
 import enum
+import hashlib
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -36,7 +40,11 @@ from typing import List, Optional, Tuple
 from core.fehler import Validierungsfehler
 from core.logging import get_logger
 from domain.teams import TEAM_ART_ANLASS, TEAM_ART_GRUPPE
-from domain.interfaces.konten_im_realm import IKontenImRealm, KontoErgebnis
+from domain.interfaces.konten_im_realm import (
+    MAIL_GUELTIG_SEKUNDEN,
+    IKontenImRealm,
+    KontoErgebnis,
+)
 from repositories.einladung_repository import EinladungRepository
 from services.team_service import (
     Mitgliedschaft,
@@ -56,6 +64,17 @@ EINLOESUNGEN_MAX = 1000
 GUELTIG_TAGE_MAX = 366
 # 16 Bytes Zufall, URL-sicher kodiert: 22 Zeichen, nicht zu erraten.
 CODE_BYTES = 16
+# Beitrittsmarke: 32 Bytes Zufall, URL-sicher kodiert (43 Zeichen).
+MARKE_BYTES = 32
+# So viele Tage nach dem Ausstellungstag gilt sie noch, wie der Link in der Mail. Nach
+# Tagen, damit an der Zeile kein Zeitpunkt steht; der taegliche Lauf loescht sie am
+# Tag danach, also am vierten Tag nach dem Ausstellen.
+MARKE_GUELTIG_TAGE = MAIL_GUELTIG_SEKUNDEN // (24 * 60 * 60)
+
+
+def marke_hashen(marke: str) -> str:
+    """Gespeichert und verglichen wird nur der Hash der Beitrittsmarke."""
+    return hashlib.sha256(marke.encode("utf-8", errors="replace")).hexdigest()
 
 
 class EinladungUngueltig(Exception):
@@ -455,20 +474,49 @@ class EinladungService:
             einladung is not None and einladung.zustand(heute) is EinladungZustand.AKTIV
         )
 
+    def beitritt_offen(
+        self, code: str, marke: str, heute: Optional[date] = None
+    ) -> bool:
+        """
+        Fuer /pruefen einer angemeldeten Person: Die Beitrittsmarke gilt fuer diesen
+        Code, und die eingeschaltete Einladung traegt noch ein Team. Die Marke bleibt.
+        Laesst sie sich nicht lesen, gilt: nicht offen.
+        """
+        einladung = self.nach_code(code)
+        if einladung is None or einladung.abgeschaltet or self.team(einladung) is None:
+            return False
+        if _ohne_zustimmung_eingeschaltet(
+            False, einladung.team_art, einladung.team_zustimmung_am
+        ):
+            return False
+        try:
+            return self._repository.beitrittsmarke_gilt(
+                marke_hashen(marke), code, heute or heute_utc()
+            )
+        except Exception as e:
+            # Ohne Marke und Code, nur die Art des Fehlers.
+            logger.error(f"Reading join token failed: {type(e).__name__}")
+            return False
+
     def team_info(
-        self, code: str, konto: Optional[str] = None, heute: Optional[date] = None
+        self,
+        code: str,
+        konto: Optional[str] = None,
+        heute: Optional[date] = None,
+        beitritt_offen: bool = False,
     ) -> Optional[TeamInfo]:
         """
         Fuer /pruefen: das Team einer einloesbaren Einladung mit Mitgliederzahl und
         naechster Nummer; None ohne Team oder ohne Schalter. Ist die Einladung nicht
         mehr einloesbar, nur fuer ein Mitglied des Teams (``konto``), damit es "schon
-        dabei" sieht; allen anderen verraet sie dann nichts.
+        dabei" sieht, oder mit offenem Beitritt (``beitritt_offen``, gueltige
+        Beitrittsmarke); allen anderen verraet sie dann nichts.
         """
         einladung = self.nach_code(code)
         if einladung is None or self.team(einladung) is None:
             return None
         info = self._teams.info(einladung.team, konto)
-        if einladung.zustand(heute) is EinladungZustand.AKTIV:
+        if beitritt_offen or einladung.zustand(heute) is EinladungZustand.AKTIV:
             return info
         return info if konto and info.eigene_nummer is not None else None
 
@@ -518,46 +566,23 @@ class EinladungService:
         heute: Optional[date] = None,
         vorname: Optional[str] = None,
         nachname: Optional[str] = None,
-        team_einwilligung: bool = False,
-        team_oeffentlich: bool = False,
-        team_einwilligung_kennung: Optional[str] = None,
-        team_oeffentlich_kennung: Optional[str] = None,
-    ) -> None:
+    ) -> Optional[str]:
         """
         Legt ueber die Einladung ein Konto an. Gibt es zur Adresse schon eines, endet
         der Aufruf genauso und zaehlt genauso: Ob eine Adresse ein Konto hat, erfaehrt
         hier niemand.
 
-        Mit ``team_einwilligung`` (Knopf "Ja, speichert ...") und einem Team an der
-        Einladung entsteht die Mitgliedschaft, sobald Keycloak das Konto neu angelegt
-        hat; ``team_oeffentlich`` gibt dazu die Einwilligung "Team öffentlich am Namen
-        zeigen", wenn deren Schalter wirkt. Gespeichert werden die Kennungen der
-        gezeigten Wortlaute. Ohne Einwilligung: keine Mitgliedschaft.
+        Zum Team entsteht dabei nichts, was an einer Person haengt. Traegt die
+        Einladung bei wirksamem Schalter teams ein Team, kommt eine Beitrittsmarke
+        zurueck, sonst None.
         """
         if self._konten is None:
             raise EinloesenNichtEingerichtet()
-        team = None
-        if team_einwilligung:
-            einladung = self.nach_code(code)
-            team = self.team(einladung) if einladung is not None else None
-        if not self._repository.einloesung_zaehlen(code, heute or heute_utc()):
+        heute = heute or heute_utc()
+        if not self._repository.einloesung_zaehlen(code, heute):
             raise EinladungUngueltig()
-        weitere = {}
-        if team is not None:
-            teams = self._teams
-
-            def bei_angelegt(konto_id: str) -> None:
-                teams.nach_kontoanlage(
-                    konto_id,
-                    team,
-                    einwilligung_kennung=team_einwilligung_kennung,
-                    oeffentlich=team_oeffentlich,
-                    oeffentlich_kennung=team_oeffentlich_kennung,
-                )
-
-            weitere["bei_angelegt"] = bei_angelegt
         try:
-            ergebnis = self._konten.konto_anlegen(email, vorname, nachname, **weitere)
+            ergebnis = self._konten.konto_anlegen(email, vorname, nachname)
         except Exception as e:
             self._repository.einloesung_zuruecknehmen(code)
             # Ohne Adresse und Code, nur die Art des Fehlers.
@@ -567,6 +592,31 @@ class EinladungService:
             logger.info("Invitation redeemed for an existing account")
         else:
             logger.info("Account created via invitation")
+        return self._beitrittsmarke(code, heute)
+
+    def _beitrittsmarke(self, code: str, heute: date) -> Optional[str]:
+        """
+        Neue Marke zu einem Code mit Team, sonst None. Scheitert das Speichern, gibt es
+        keine: Das Konto steht schon, die Person kann mit Zaehlung beitreten.
+        """
+        if not self.teams_wirksam:
+            return None
+        try:
+            einladung = self.nach_code(code)
+            if einladung is None or einladung.team is None:
+                return None
+            marke = secrets.token_urlsafe(MARKE_BYTES)
+            self._repository.beitrittsmarke_anlegen(
+                marke_hashen(marke),
+                code,
+                heute + timedelta(days=MARKE_GUELTIG_TAGE),
+                heute,
+            )
+        except Exception as e:
+            # Ohne Marke und Code, nur die Art des Fehlers.
+            logger.error(f"Storing join token failed: {type(e).__name__}")
+            return None
+        return marke
 
     def beitreten(
         self,
@@ -574,11 +624,13 @@ class EinladungService:
         konto: str,
         heute: Optional[date] = None,
         einwilligung_kennung: Optional[str] = None,
+        beitrittsmarke: Optional[str] = None,
     ) -> Tuple[Team, Mitgliedschaft, bool]:
         """
         Angemeldet einem Team beitreten (nach dem Knopf "Ja, speichert ..."). Neu:
-        zaehlt gegen die erlaubten Einloesungen. Schon dabei: nichts wird gezaehlt,
-        ``neu`` ist False, die Nummer die vorhandene.
+        zaehlt gegen die erlaubten Einloesungen, ausser ``beitrittsmarke`` gilt fuer
+        diesen Code (dann ist schon beim Einloesen gezaehlt). Schon dabei: nichts wird
+        gezaehlt, ``neu`` ist False, die Nummer die vorhandene.
         """
         if not self.teams_wirksam:
             raise TeamsAus()
@@ -595,6 +647,7 @@ class EinladungService:
                 code=code,
                 heute=heute,
                 einwilligung_kennung=einwilligung_kennung,
+                marke_hash=marke_hashen(beitrittsmarke) if beitrittsmarke else None,
             )
         except NichtEinloesbar:
             raise EinladungUngueltig()

@@ -53,6 +53,7 @@ def service():
     service.teams_wirksam = False
     service.ist_einloesbar.return_value = True
     service.einloesen_eingerichtet = True
+    service.einloesen.return_value = None
     return service
 
 
@@ -386,14 +387,22 @@ class TestEinloesen:
         response = client.post(f"{BASIS}/pruefen", json={"code": EINLADUNG.code})
 
         assert response.status_code == 200
-        assert response.json() == {"einloesbar": True, "team": None}
+        assert response.json() == {
+            "einloesbar": True,
+            "team": None,
+            "beitritt_offen": False,
+        }
 
     def test_pruefen_verraet_keine_details(self, client, service):
         service.ist_einloesbar.return_value = False
 
         response = client.post(f"{BASIS}/pruefen", json={"code": "unbekannt"})
 
-        assert response.json() == {"einloesbar": False, "team": None}
+        assert response.json() == {
+            "einloesbar": False,
+            "team": None,
+            "beitritt_offen": False,
+        }
 
     def test_einloesen_legt_konto_an(self, client, service):
         response = client.post(
@@ -408,10 +417,6 @@ class TestEinloesen:
             "neu@example.org",
             vorname=None,
             nachname=None,
-            team_einwilligung=False,
-            team_oeffentlich=False,
-            team_einwilligung_kennung=None,
-            team_oeffentlich_kennung=None,
         )
 
     def test_einloesen_mit_namen(self, client, service):
@@ -431,10 +436,6 @@ class TestEinloesen:
             "neu@example.org",
             vorname="Anna Maria",
             nachname="O'Beispiel-Muster",
-            team_einwilligung=False,
-            team_oeffentlich=False,
-            team_einwilligung_kennung=None,
-            team_oeffentlich_kennung=None,
         )
 
     @pytest.mark.parametrize(

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from domain.teams import TEAM_ART_GRUPPE
 from infrastructure.database.connection import get_app_database
 from infrastructure.database.models import (
+    EinladungBeitrittsmarkeZeile,
     EinladungZeile,
     TeamMitgliedschaftZeile,
     TeamNummerZeile,
@@ -266,6 +267,47 @@ class EinladungRepository:
                     EinladungZeile.einloesungen > 0,
                 )
                 .values(einloesungen=EinladungZeile.einloesungen - 1)
+            )
+
+    # --- Beitrittsmarken (GLOSSARY.md "Beitrittsmarke") -------------------------
+
+    def beitrittsmarke_anlegen(
+        self, marke_hash: str, code: str, gueltig_bis: date, heute: date
+    ) -> None:
+        """Speichert die Marke und loescht in derselben Transaktion die abgelaufenen."""
+        with self.db.get_session() as session:
+            self._marken_loeschen(session, heute)
+            session.add(
+                EinladungBeitrittsmarkeZeile(
+                    marke_hash=marke_hash, code=code, gueltig_bis=gueltig_bis
+                )
+            )
+
+    def beitrittsmarken_loeschen_vor(self, heute: date) -> int:
+        """Fuer die Loeschfristen: Marken, deren letzter Tag vor ``heute`` liegt."""
+        with self.db.get_session() as session:
+            return self._marken_loeschen(session, heute)
+
+    @staticmethod
+    def _marken_loeschen(session, heute: date) -> int:
+        return session.execute(
+            delete(EinladungBeitrittsmarkeZeile).where(
+                EinladungBeitrittsmarkeZeile.gueltig_bis < heute
+            )
+        ).rowcount
+
+    def beitrittsmarke_gilt(self, marke_hash: str, code: str, heute: date) -> bool:
+        """Nur lesen: Verbraucht wird die Marke erst beim Beitritt (TeamRepository)."""
+        with self.db.get_session() as session:
+            return (
+                session.execute(
+                    select(EinladungBeitrittsmarkeZeile.code).where(
+                        EinladungBeitrittsmarkeZeile.marke_hash == marke_hash,
+                        EinladungBeitrittsmarkeZeile.code == code,
+                        EinladungBeitrittsmarkeZeile.gueltig_bis >= heute,
+                    )
+                ).first()
+                is not None
             )
 
 

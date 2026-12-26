@@ -3,9 +3,10 @@ Einladungen (#429). Verwalten duerfen nur Admins; pruefen und einloesen darf jed
 Person ohne Anmeldung, die den Link hat (BFF/Proxy/EndpointPolicy.cs). Was gespeichert
 wird und was nicht: services/einladung_service.py.
 
-Teams (services/team_service.py): Teamfelder an der Einladung, das Team in /pruefen,
-die Mitgliedschaft beim Einloesen nur mit Einwilligung und /beitreten fuer
-Angemeldete. Ohne wirksamen Schalter teams werden Teamfelder ignoriert und /pruefen
+Teams (services/team_service.py): Teamfelder an der Einladung, das Team in /pruefen
+und /beitreten fuer Angemeldete; die Mitgliedschaft entsteht nur dort, nie beim
+Einloesen. /einloesen gibt bei einer Einladung mit Team eine Beitrittsmarke zurueck
+(GLOSSARY.md). Ohne wirksamen Schalter teams werden Teamfelder ignoriert und /pruefen
 liefert kein Team.
 """
 
@@ -13,7 +14,7 @@ import asyncio
 import re
 import uuid
 from datetime import date, timedelta
-from typing import List, Literal, Optional
+from typing import Any, List, Literal, Optional
 
 from fastapi import (
     APIRouter,
@@ -128,6 +129,8 @@ CODE_MAX = 64
 NAME_MAX = 100
 # Kennung eines Einwilligungswortlauts (domain/teams.py), etwa "team-2026-11-26"
 KENNUNG_MAX = 64
+# Beitrittsmarke (43 Zeichen, services/einladung_service.py)
+MARKE_MAX = 64
 NAME_VERBOTEN = re.compile(r'[<>&"\v$%!#?§;*~/\\|^=\[\]{}()@\x00-\x1f\x7f]')
 # Der Teamname steht an Namen und in Pillen: keine Steuerzeichen, kein Markup, keine
 # Schraegstriche. Die Saison folgt der Regel der Saisons (SAISON_VERBOTEN in
@@ -510,6 +513,11 @@ class CodeRequest(BaseModel):
     code: str = Field(..., max_length=CODE_MAX)
 
 
+class PruefenRequest(CodeRequest):
+    # Aus der Antwort von /einloesen; wirkt nur angemeldet
+    beitrittsmarke: Optional[str] = Field(None, max_length=MARKE_MAX)
+
+
 class TeamPruefenResponse(BaseModel):
     name: str
     motiv: Optional[str]
@@ -539,6 +547,9 @@ class TeamPruefenResponse(BaseModel):
 class PruefenResponse(BaseModel):
     einloesbar: bool
     team: Optional[TeamPruefenResponse] = None
+    # Angemeldet mit gueltiger Beitrittsmarke: Beitreten geht, auch wenn die Einladung
+    # nicht mehr einloesbar ist.
+    beitritt_offen: bool = False
 
 
 class EinloesenRequest(CodeRequest):
@@ -558,44 +569,13 @@ class EinloesenRequest(CodeRequest):
     vorname: Optional[str] = Field(None, max_length=NAME_MAX)
     nachname: Optional[str] = Field(None, max_length=NAME_MAX)
 
-    # Knopf "Ja, speichert, dass ich im Team X bin": nur dann entsteht eine
-    # Mitgliedschaft, und nur, wenn das Konto neu angelegt wird.
-    team_einwilligung: bool = False
-    # Zweite Frage "Team öffentlich am Namen zeigen"; wirkt nur mit team_einwilligung
-    # und wirksamem Schalter teams_oeffentlich.
-    team_oeffentlich: bool = False
-    # Kennungen der Wortlaute, die die Seite gezeigt hat (aus /pruefen). Gespeichert
-    # wird die gezeigte Kennung, nicht die aktuelle: Hat sich der Wortlaut inzwischen
-    # geaendert, bleibt nachweisbar, welchem Text die Person zugestimmt hat. Pflicht,
-    # sobald die jeweilige Einwilligung gegeben wird; unbekannt: 422.
-    team_einwilligung_kennung: Optional[str] = Field(
-        None, max_length=KENNUNG_MAX, validate_default=True
-    )
-    team_oeffentlich_kennung: Optional[str] = Field(
-        None, max_length=KENNUNG_MAX, validate_default=True
-    )
-
-    @field_validator("team_einwilligung_kennung")
-    @classmethod
-    def _einwilligung_kennung(
-        cls, wert: Optional[str], info: ValidationInfo
-    ) -> Optional[str]:
-        if info.data.get("team_einwilligung") and wert not in EINWILLIGUNG_GELTEND:
-            raise ValueError("Unbekannter Wortlaut")
-        return wert
-
-    @field_validator("team_oeffentlich_kennung")
-    @classmethod
-    def _oeffentlich_kennung(
-        cls, wert: Optional[str], info: ValidationInfo
-    ) -> Optional[str]:
-        if (
-            info.data.get("team_einwilligung")
-            and info.data.get("team_oeffentlich")
-            and wert not in OEFFENTLICH_WORTLAUTE
-        ):
-            raise ValueError("Unbekannter Wortlaut")
-        return wert
+    # Angenommen und ignoriert: Vom Service Worker zwischengespeicherte aeltere
+    # Frontends senden die Team-Antwort noch mit. Beim Einloesen wird zum Team nichts
+    # gespeichert, deshalb ohne Pruefung (kein 422, auch mit veralteter Kennung).
+    team_einwilligung: Any = None
+    team_oeffentlich: Any = None
+    team_einwilligung_kennung: Any = None
+    team_oeffentlich_kennung: Any = None
 
     @field_validator("vorname", "nachname")
     @classmethod
@@ -618,6 +598,8 @@ class EinloesenRequest(CodeRequest):
 
 class EinloesenResponse(BaseModel):
     success: bool
+    # Nur bei einer Einladung mit Team (GLOSSARY.md "Beitrittsmarke"), sonst null
+    beitrittsmarke: Optional[str] = None
 
 
 class BeitretenRequest(CodeRequest):
@@ -631,6 +613,8 @@ class BeitretenRequest(CodeRequest):
     oeffentlich_kennung: Optional[str] = Field(
         None, max_length=KENNUNG_MAX, validate_default=True
     )
+    # Aus der Antwort von /einloesen: dann zaehlt der Beitritt nicht noch einmal
+    beitrittsmarke: Optional[str] = Field(None, max_length=MARKE_MAX)
 
     @field_validator("einwilligung_kennung")
     @classmethod
@@ -885,7 +869,7 @@ async def team_duell_einstellen(
 
 @router.post("/pruefen", response_model=PruefenResponse)
 async def einladung_pruefen(
-    request: CodeRequest,
+    request: PruefenRequest,
     http_request: Request,
     background_tasks: BackgroundTasks,
     service: EinladungService = Depends(get_einladung_service),
@@ -898,6 +882,8 @@ async def einladung_pruefen(
     aufgebraucht, unbekannt), erfaehrt niemand: Das hilft nur beim Durchprobieren.
     Bei wirksamem Schalter teams und einem Team an einer einloesbaren Einladung dazu
     das Team mit Mitgliederzahl, naechster Nummer und den Einwilligungstexten.
+    Angemeldet mit gueltiger ``beitrittsmarke`` kommt das Team auch dann, wenn die
+    Einladung nicht mehr einloesbar ist (``beitritt_offen``).
     """
     if await einladung_pruefen_rate_limiter.is_rate_limited(
         derive_client_key(http_request)
@@ -913,14 +899,21 @@ async def einladung_pruefen(
     konto = x_user if angemeldet(x_user) else None
     if not einloesbar and konto is None:
         return PruefenResponse(einloesbar=False)
-    # Nicht mehr einloesbar: das Team nur fuer ein Mitglied ("schon dabei"), sonst nichts.
-    info = service.team_info(request.code, konto)
+    beitritt_offen = bool(
+        konto
+        and request.beitrittsmarke
+        and service.beitritt_offen(request.code, request.beitrittsmarke)
+    )
+    # Nicht mehr einloesbar: das Team nur fuer ein Mitglied ("schon dabei") oder mit
+    # offenem Beitritt, sonst nichts.
+    info = service.team_info(request.code, konto, beitritt_offen=beitritt_offen)
     if info is None:
         return PruefenResponse(einloesbar=einloesbar)
     oeffentlich = service.teams.oeffentlich_wirksam()
     team = info.team
     return PruefenResponse(
         einloesbar=einloesbar,
+        beitritt_offen=beitritt_offen,
         team=TeamPruefenResponse(
             name=team.name,
             motiv=team.motiv,
@@ -957,24 +950,20 @@ async def einladung_einloesen(
     Legt das Konto mit Vor- und Nachname an; Keycloak schickt die Mail "Passwort
     festlegen". Gibt es zur
     Adresse schon ein Konto, ist die Antwort dieselbe: Ob eine Adresse ein Konto hat,
-    soll hier niemand herausfinden. X-User wird nicht gelesen. Mit
-    ``team_einwilligung`` entsteht die Mitgliedschaft im Team der Einladung, wenn
-    das Konto neu angelegt wird; die Antwort sagt darueber nichts.
+    soll hier niemand herausfinden. X-User wird nicht gelesen. Zum Team wird nichts
+    gespeichert; traegt die Einladung eins, kommt eine ``beitrittsmarke`` mit, bei
+    neuem wie bei vorhandenem Konto.
     """
     if await einladung_rate_limiter.is_rate_limited(derive_client_key(http_request)):
         raise HTTPException(status_code=429, detail="Too many requests.")
     try:
         # Im Thread: Keycloak antwortet ueber das Netz, bis zu zehn Sekunden je Schritt.
-        await asyncio.to_thread(
+        beitrittsmarke = await asyncio.to_thread(
             service.einloesen,
             request.code,
             request.email,
             vorname=request.vorname,
             nachname=request.nachname,
-            team_einwilligung=request.team_einwilligung,
-            team_oeffentlich=request.team_oeffentlich and request.team_einwilligung,
-            team_einwilligung_kennung=request.team_einwilligung_kennung,
-            team_oeffentlich_kennung=request.team_oeffentlich_kennung,
         )
     except EinladungUngueltig:
         raise HTTPException(status_code=410, detail="Invitation not valid")
@@ -983,7 +972,7 @@ async def einladung_einloesen(
     except KontoAnlegenFehlgeschlagen:
         raise HTTPException(status_code=502, detail="Account could not be created")
     background_tasks.add_task(vorgaenge.zaehlen, ANMELDUNG, FERTIG, settings)
-    return EinloesenResponse(success=True)
+    return EinloesenResponse(success=True, beitrittsmarke=beitrittsmarke)
 
 
 @router.post("/beitreten", response_model=BeitretenResponse)
@@ -995,7 +984,8 @@ async def einladung_beitreten(
     """
     Angemeldet dem Team einer Einladung beitreten, nach dem Knopf "Ja, speichert,
     dass ich im Team X bin" (``einwilligung`` muss true sein). Neu: zaehlt gegen die
-    erlaubten Einloesungen. Schon dabei: ``neu`` false mit der vorhandenen Nummer,
+    erlaubten Einloesungen, mit gueltiger ``beitrittsmarke`` nicht noch einmal. Schon
+    dabei: ``neu`` false mit der vorhandenen Nummer,
     nichts wird gezaehlt. Ein neues Konto entsteht hier nie. Das Rate-Limit zaehlt je
     Person, nicht je Anschluss (Saal-WLAN).
     """
@@ -1009,6 +999,7 @@ async def einladung_beitreten(
             request.code,
             user_id,
             einwilligung_kennung=request.einwilligung_kennung,
+            beitrittsmarke=request.beitrittsmarke,
         )
     except TeamsAus:
         raise HTTPException(status_code=404, detail="Not found")
