@@ -1144,15 +1144,16 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('Hast du schon ein Konto und willst dich zum Beitreten erst anmelden, merkt er sich nur den Code.');
       expect(text).toContain('Er gilt höchstens drei Tage, so lange wie der Link in der Mail.');
       expect(text).toContain(
-        'Wir löschen ihn, sobald du die Frage zum Team beantwortet hast, wir sehen, dass du schon im Team bist, ' +
-          'oder wir dir angemeldet sagen, dass die Einladung nicht mehr gilt, ' +
+        'Wir löschen ihn, sobald du zum Team nein gesagt hast oder dein Beitritt gespeichert ist, ' +
+          'wir sehen, dass du schon im Team bist, oder wir dir angemeldet sagen, dass die Einladung nicht mehr gilt, ' +
           'und einen abgelaufenen Eintrag beim nächsten Aufruf der Einladung (§ 25 Abs. 2 Nr. 2 TDDDG).'
       );
       expect(text).toContain(
         'Öffnest du eine Einladung, steht ihr Code außerdem im Verlaufseintrag dieses Tabs, damit er beim Neuladen ' +
           'und bei „Zurück“ nicht verloren geht. Sagst du zum Team nein oder fügst du einen anderen Link ein, ' +
-          'nehmen wir ihn dort heraus; sonst bleibt er, solange dein Browser den Verlauf dieses Tabs behält, ' +
-          'also auch, wenn du den Tab wiederherstellst.'
+          'nehmen wir ihn aus dem gerade geöffneten Verlaufseintrag; sonst, auch in früheren Einträgen dieses Tabs, ' +
+          'bleibt er, solange dein Browser den Verlauf dieses Tabs behält, ' +
+          'also auch, wenn du den Tab wiederherstellst (§ 25 Abs. 2 Nr. 2 TDDDG).'
       );
     });
 
