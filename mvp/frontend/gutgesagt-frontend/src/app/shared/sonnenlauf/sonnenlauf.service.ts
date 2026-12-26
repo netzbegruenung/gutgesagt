@@ -252,9 +252,7 @@ export class SonnenlaufService {
     }
     // Die Röhren des Nachtbilds gibt es nur auf der neuen, lebenden Seite
     if (nachts) {
-      const blase = this.dokument.querySelector('app-start-blase .form');
-      bewege(blase, (b) => ({ '--gg-blase': zahl(b.neon.blase) }));
-      bewege(blase?.querySelector('.zuendet'), (b) => ({ opacity: zahl(b.neon.blase ? 1 - b.neon.segment : 0) }));
+      bewege(this.dokument.querySelector('app-start-blase .form'), (b) => ({ '--gg-blase': zahl(b.neon.blase) }));
       bewege(this.dokument.querySelector('app-start-einfach .suche'), (b) => ({
         '--gg-oben': zahl(b.neon.oben),
         '--gg-unten': zahl(b.neon.unten),

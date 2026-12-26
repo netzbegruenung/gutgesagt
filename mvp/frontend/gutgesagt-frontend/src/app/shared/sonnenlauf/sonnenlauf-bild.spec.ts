@@ -19,7 +19,7 @@ describe('Zeitplan des Wechsels hell/dunkel', () => {
     expect(ende.ring.r).toBeLessThan(0);
     expect(ende.sonne.deckung).toBe(0);
     expect(ende.zeichen).toEqual({ sonne: 1, mond: 1 });
-    expect(ende.neon).toEqual({ blase: 1, segment: 1, oben: 1, unten: 1, ring: 1, anmelden: 1 });
+    expect(ende.neon).toEqual({ blase: 1, oben: 1, unten: 1, ring: 1, anmelden: 1 });
   });
 
   it('endet morgens mit dem Tag über dem ganzen Fenster und der Sonne wieder im Umschalter', () => {
@@ -29,17 +29,19 @@ describe('Zeitplan des Wechsels hell/dunkel', () => {
     expect(ende.strahlen).toEqual({ tag: 1, abendrot: 0, mond: 0, sterne: 0 });
   });
 
-  it('schaltet das Segment der Röhre dreimal ein und lässt es dann an, der Rest geht nur einmal an', () => {
+  it('lässt jede Röhre genau einmal angehen und danach an: nichts flackert', () => {
     const bilder = reihe(abend, ABEND_MS);
-    const einschalter = (werte: number[]): number[] =>
-      werte.map((w) => w >= 0.5).flatMap((an, i, alle) => (i > 0 && an && !alle[i - 1] ? [i * 10] : []));
-    expect(einschalter(bilder.map((b) => b.neon.segment))).toEqual([3810, 4030, 4340]);
-    for (const [ms, an] of [[3820, 1], [3920, 0], [4040, 1], [4130, 0], [4350, 1], [ABEND_MS, 1]]) {
-      expect(abend(lage, ms).neon.segment).withContext(`${ms} ms`).toBeCloseTo(an);
-    }
     for (const art of ['blase', 'oben', 'unten', 'ring', 'anmelden'] as const) {
-      expect(einschalter(bilder.map((b) => b.neon[art])).length).withContext(art).toBe(1);
+      const werte = bilder.map((b) => b.neon[art]);
+      expect(werte.every((w, i) => i === 0 || w >= werte[i - 1])).withContext(art).toBe(true);
+      expect(werte[0]).withContext(art).toBe(0);
     }
+  });
+
+  it('endet abends kurz nach der letzten Röhre, ohne Leerlauf', () => {
+    const bilder = reihe(abend, ABEND_MS);
+    const ruhe = bilder.findIndex((b) => JSON.stringify(b) === JSON.stringify(bilder[bilder.length - 1])) * 10;
+    expect(ABEND_MS - ruhe).toBeLessThanOrEqual(250);
   });
 
   it('lässt den Ring am Seitensymbol bis 3450 ms aus', () => {
