@@ -47,8 +47,11 @@ class PostGetAllResponse(BaseModel):
 
 
 class SearchPostByTextRequest(BaseModel):
-    """Grenzen wie bei der Hauptsuche (dtos/search.py, SearchByTextRequest): Ohne sie liess
-    ein angemeldetes Konto beliebig lange Texte einbetten und beliebig viele Treffer holen."""
+    """
+    Grenzen wie bei der Hauptsuche (dtos/search.py, SearchByTextRequest): Ohne sie
+    liess ein angemeldetes Konto beliebig lange Texte einbetten und beliebig viele
+    Treffer holen.
+    """
 
     query_text: str = Field(..., min_length=1, max_length=1000)
     limit: int = Field(default=10, ge=1, le=100)
