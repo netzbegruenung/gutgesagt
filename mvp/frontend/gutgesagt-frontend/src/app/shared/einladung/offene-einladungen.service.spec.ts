@@ -32,7 +32,10 @@ describe('OffeneEinladungenService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter(
-          ['search', 'willkommen', 'datenschutz', 'nutzungsbedingungen', 'impressum', 'login', 'einladung', 'einladung/anmelden'].map(
+          [
+            'search', 'willkommen', 'datenschutz', 'nutzungsbedingungen', 'impressum', 'login', 'einladung',
+            'einladung/anmelden', 'update-mail/abbestellen', 'teilen', 'einwerfen', 'probieren/uebernehmen',
+          ].map(
             (path) => ({ path, component: Leer }),
           ),
         ),
@@ -76,7 +79,10 @@ describe('OffeneEinladungenService', () => {
     expect(router.url).toBe('/search');
   }));
 
-  for (const pfad of ['/datenschutz', '/nutzungsbedingungen', '/impressum', '/login', '/einladung/anmelden']) {
+  for (const pfad of [
+    '/datenschutz', '/nutzungsbedingungen', '/impressum', '/login', '/einladung/anmelden',
+    '/update-mail/abbestellen', '/teilen', '/einwerfen', '/probieren/uebernehmen',
+  ]) {
     it(`fragt nicht von ${pfad} aus`, fakeAsync(() => {
       angemeldet();
       gehen(pfad);
@@ -117,5 +123,57 @@ describe('OffeneEinladungenService', () => {
     gehen('/willkommen');
 
     expect(router.url).toBe('/willkommen');
+  }));
+
+  it('reißt Getipptes nicht weg: erst beim nächsten Seitenwechsel, einmal, mit ihm als Ziel', fakeAsync(() => {
+    const feld = document.createElement('input');
+    document.body.appendChild(feld);
+    angemeldet();
+    gehen('/search');
+    feld.dispatchEvent(new Event('input', { bubbles: true }));
+    http.expectOne(URL).flush(OFFEN);
+    tick();
+    expect(router.url).toBe('/search');
+    // Nur die Query geändert: dieselbe Seite
+    gehen('/search?q=1');
+    expect(router.url).toBe('/search?q=1');
+
+    gehen('/willkommen');
+    tick();
+
+    expect(router.url).toBe('/einladung');
+    expect(service.zielNehmen()).toBe('/willkommen');
+    gehen('/search');
+    expect(router.url).toBe('/search');
+    feld.remove();
+  }));
+
+  it('eine Taste außerhalb eines Felds hält nicht auf', fakeAsync(() => {
+    angemeldet();
+    gehen('/search');
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    http.expectOne(URL).flush(OFFEN);
+    tick();
+
+    expect(router.url).toBe('/einladung');
+  }));
+
+  it('Kontowechsel: Die Liste des früheren Kontos bekommt das neue nicht, auch nicht verspätet', fakeAsync(() => {
+    angemeldet();
+    gehen('/datenschutz');
+    service.laden().subscribe();
+    const alt = http.expectOne(URL);
+    sitzung.next({ isAuthenticated: true, userId: 'konto-1' });
+    sitzung.next({ isAuthenticated: false });
+    sitzung.next({ isAuthenticated: true, userId: 'konto-2' });
+    tick();
+    alt.flush(OFFEN);
+    expect(service.anstehend()).toEqual([]);
+
+    gehen('/search');
+    http.expectOne(URL).flush({ einladungen: [] });
+    tick();
+    expect(router.url).toBe('/search');
+    expect(service.anstehend()).toEqual([]);
   }));
 });

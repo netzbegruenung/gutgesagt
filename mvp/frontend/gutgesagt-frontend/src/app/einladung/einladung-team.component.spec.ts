@@ -107,6 +107,20 @@ describe('EinladungComponent mit Team', () => {
     fixture.detectChanges();
   }
 
+  /** Antwort auf „Nein“; der Code steht im Rumpf, nie im Pfad. */
+  function neinBeantworten(code = 'Code123') {
+    const anfrage = http.expectOne(`${OFFENE}/ablehnen`);
+    expect(anfrage.request.method).toBe('POST');
+    expect(anfrage.request.body).toEqual({ code });
+    anfrage.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+  }
+
+  function liste(einladungen: { code: string; team: TeamBeimPruefen }[]) {
+    http.expectOne(OFFENE).flush({ einladungen });
+    fixture.detectChanges();
+  }
+
   function formularAusfuellen() {
     const c = fixture.componentInstance;
     c.email = 'neu@example.org';
@@ -256,8 +270,9 @@ describe('EinladungComponent mit Team', () => {
       }
       const spaeter = el().querySelector('[data-testid="team-spaeter"]')!;
       expect(spaeter.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        'Ob du ins Team BDK 26 Berlin willst, fragen wir dich nach deiner ersten Anmeldung. ' +
-          'Bis du antwortest, höchstens 14 Tage, merken wir uns an deinem neuen Konto, dass diese Team-Einladung noch offen ist.',
+        'Ob du ins Team BDK 26 Berlin willst, fragen wir dich, wenn du angemeldet bist. Wird dabei ein neues Konto ' +
+          'angelegt, merken wir uns daran, dass diese Team-Einladung noch offen ist, bis du antwortest; sonst löschen ' +
+          'wir das spätestens am 15. Tag.',
       );
       expect(spaeter.closest('form')).not.toBeNull();
       expect(spaeter.compareDocumentPosition(el().querySelector('[data-testid="konto-anlegen"]')!)).toBe(
@@ -281,7 +296,9 @@ describe('EinladungComponent mit Team', () => {
 
       const nachMail = el().querySelector('[data-testid="team-nach-mail"]')!;
       expect(nachMail.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        'Noch ist nicht gespeichert, dass du in diesem Team bist. Nach deiner ersten Anmeldung fragen wir dich.',
+        'Noch ist nicht gespeichert, dass du in diesem Team bist. Nach deiner ersten Anmeldung fragen wir dich. ' +
+          'Kommt keine Frage, etwa weil du schon ein Konto hattest, öffne den Link der Einladung angemeldet noch ' +
+          'einmal. Gilt er dann nicht mehr, frag nach einem neuen.',
       );
       const link = Array.from(el().querySelectorAll('a')).find((a) => a.textContent?.includes('melde dich an'))!;
       link.click();
@@ -385,7 +402,7 @@ describe('EinladungComponent mit Team', () => {
       pruefen({ einloesbar: true, team: team() }, true);
 
       fixture.componentInstance.wahl('nein');
-      fixture.detectChanges();
+      neinBeantworten();
 
       expect(ersetzen.calls.mostRecent().args[2]).toEqual({ navigationId: 3 });
     });
@@ -619,6 +636,7 @@ describe('EinladungComponent mit Team', () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: team() }, true);
       klick('team-nein');
+      neinBeantworten();
 
       http.expectNone(`${URL}/beitreten`);
       expect(el().textContent).toContain('Ohne Team weiter');
@@ -741,6 +759,7 @@ describe('EinladungComponent mit Team', () => {
       starten(null);
       pruefen({ einloesbar: true, team: team() }, true);
       klick('team-nein');
+      neinBeantworten();
 
       http.expectNone(`${URL}/beitreten`);
       expect(teamMerkerLesen()).toBeNull();
@@ -825,45 +844,85 @@ describe('EinladungComponent mit Team', () => {
       expect(el().querySelector('[data-testid="weiter"]')).toBeNull();
     });
 
-    it('fragt mehrere nacheinander; „Nein“ löscht den Vermerk und geht zur nächsten, dann weiter', () => {
+    const ERSTE = () => ({ code: 'Code123', team: team() });
+
+    it('fragt mehrere nacheinander, jede frisch geholt; „Nein“ löscht und geht zur nächsten, dann weiter', async () => {
       starten('Code123');
       const zur = spyOn(router, 'navigateByUrl').and.resolveTo(true);
-      pruefen({ einloesbar: true, team: team() }, true, [{ code: 'Code123', team: team() }, ZWEITE]);
+      pruefen({ einloesbar: true, team: team() }, true, [ERSTE(), ZWEITE]);
 
       klick('team-nein');
-      const nein = http.expectOne(`${OFFENE}/Code123`);
-      expect(nein.request.method).toBe('DELETE');
-      nein.flush(null, { status: 204, statusText: 'No Content' });
-      fixture.detectChanges();
+      neinBeantworten();
+      // Vor der nächsten Frage der frische Stand: Das Team heißt inzwischen anders
+      liste([{ code: 'Code456', team: team({ name: 'Bamberg' }) }]);
+      await fixture.whenStable();
 
-      expect(frage()).toBe('Bayreuth');
+      expect(frage()).toBe('Bamberg');
+      expect(document.activeElement).toBe(el().querySelector('[data-testid="team-frage"]'));
       klick('team-nein');
-      http.expectOne(`${OFFENE}/Code456`).flush(null, { status: 204, statusText: 'No Content' });
+      neinBeantworten('Code456');
       http.expectNone(`${URL}/beitreten`);
       expect(zur).toHaveBeenCalledWith('/search');
     });
 
-    it('nach „Ja“ führt „Weiter“ zur nächsten Frage', () => {
+    it('nach „Ja“ führt „Weiter“ zur nächsten Frage, mit Fokus auf ihr', async () => {
       starten('Code123');
-      pruefen({ einloesbar: true, team: team() }, true, [{ code: 'Code123', team: team() }, ZWEITE]);
+      pruefen({ einloesbar: true, team: team() }, true, [ERSTE(), ZWEITE]);
       klick('team-ja');
       http.expectOne(`${URL}/beitreten`).flush(BEIGETRETEN);
       fixture.detectChanges();
 
       klick('weiter');
+      liste([ZWEITE]);
+      await fixture.whenStable();
+
       expect(frage()).toBe('Bayreuth');
+      expect(document.activeElement).toBe(el().querySelector('[data-testid="team-frage"]'));
       http.expectNone(`${URL}/beitreten`);
     });
 
-    it('geht auch nach einem Fehler beim Löschen weiter', () => {
+    it('fragt nicht, was inzwischen abgeschaltet ist, und führt weiter mit Fokus auf dem Hauptinhalt', async () => {
+      const haupt = document.createElement('main');
+      haupt.id = 'hauptinhalt';
+      document.body.appendChild(haupt);
       starten('Code123');
       const zur = spyOn(router, 'navigateByUrl').and.resolveTo(true);
-      pruefen({ einloesbar: true, team: team() }, true, [{ code: 'Code123', team: team() }]);
+      pruefen({ einloesbar: true, team: team() }, true, [ERSTE(), ZWEITE]);
       klick('team-nein');
-      http.expectOne(`${OFFENE}/Code123`).flush('kaputt', { status: 500, statusText: 'Fehler' });
+      neinBeantworten();
+      liste([]);
+      await fixture.whenStable();
 
       expect(zur).toHaveBeenCalledWith('/search');
+      expect(document.activeElement).toBe(haupt);
+      haupt.remove();
     });
+
+    for (const [status, text] of [
+      [0, 'hat gerade nicht geklappt'],
+      [500, 'hat gerade nicht geklappt'],
+      [401, 'nicht mehr angemeldet'],
+    ] as const) {
+      it(`„Nein“ scheitert (${status}): Frage bleibt mit Hinweis, noch ein Klick versucht es wieder`, () => {
+        teamMerkerAblegen({ code: 'Code123' });
+        starten(null);
+        const zur = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+        pruefen({ einloesbar: true, team: team() }, true);
+        klick('team-nein');
+        http.expectOne(`${OFFENE}/ablehnen`).flush('kaputt', { status, statusText: 'Fehler' });
+        fixture.detectChanges();
+
+        expect(el().querySelector('[data-testid="nein-fehler"]')!.textContent).toContain(text);
+        expect(knopf('team-nein').disabled).toBeFalse();
+        expect(teamMerkerLesen()).toEqual({ code: 'Code123' });
+        expect(zur).not.toHaveBeenCalled();
+
+        klick('team-nein');
+        neinBeantworten();
+        expect(el().textContent).toContain('Ohne Team weiter');
+        expect(teamMerkerLesen()).toBeNull();
+      });
+    }
 
     it('ein eigener Link geht vor; die offene Einladung kommt danach', () => {
       starten('Code123');
@@ -874,6 +933,7 @@ describe('EinladungComponent mit Team', () => {
       fixture.detectChanges();
 
       klick('weiter');
+      liste([ZWEITE]);
       expect(frage()).toBe('Bayreuth');
     });
 

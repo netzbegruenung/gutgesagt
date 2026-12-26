@@ -104,6 +104,12 @@
               {{ team.oeffentlich_text }} Gilt nur zusammen mit „Ja“.
             </p>
           </ng-container>
+          <p *ngIf="neinFehler === 'unbekannt'" class="warnung" role="alert" data-testid="nein-fehler">
+            Das hat gerade nicht geklappt. Bitte versuch es noch einmal.
+          </p>
+          <p *ngIf="neinFehler === 'abgemeldet'" class="warnung" role="alert" data-testid="nein-fehler">
+            Du bist nicht mehr angemeldet. Bitte <a routerLink="/login">melde dich an</a> und versuch es noch einmal.
+          </p>
           <div class="team-knoepfe" role="group" aria-labelledby="team-gruss"
                [attr.aria-describedby]="knoepfeBeschreibung(team)">
             <button mat-stroked-button type="button" class="team-knopf" data-testid="team-ja"
@@ -115,7 +121,7 @@
               {{ team.knopf_nein }}
             </button>
           </div>
-          <p *ngIf="stand === 'tritt_bei'">Wird gespeichert …</p>
+          <p *ngIf="stand === 'tritt_bei' && !lehntAb">Wird gespeichert …</p>
           <p class="team-leise" data-testid="team-datenschutz">
             Mehr dazu in der <a routerLink="/datenschutz" fragment="teams">Datenschutzerklärung</a> unter „Teams“.
           </p>
@@ -231,9 +237,9 @@
       </mat-form-field>
       <p class="hinweis" id="mail-hinweis">Per Mail legst du dein Passwort fest.</p>
       <p *ngIf="team" class="hinweis" data-testid="team-spaeter">
-        Ob du ins Team {{ team.name }} willst, fragen wir dich nach deiner ersten Anmeldung. Bis du
-        antwortest, höchstens 14 Tage, merken wir uns an deinem neuen Konto, dass diese
-        Team-Einladung noch offen ist.
+        Ob du ins Team {{ team.name }} willst, fragen wir dich, wenn du angemeldet bist. Wird dabei ein
+        neues Konto angelegt, merken wir uns daran, dass diese Team-Einladung noch offen ist, bis du
+        antwortest; sonst löschen wir das spätestens am 15. Tag.
       </p>
       <p class="fussnote">
         Mit dem Konto gelten die <a routerLink="/nutzungsbedingungen">Nutzungsbedingungen</a>; mehr
@@ -278,7 +284,8 @@
       </p>
       <p *ngIf="team" data-testid="team-nach-mail">
         Noch ist nicht gespeichert, dass du in diesem Team bist. Nach deiner ersten Anmeldung fragen
-        wir dich.
+        wir dich. Kommt keine Frage, etwa weil du schon ein Konto hattest, öffne den Link der
+        Einladung angemeldet noch einmal. Gilt er dann nicht mehr, frag nach einem neuen.
       </p>
       <!-- Betreff = executeActionsSubject in keycloak-theme/gutgesagt/email/messages/messages_de.properties -->
       <p data-testid="spam-hinweis">

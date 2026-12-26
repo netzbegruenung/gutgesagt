@@ -728,9 +728,10 @@ describe('DatenschutzComponent', () => {
       expect(abschnitt('Konto aus einer Einladung').replace(/\s+/g, ' ')).toContain(
         'Gehört die Einladung zu einem Team und wird dabei dein Konto neu angelegt, merken wir uns an deinem ' +
           'Konto den Code der Einladung und bis wann, damit wir dich nach der Anmeldung fragen können, ob du ins ' +
-          'Team willst. Den Eintrag sehen weder andere noch unsere Administratorinnen und Administratoren. Wir ' +
-          'löschen ihn, sobald du geantwortet hast oder sich die Frage erübrigt, sonst nach höchstens 14 Tagen, ' +
-          'spätestens am 15. Tag, oder mit deinem Konto (in Sicherungskopien bleibt er bis zu deren Ablauf). ' +
+          'Team willst. Andere sehen den Eintrag nicht, und im Admin-Bereich wird er nicht angezeigt; wer die ' +
+          'Datenbank betreibt, könnte ihn technisch lesen. Wir löschen ihn, sobald du geantwortet hast, oder ' +
+          'beim nächsten Anmelden, wenn sich die Frage erübrigt hat, sonst spätestens am 15. Tag nach dem ' +
+          'Einlösen oder mit deinem Konto (in Sicherungskopien bleibt er bis zu deren Ablauf). ' +
           'Rechtsgrundlage ist Artikel 6 Absatz 1 Buchstabe b DSGVO.',
       );
       expect(ganzerText()).not.toContain('Zufallszeichen');

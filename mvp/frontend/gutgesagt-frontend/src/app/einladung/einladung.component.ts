@@ -285,6 +285,10 @@ export class EinladungComponent implements OnInit {
   private ausLink = false;
   /** Die gezeigte Frage gehört zu einer offenen Einladung am Konto. */
   private ausOffen = false;
+  /** Gerade läuft „Nein“ (dann steht nicht „Wird gespeichert“ da). */
+  lehntAb = false;
+  /** „Nein“ kam nicht an: Die Frage bleibt stehen, noch ein Klick versucht es wieder. */
+  neinFehler: 'abgemeldet' | 'unbekannt' | null = null;
   /** Wo die Person war, als die App sie hierher führte; sonst null. */
   private ziel: string | null = null;
 
@@ -354,10 +358,9 @@ export class EinladungComponent implements OnInit {
     const fragment = (this.route.snapshot.fragment ?? '').trim();
     this.ausLink = !!fragment;
     this.ziel = this.offene.zielNehmen();
-    const [offen] = this.offene.anstehend();
-    if (!fragment && offen) {
+    if (!fragment && this.offene.anstehend().length) {
       this.angemeldet = true;
-      this.offeneZeigen(offen);
+      this.offeneFragen();
       return;
     }
     // Aus dem Link, sonst nach Neuladen oder „Zurück“ aus dem Verlaufseintrag, sonst beim
@@ -423,6 +426,7 @@ export class EinladungComponent implements OnInit {
   private pruefen(code: string) {
     this.code = code;
     this.ausOffen = false;
+    this.neinFehler = null;
     this.codeInVerlauf(code);
     this.stand = 'pruefe';
     this.team = null;
@@ -447,7 +451,7 @@ export class EinladungComponent implements OnInit {
       ),
       sitzung: sitzungPruefen(this.http).pipe(
         switchMap((angemeldet) =>
-          (angemeldet ? this.offene.laden() : of<OffeneEinladung[]>([])).pipe(
+          (angemeldet ? this.offene.neuLaden() : of<OffeneEinladung[]>([])).pipe(
             map((offen) => ({ angemeldet, offen })),
           ),
         ),
@@ -512,6 +516,7 @@ export class EinladungComponent implements OnInit {
       teamMerkerLoeschen();
     }
     this.team = offen.team;
+    this.neinFehler = null;
     this.teamOeffentlich = false;
     this.amNamenGewaehlt = false;
     this.wortlautNeu = false;
@@ -532,11 +537,24 @@ export class EinladungComponent implements OnInit {
   /** Nächste offene Einladung, sonst die aus dem Merker, sonst dorthin, wo die Person hinwollte. */
   weiter(): void {
     this.ueberschriftFokussieren = true;
-    const [offen] = this.offene.anstehend();
-    if (offen) {
-      this.offeneZeigen(offen);
-      return;
+    if (this.offene.anstehend().length) {
+      this.offeneFragen();
+    } else {
+      this.weiterOhneOffene();
     }
+  }
+
+  /** Die nächste offene Einladung, frisch vom Server: Nach altem Stand wird nicht gefragt. */
+  private offeneFragen(): void {
+    this.stand = 'pruefe';
+    this.team = null;
+    this.offene
+      .neuLaden()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(([offen]) => (offen ? this.offeneZeigen(offen) : this.weiterOhneOffene()));
+  }
+
+  private weiterOhneOffene(): void {
     const merker = teamMerkerLesen();
     if (merker && merker.code !== this.code) {
       this.ausLink = false;
@@ -544,7 +562,16 @@ export class EinladungComponent implements OnInit {
       return;
     }
     this.codeInVerlauf(null);
-    void this.router.navigateByUrl(this.ziel ?? ROUTES.SEARCH);
+    void this.router.navigateByUrl(this.ziel ?? ROUTES.SEARCH).then(() => this.hauptinhaltFokussieren());
+  }
+
+  /** Nach dem Wechsel der Seite: Fokus auf <main> (app.component.html), wie beim Rundgang. */
+  private hauptinhaltFokussieren(): void {
+    const haupt = document.getElementById('hauptinhalt');
+    if (haupt && !haupt.hasAttribute('tabindex')) {
+      haupt.setAttribute('tabindex', '-1');
+    }
+    haupt?.focus();
   }
 
   /** Die Einladung gilt nicht mehr: Mit dieser Auskunft hat der Merker ausgedient. */
@@ -603,30 +630,47 @@ export class EinladungComponent implements OnInit {
 
   /** Einer der beiden gleichwertigen Knöpfe im Kasten (nur angemeldet). */
   wahl(antwort: 'ja' | 'nein') {
-    if (antwort === 'ja' && this.team) {
-      this.beitretenSenden(this.teamAntwort(this.team));
-    } else if (this.ausOffen) {
+    if (antwort === 'nein') {
       this.ablehnen();
-    } else {
-      this.merkerVerbrauchen();
-      // Sonst fragte die Seite nach Neuladen oder „Zurück“ noch einmal
-      this.codeInVerlauf(null);
-      this.ueberschriftFokussieren = true;
-      this.stand = 'ohne_team';
+    } else if (this.team) {
+      this.neinFehler = null;
+      this.beitretenSenden(this.teamAntwort(this.team));
     }
   }
 
-  /** „Nein“ zu einer offenen Einladung: Vermerk löschen, dann weiter. */
+  /**
+   * „Nein“ geht immer an den Server, auch wenn die Frage aus dem Merker kam: Am Konto kann
+   * trotzdem ein Vermerk liegen. Erledigt ist sie erst, wenn der Server geantwortet hat.
+   */
   private ablehnen(): void {
     if (this.stand === 'tritt_bei') {
       return;
     }
     this.stand = 'tritt_bei';
-    this.merkerVerbrauchen();
+    this.lehntAb = true;
+    this.neinFehler = null;
     this.offene
       .ablehnen(this.code)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.weiter());
+      .subscribe({
+        next: () => {
+          this.lehntAb = false;
+          this.merkerVerbrauchen();
+          // Sonst fragte die Seite nach Neuladen oder „Zurück“ noch einmal
+          this.codeInVerlauf(null);
+          this.ueberschriftFokussieren = true;
+          if (this.ausOffen) {
+            this.weiter();
+          } else {
+            this.stand = 'ohne_team';
+          }
+        },
+        error: (e: HttpErrorResponse) => {
+          this.lehntAb = false;
+          this.neinFehler = e.status === 401 ? 'abgemeldet' : 'unbekannt';
+          this.stand = 'team_frage';
+        },
+      });
   }
 
   /** Nach einem Fehler beim Beitreten wieder zur Frage. */
@@ -884,6 +928,6 @@ export class EinladungComponent implements OnInit {
     if (this.stand === 'formular' && this.team && !this.angemeldet) {
       return `Einladung ins Team ${this.team.name} gefunden.`;
     }
-    return ANSAGE[this.stand];
+    return this.lehntAb ? '' : ANSAGE[this.stand];
   }
 }

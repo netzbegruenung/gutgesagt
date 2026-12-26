@@ -175,7 +175,8 @@ async function ohneStack(page: Page, start: Partial<Stand> = {}): Promise<Stand>
       const offen = stand.offen && stand.konto === 'neu-konto';
       return anfrage.fulfill({ json: { einladungen: offen ? [{ code: CODE, team: teamBeimPruefen(stand) }] : [] } });
     }
-    if (pfad.startsWith(`${OFFENE}/`) && methode === 'DELETE') {
+    if (pfad === `${OFFENE}/ablehnen` && methode === 'POST') {
+      if (!angemeldet) return anfrage.fulfill({ status: 401, json: {} });
       stand.offen = false;
       return anfrage.fulfill({ status: 204, body: '' });
     }
