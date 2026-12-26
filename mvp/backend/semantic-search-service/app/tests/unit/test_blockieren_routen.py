@@ -88,6 +88,7 @@ AUSNAHMEN = {
         "GET /api/v1/sperren/meine",
         "GET /api/v1/teams/meine",
         "GET /api/v1/teams/meine/{mitgliedschaft_id}/teamlink",
+        "GET /api/v1/teams/offene-einladungen",
         "GET /api/v1/blockieren",
         "POST /api/v1/blockieren",
         "GET /api/v1/uebung-einreichen",
@@ -127,9 +128,6 @@ AUSNAHMEN = {
         "GET /api/v1/saisons/aktuell",
         "POST /api/v1/einladungen/pruefen",
         "POST /api/v1/einladungen/beitreten",
-    ],
-    "Zufallszeichen des Servers (Beitrittsmarke), kein Text von Personen": [
-        "POST /api/v1/einladungen/einloesen",
     ],
     "Redaktioneller Text (auch freigegebene Uebungen ohne Kennung) oder Wortlaut einer "
     "Einwilligung": [

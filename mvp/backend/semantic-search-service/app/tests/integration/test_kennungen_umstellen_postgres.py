@@ -85,6 +85,7 @@ JE_SPALTE_EINE = {
     "einstellungen.geaendert_von": 1,
     "team_mitgliedschaften.konto_kennung": 1,
     "team_oeffentlich.konto_kennung": 1,
+    "offene_team_einladungen.konto_kennung": 1,
     "sperren.autor": 1,
     "sperren.gesperrt_von": 1,
     "sperren.geprueft_von": 1,

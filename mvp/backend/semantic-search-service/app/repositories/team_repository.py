@@ -25,8 +25,8 @@ from domain.teams import (
     schreibkorrektur,
 )
 from infrastructure.database.models import (
-    EinladungBeitrittsmarkeZeile,
     EinladungZeile,
+    OffeneTeamEinladungZeile,
     TeamDuellEinstellungZeile,
     TeamDuellWocheZeile,
     TeamDuellZeile,
@@ -222,33 +222,32 @@ class TeamRepository:
         zeitpunkt: datetime,
         heute: date,
         code: Optional[str] = None,
-        marke_hash: Optional[str] = None,
     ) -> Tuple[Mitgliedschaft, bool]:
         """
         Legt die Mitgliedschaft mit der naechsten Nummer an, in einer Transaktion.
         Mit ``code`` zaehlt dieselbe Transaktion die Einloesung (nur, solange die
         Einladung aktiv ist und noch zu diesem Team gehoert; sonst NichtEinloesbar).
-        Mit ``marke_hash`` (Beitrittsmarke, GLOSSARY.md) verbraucht sie stattdessen
-        eine gueltige Marke dieses Codes: Die Einloesung ist dann schon gezaehlt,
-        Ablauf und Zaehler der Einladung zaehlen nicht mehr. Die Einladung muss es noch
-        geben, eingeschaltet und zu diesem Team gehoerig (sonst NichtEinloesbar, die
-        Marke bleibt). Ohne passende Marke wird wie ohne sie gezaehlt.
-        Ist die Person schon im Team, aendert sich nichts, nichts wird gezaehlt und
-        keine Marke verbraucht: ``(vorhandene Mitgliedschaft, False)``. Gleichzeitige
+        Gibt es fuer Konto und ``code`` eine offene Team-Einladung (GLOSSARY.md), ist die
+        Einloesung schon gezaehlt: Die Transaktion loescht die Zeile, statt zu zaehlen,
+        und Ablauf und Zaehler der Einladung zaehlen nicht mehr. Die Einladung muss es
+        noch geben, eingeschaltet und zu diesem Team gehoerig (sonst NichtEinloesbar, die
+        Zeile bleibt).
+        Ist die Person schon im Team, wird nichts gezaehlt und eine offene Zeile zu
+        diesem Code geloescht: ``(vorhandene Mitgliedschaft, False)``. Gleichzeitige
         Beitritte derselben Person laufen auf den eindeutigen Schluessel und zaehlen
-        einmal. Zaehlt die Einladung nicht mehr, weil ein gleichzeitiger Beitritt
-        derselben Person die letzte Einloesung oder die Marke genommen hat, ist das
-        ebenfalls "schon dabei".
+        hoechstens einmal. Zaehlt die Einladung nicht mehr, weil ein gleichzeitiger
+        Beitritt derselben Person die letzte Einloesung oder die Zeile genommen hat, ist
+        das ebenfalls "schon dabei".
         """
         try:
             with self.db.get_session() as session:
                 vorhanden = self._mitgliedschaft(session, konto, team_name, saison)
                 if vorhanden is not None:
+                    if code is not None:
+                        self._offene_verbrauchen(session, konto, code, heute)
                     return vorhanden, False
                 if code is not None:
-                    if marke_hash is not None and self._marke_verbrauchen(
-                        session, marke_hash, code, heute
-                    ):
+                    if self._offene_verbrauchen(session, konto, code, heute):
                         gilt = self._link_gilt(session, code, team_name, saison)
                     else:
                         gilt = self._einloesung_zaehlen(
@@ -276,7 +275,7 @@ class TeamRepository:
                     .returning(TeamMitgliedschaftZeile.id)
                 ).scalar_one_or_none()
                 if eingefuegt is None:
-                    # Rollt Zaehler, Einloesung und Marke dieser Transaktion zurueck.
+                    # Rollt Zaehler, Einloesung und offene Zeile dieser Transaktion zurueck.
                     raise _SchonDabei()
                 return (
                     Mitgliedschaft(
@@ -290,8 +289,8 @@ class TeamRepository:
                     True,
                 )
         except (_SchonDabei, NichtEinloesbar):
-            # Die Transaktion ist zurueckgerollt: nichts gezaehlt, keine Marke
-            # verbraucht. Neu gelesen, was inzwischen feststeht.
+            # Die Transaktion ist zurueckgerollt: nichts gezaehlt, keine offene Zeile
+            # geloescht. Neu gelesen, was inzwischen feststeht.
             vorhanden = self.mitgliedschaft(konto, team_name, saison)
             if vorhanden is None:
                 raise NichtEinloesbar()
@@ -315,24 +314,22 @@ class TeamRepository:
         return ergebnis.rowcount == 1
 
     @staticmethod
-    def _marke_verbrauchen(session, marke_hash, code, heute) -> bool:
-        return (
-            session.execute(
-                delete(EinladungBeitrittsmarkeZeile)
-                .where(
-                    EinladungBeitrittsmarkeZeile.marke_hash == marke_hash,
-                    EinladungBeitrittsmarkeZeile.code == code,
-                    EinladungBeitrittsmarkeZeile.gueltig_bis >= heute,
-                )
-                .returning(EinladungBeitrittsmarkeZeile.code)
-            ).first()
-            is not None
-        )
+    def _offene_verbrauchen(session, konto: str, code: str, heute: date) -> bool:
+        """Loescht die offene Einladung; True, wenn sie noch galt."""
+        gueltig_bis = session.execute(
+            delete(OffeneTeamEinladungZeile)
+            .where(
+                OffeneTeamEinladungZeile.konto_kennung == konto,
+                OffeneTeamEinladungZeile.code == code,
+            )
+            .returning(OffeneTeamEinladungZeile.gueltig_bis)
+        ).scalar_one_or_none()
+        return gueltig_bis is not None and gueltig_bis >= heute
 
     @staticmethod
     def _link_gilt(session, code, team_name: str, saison: str) -> bool:
         """
-        Die Einladung zur Marke: noch da, eingeschaltet und zu diesem Team. Die Zeile
+        Die Einladung zur offenen Zeile: noch da, eingeschaltet und zu diesem Team. Die Zeile
         bleibt bis zum Ende gesperrt (FOR SHARE), damit niemand unter einem Namen
         landet, den ein Admin gerade umbenennt (``umbenennen`` sperrt FOR UPDATE).
         """
@@ -721,8 +718,8 @@ class TeamRepository:
 
     def konten_loeschen(self, kennungen: Sequence[str]) -> int:
         """
-        Loescht alle Mitgliedschaften und die Antwort auf "Team öffentlich am Namen
-        zeigen" dieser Konten, etwa nachdem die Loeschfrist nie benutzte Konten aus dem
+        Loescht alle Mitgliedschaften, offenen Team-Einladungen und die Antwort auf "Team
+        öffentlich am Namen zeigen" dieser Konten, etwa nachdem die Loeschfrist nie benutzte Konten aus dem
         Realm entfernt hat. Gibt die Zahl der geloeschten Mitgliedschaften zurueck.
         """
         if not kennungen:
@@ -734,11 +731,8 @@ class TeamRepository:
                     TeamMitgliedschaftZeile.konto_kennung.in_(menge)
                 )
             ).rowcount
-            session.execute(
-                delete(TeamOeffentlichZeile).where(
-                    TeamOeffentlichZeile.konto_kennung.in_(menge)
-                )
-            )
+            for tabelle in (TeamOeffentlichZeile, OffeneTeamEinladungZeile):
+                session.execute(delete(tabelle).where(tabelle.konto_kennung.in_(menge)))
             return anzahl
 
     # --- Oeffentlich am Namen ------------------------------------------------

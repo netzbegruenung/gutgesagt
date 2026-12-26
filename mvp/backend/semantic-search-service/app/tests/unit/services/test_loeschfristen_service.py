@@ -85,22 +85,24 @@ def test_fristen_wie_im_loeschkonzept():
     assert ERLEDIGTER_LOESCHAUFTRAG_TAGE == 365
 
 
-def test_abgelaufene_beitrittsmarken_gehen_mit_dem_taeglichen_lauf(
+def test_abgelaufene_offene_einladungen_gehen_mit_dem_taeglichen_lauf(
     meldungen, einwuerfe, beitraege, moderation, sperren
 ):
-    marken = Mock(**{"beitrittsmarken_loeschen_vor.return_value": 2})
+    einladungen = Mock(**{"offene_einladungen_loeschen_vor.return_value": 2})
     service = LoeschfristenService(
         meldungen,
         einwuerfe,
         beitraege,
         moderation,
         sperren,
-        beitrittsmarken=marken,
+        offene_einladungen=einladungen,
     )
 
     asyncio.run(service.fristen_anwenden(date(2026, 12, 30)))
 
-    marken.beitrittsmarken_loeschen_vor.assert_called_once_with(date(2026, 12, 30))
+    einladungen.offene_einladungen_loeschen_vor.assert_called_once_with(
+        date(2026, 12, 30)
+    )
 
 
 class TestLoeschantraege:

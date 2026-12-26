@@ -9,13 +9,14 @@ from datetime import date
 from typing import Callable, List, Optional, Tuple
 
 from sqlalchemy import delete, desc, or_, select, text, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from domain.teams import TEAM_ART_GRUPPE
 from infrastructure.database.connection import get_app_database
 from infrastructure.database.models import (
-    EinladungBeitrittsmarkeZeile,
     EinladungZeile,
+    OffeneTeamEinladungZeile,
     TeamMitgliedschaftZeile,
     TeamNummerZeile,
 )
@@ -269,46 +270,58 @@ class EinladungRepository:
                 .values(einloesungen=EinladungZeile.einloesungen - 1)
             )
 
-    # --- Beitrittsmarken (GLOSSARY.md "Beitrittsmarke") -------------------------
+    # --- Offene Team-Einladungen (GLOSSARY.md) ----------------------------------
 
-    def beitrittsmarke_anlegen(
-        self, marke_hash: str, code: str, gueltig_bis: date, heute: date
+    def offene_einladung_anlegen(
+        self, konto: str, code: str, gueltig_bis: date
     ) -> None:
-        """Speichert die Marke und loescht in derselben Transaktion die abgelaufenen."""
+        """Je Konto und Code eine Zeile; dieselbe noch einmal erneuert den Tag."""
+        einfuegen = pg_insert(OffeneTeamEinladungZeile).values(
+            konto_kennung=konto, code=code, gueltig_bis=gueltig_bis
+        )
         with self.db.get_session() as session:
-            self._marken_loeschen(session, heute)
-            session.add(
-                EinladungBeitrittsmarkeZeile(
-                    marke_hash=marke_hash, code=code, gueltig_bis=gueltig_bis
+            session.execute(
+                einfuegen.on_conflict_do_update(
+                    index_elements=[
+                        OffeneTeamEinladungZeile.konto_kennung,
+                        OffeneTeamEinladungZeile.code,
+                    ],
+                    set_={"gueltig_bis": gueltig_bis},
                 )
             )
 
-    def beitrittsmarken_loeschen_vor(self, heute: date) -> int:
-        """Fuer die Loeschfristen: Marken, deren letzter Tag vor ``heute`` liegt."""
-        with self.db.get_session() as session:
-            return self._marken_loeschen(session, heute)
-
-    @staticmethod
-    def _marken_loeschen(session, heute: date) -> int:
-        return session.execute(
-            delete(EinladungBeitrittsmarkeZeile).where(
-                EinladungBeitrittsmarkeZeile.gueltig_bis < heute
+    def offene_codes(self, konto: str, heute: date) -> List[str]:
+        """Codes der offenen Einladungen des Kontos, die naechste Frist zuerst."""
+        abfrage = (
+            select(OffeneTeamEinladungZeile.code)
+            .where(
+                OffeneTeamEinladungZeile.konto_kennung == konto,
+                OffeneTeamEinladungZeile.gueltig_bis >= heute,
             )
-        ).rowcount
-
-    def beitrittsmarke_gilt(self, marke_hash: str, code: str, heute: date) -> bool:
-        """Nur lesen: Verbraucht wird die Marke erst beim Beitritt (TeamRepository)."""
-        with self.db.get_session() as session:
-            return (
-                session.execute(
-                    select(EinladungBeitrittsmarkeZeile.code).where(
-                        EinladungBeitrittsmarkeZeile.marke_hash == marke_hash,
-                        EinladungBeitrittsmarkeZeile.code == code,
-                        EinladungBeitrittsmarkeZeile.gueltig_bis >= heute,
-                    )
-                ).first()
-                is not None
+            .order_by(
+                OffeneTeamEinladungZeile.gueltig_bis, OffeneTeamEinladungZeile.code
             )
+        )
+        with self.db.get_session() as session:
+            return list(session.execute(abfrage).scalars().all())
+
+    def offene_einladung_loeschen(self, konto: str, code: str) -> None:
+        with self.db.get_session() as session:
+            session.execute(
+                delete(OffeneTeamEinladungZeile).where(
+                    OffeneTeamEinladungZeile.konto_kennung == konto,
+                    OffeneTeamEinladungZeile.code == code,
+                )
+            )
+
+    def offene_einladungen_loeschen_vor(self, heute: date) -> int:
+        """Fuer die Loeschfristen: Zeilen, deren letzter Tag vor ``heute`` liegt."""
+        with self.db.get_session() as session:
+            return session.execute(
+                delete(OffeneTeamEinladungZeile).where(
+                    OffeneTeamEinladungZeile.gueltig_bis < heute
+                )
+            ).rowcount
 
 
 _repository: Optional[EinladungRepository] = None

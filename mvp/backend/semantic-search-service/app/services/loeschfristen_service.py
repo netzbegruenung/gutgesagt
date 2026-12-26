@@ -37,8 +37,10 @@ services/erster_weg_service.py (beide angewendet hier).
   (TeamRepository.konten_loeschen): Mitgliedschaften, die vor dem Ausrollen der Frage
   im angemeldeten Konto schon beim Anlegen entstanden sind, koennen an Konten haengen,
   die nie benutzt wurden.
-- Beitrittsmarken (einladung_beitrittsmarken): am Tag nach ihrem letzten
-  Gueltigkeitstag (EinladungRepository.beitrittsmarken_loeschen_vor).
+- Offene Team-Einladungen (offene_team_einladungen): am Tag nach ihrem letzten Tag
+  (EinladungRepository.offene_einladungen_loeschen_vor; wie lange gefragt wird, steht
+  bei OFFENE_EINLADUNG_TAGE in services/einladung_service.py). Mit dem Konto auch bei
+  nie benutzten Konten (TeamRepository.konten_loeschen).
 - Suchereignisse (#495): Ist ein UTC-Tag abgeschlossen, werden seine Suchereignisse
   zum Tageszaehler der Suchen verdichtet (SearchTrackingRepository.verdichten_vor):
   Zahl der Suchen, der Suchen ohne Treffer und der Personen, kein Tagespseudonym.
@@ -159,10 +161,10 @@ class LoeschfristenService:
         uebung_einreichungen: Optional[Any] = None,
         themen_stimmen: Optional[Any] = None,
         haeppchen_tage: Optional[Any] = None,
-        beitrittsmarken: Optional[Any] = None,
+        offene_einladungen: Optional[Any] = None,
     ):
-        # Abgelaufene Beitrittsmarken (EinladungRepository)
-        self._beitrittsmarken = beitrittsmarken
+        # Abgelaufene offene Team-Einladungen (EinladungRepository)
+        self._offene_einladungen = offene_einladungen
         # Themenwahlen je Konto nach THEMEN_STIMME_TAGE (Jura 23.12.)
         self._themen_stimmen = themen_stimmen
         # Abgelehnte Uebungs-Einreichungen nach ABGELEHNT_TAGE
@@ -212,11 +214,11 @@ class LoeschfristenService:
                 _grenze(heute, 0),
                 "search events of closed days (compacted into day counters)",
             )
-        if self._beitrittsmarken is not None:
+        if self._offene_einladungen is not None:
             await self._frist_anwenden(
-                self._beitrittsmarken.beitrittsmarken_loeschen_vor,
+                self._offene_einladungen.offene_einladungen_loeschen_vor,
                 heute,
-                "invitation join tokens",
+                "open team invitations",
             )
         await self._frist_anwenden(
             self._meldungen.bearbeitete_loeschen_vor,

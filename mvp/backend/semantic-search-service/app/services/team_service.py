@@ -8,11 +8,12 @@ Nummer. Gespeichert wird die Mitgliedschaft erst nach dem Knopf "Ja, speichert, 
 ich im Team X bin" (Einwilligung, domain/teams.py), mit Kennung des Wortlauts und
 Zeitpunkt; bei Nein bleibt es beim Zaehlen an der Einladung wie bisher:
 
-- ohne Konto (POST /einladungen/einloesen): Zum Team wird nichts gespeichert, was
-  an einer Person haengt. Gefragt wird erst im angemeldeten Konto: Wer die Adresse
+- ohne Konto (POST /einladungen/einloesen): weder Mitgliedschaft noch Einwilligung;
+  nur an einem neu angelegten Konto die offene Team-Einladung, befristet. Gefragt wird
+  erst im angemeldeten Konto: Wer die Adresse
   nur eingetippt hat, ist nicht nachweislich die Person, der das Konto gehoert.
 - angemeldet (POST /einladungen/beitreten): Beitritt zaehlt gegen die erlaubten
-  Einloesungen, mit gueltiger Beitrittsmarke (GLOSSARY.md) nicht noch einmal; wer
+  Einloesungen, mit offener Team-Einladung (GLOSSARY.md) nicht noch einmal; wer
   schon im Team ist, bekommt seine Nummer, gezaehlt wird nichts.
 
 Datenschutz: An der Mitgliedschaft steht nicht, ueber welche Einladung sie entstand,
@@ -248,7 +249,6 @@ class TeamService:
         code: Optional[str] = None,
         heute: Optional[date] = None,
         einwilligung_kennung: Optional[str] = None,
-        marke_hash: Optional[str] = None,
     ) -> Tuple[Mitgliedschaft, bool]:
         """
         Speichert die Mitgliedschaft mit Einwilligung: Kennung des Wortlauts, den die
@@ -256,7 +256,7 @@ class TeamService:
         Zeitpunkt jetzt. Nur geltende Kennungen (EINWILLIGUNG_GELTEND); eine fruehere
         wird abgelehnt wie eine unbekannte. Mit ``code`` zaehlt die Einloesung in
         derselben Transaktion (NichtEinloesbar, wenn die Einladung nicht mehr zaehlt),
-        mit gueltigem ``marke_hash`` (Beitrittsmarke) zaehlt sie nicht noch einmal.
+        mit offener Team-Einladung zu diesem Code zaehlt sie nicht noch einmal.
         """
         if not self.wirksam():
             raise TeamsAus()
@@ -272,7 +272,6 @@ class TeamService:
             zeitpunkt=self._uhr(),
             heute=heute or heute_utc(),
             code=code,
-            marke_hash=marke_hash,
         )
         if neu:
             logger.info(f"Team joined by {log_pseudonym(konto)}")

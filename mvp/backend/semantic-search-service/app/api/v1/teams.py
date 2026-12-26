@@ -1,7 +1,8 @@
 """
 Meine Teams (services/team_service.py): die eigenen Mitgliedschaften lesen, ein Team
 verlassen und die Einwilligung "Team öffentlich am Namen zeigen" geben oder
-zuruecknehmen. Nur fuer die angemeldete Person selbst; fremde Mitgliedschaften gibt
+zuruecknehmen; dazu die eigenen offenen Team-Einladungen (GLOSSARY.md), nach denen die
+App fragt. Nur fuer die angemeldete Person selbst; fremde Mitgliedschaften gibt
 es ueber keine Schnittstelle, auch nicht fuer Admins.
 """
 
@@ -10,10 +11,11 @@ import uuid
 from datetime import date
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from pydantic import BaseModel, Field
 
 from core.logging import get_logger
+from api.v1.einladungen import CODE_MAX, TeamPruefenResponse, team_pruefen_response
 from dependencies import get_einladung_service, require_user
 from domain.themen import NACH_SCHLUESSEL as THEMEN_NACH_SCHLUESSEL
 from domain.teams import (
@@ -385,6 +387,48 @@ async def _staende(fortschritt: TeamFortschrittService, user_id: str):
     except Exception as e:
         logger.error(f"Team progress not loaded: {type(e).__name__}")
         return {}
+
+
+class OffeneEinladungResponse(BaseModel):
+    code: str
+    team: TeamPruefenResponse
+
+
+class OffeneEinladungenResponse(BaseModel):
+    einladungen: List[OffeneEinladungResponse]
+
+
+@router.get("/offene-einladungen", response_model=OffeneEinladungenResponse)
+async def offene_einladungen(
+    user_id: str = Depends(require_user),
+    einladungen: EinladungService = Depends(get_einladung_service),
+):
+    """
+    Die eigenen offenen Team-Einladungen mit dem, was die Frage "Ins Team?" braucht.
+    Erledigte werden dabei geloescht. Auch bei ausgeschaltetem Schalter teams 200 mit
+    leerer Liste, kein 404: Die App fragt ohne Zutun der Person (Gateway-fail2ban).
+    """
+    offen = await asyncio.to_thread(einladungen.offene_einladungen, user_id)
+    oeffentlich = bool(offen) and einladungen.teams.oeffentlich_wirksam()
+    return OffeneEinladungenResponse(
+        einladungen=[
+            OffeneEinladungResponse(
+                code=o.code, team=team_pruefen_response(o.info, oeffentlich)
+            )
+            for o in offen
+        ]
+    )
+
+
+@router.delete("/offene-einladungen/{code}", status_code=204)
+async def offene_einladung_ablehnen(
+    code: str = Path(..., max_length=CODE_MAX),
+    user_id: str = Depends(require_user),
+    einladungen: EinladungService = Depends(get_einladung_service),
+):
+    """ "Nein, ohne Team weiter": loescht die eigene offene Zeile. Immer 204."""
+    await asyncio.to_thread(einladungen.offene_einladung_ablehnen, user_id, code)
+    return Response(status_code=204)
 
 
 @router.get("/meine", response_model=MeineTeamsResponse)

@@ -21,13 +21,20 @@ class KontoErgebnis(enum.Enum):
     VORHANDEN = "vorhanden"
 
 
+@dataclass(frozen=True)
+class AngelegtesKonto:
+    ergebnis: KontoErgebnis
+    # Kennung (sub) des in diesem Aufruf neu angelegten Kontos, sonst None
+    kennung: Optional[str] = None
+
+
 class IKontenImRealm(Protocol):
     def konto_anlegen(
         self,
         email: str,
         vorname: Optional[str] = None,
         nachname: Optional[str] = None,
-    ) -> KontoErgebnis: ...
+    ) -> AngelegtesKonto: ...
 
 
 class INieBenutzteKonten(Protocol):

@@ -19,16 +19,16 @@ import pytest
 from sqlalchemy import inspect, text
 
 from core.config import Settings
-from domain.interfaces.konten_im_realm import KontoErgebnis
+from domain.interfaces.konten_im_realm import AngelegtesKonto, KontoErgebnis
 from domain.teams import EINWILLIGUNG_KENNUNG, OEFFENTLICH_KENNUNG
 from infrastructure.database.models import (
     TeamDuellEinstellungZeile,
     TeamDuellWocheZeile,
     TeamDuellZeile,
     Base,
-    EinladungBeitrittsmarkeZeile,
     EinladungZeile,
     EinstellungZeile,
+    OffeneTeamEinladungZeile,
     SaisonZeile,
     TeamMitgliedschaftZeile,
     TeamNummerZeile,
@@ -46,7 +46,6 @@ from services.einladung_service import (
     EinladungService,
     EinladungUngueltig,
     KeinEigenesTeam,
-    marke_hashen,
 )
 from services.team_service import (
     AndereGruppe,
@@ -86,7 +85,7 @@ GRUPPE = Team(
 
 TABELLEN = [
     EinladungZeile.__table__,
-    EinladungBeitrittsmarkeZeile.__table__,
+    OffeneTeamEinladungZeile.__table__,
     TeamMitgliedschaftZeile.__table__,
     TeamNummerZeile.__table__,
     TeamOeffentlichZeile.__table__,
@@ -102,16 +101,18 @@ TABELLEN = [
 
 
 class KontenAttrappe:
-    """Legt "Konten" an wie KeycloakKonten."""
+    """Legt "Konten" an wie KeycloakKonten; die Kennung ist "konto-<Adresse>"."""
 
     def __init__(self, ergebnis=KontoErgebnis.ANGELEGT):
         self.ergebnis = ergebnis
         self.angelegt = []
 
     def konto_anlegen(self, email, vorname=None, nachname=None):
-        if self.ergebnis is KontoErgebnis.ANGELEGT:
-            self.angelegt.append(f"konto-{email}")
-        return self.ergebnis
+        if self.ergebnis is KontoErgebnis.VORHANDEN:
+            return AngelegtesKonto(self.ergebnis)
+        kennung = f"konto-{email}"
+        self.angelegt.append(kennung)
+        return AngelegtesKonto(self.ergebnis, kennung)
 
 
 @pytest.fixture
@@ -237,127 +238,185 @@ def _anzahl(db, tabelle: str) -> int:
         return c.execute(text(f"SELECT count(*) FROM {tabelle}")).scalar()
 
 
+NEU = "konto-neu@example.org"
+
+
 def _eingeloest(db, erlaubt=1, ergebnis=KontoErgebnis.ANGELEGT):
-    """Ein Teamlink, einmal eingeloest: Dienste, Code und Beitrittsmarke."""
+    """Ein Teamlink, einmal eingeloest: Dienste und Code; das neue Konto ist NEU."""
     einladungen, teams = _dienste(db, konten=KontenAttrappe(ergebnis))
     code = _teamlink(einladungen, erlaubt=erlaubt)
-    marke = einladungen.einloesen(code, "neu@example.org", heute=HEUTE)
-    return einladungen, teams, code, marke
+    einladungen.einloesen(code, "neu@example.org", heute=HEUTE)
+    return einladungen, teams, code
 
 
-@pytest.mark.parametrize("ergebnis", [KontoErgebnis.ANGELEGT, KontoErgebnis.VORHANDEN])
-def test_einloesen_legt_nichts_zum_team_an(db, ergebnis):
-    einladungen, _, code, marke = _eingeloest(db, ergebnis=ergebnis)
+def _offen(db) -> list:
+    with db.engine.connect() as c:
+        return [
+            z._asdict()
+            for z in c.execute(
+                text("SELECT * FROM offene_team_einladungen ORDER BY code")
+            )
+        ]
 
-    assert marke
+
+def test_einloesen_neues_konto_bekommt_nur_die_offene_einladung(db):
+    einladungen, _, code = _eingeloest(db)
+
     assert _anzahl(db, "team_mitgliedschaften") == 0
     assert _anzahl(db, "team_oeffentlich") == 0
     assert _einloesungen(einladungen) == 1
-    with db.engine.connect() as c:
-        zeile = c.execute(text("SELECT * FROM einladung_beitrittsmarken")).one()
-    # Nur Hash, Code und letzter Tag: kein Konto, keine Adresse, kein Zeitpunkt
-    assert zeile._asdict() == {
-        "marke_hash": marke_hashen(marke),
-        "code": code,
-        "gueltig_bis": date(2026, 11, 28),
-    }
+    # Nur Kennung, Code und letzter Tag: kein Teamname, keine Adresse, kein Zeitpunkt
+    assert _offen(db) == [
+        {"konto_kennung": NEU, "code": code, "gueltig_bis": date(2026, 12, 9)}
+    ]
 
 
-@pytest.mark.parametrize("tag", [HEUTE, date(2026, 11, 28)])
-def test_beitritt_mit_marke_zaehlt_nicht_noch_einmal(db, tag):
+def test_einloesen_vorhandenes_konto_bekommt_nichts(db):
+    einladungen, _, _ = _eingeloest(db, ergebnis=KontoErgebnis.VORHANDEN)
+
+    assert _offen(db) == []
+    assert _einloesungen(einladungen) == 1
+
+
+def test_einloesen_bei_gescheiterter_zeile_bleibt_gelungen(db):
+    with db.engine.begin() as c:
+        c.execute(text("DROP TABLE offene_team_einladungen"))
+
+    einladungen, _, _ = _eingeloest(db)
+
+    assert _einloesungen(einladungen) == 1
+
+
+def test_je_code_eine_zeile_derselbe_erneuert_den_tag(db):
+    einladungen, _ = _dienste(db)
+    erster, zweiter = _teamlink(einladungen), _teamlink(einladungen)
+    with patch("repositories.einladung_repository.get_app_database", return_value=db):
+        repository = EinladungRepository()
+
+    repository.offene_einladung_anlegen(NEU, erster, date(2026, 12, 9))
+    repository.offene_einladung_anlegen(NEU, zweiter, date(2026, 12, 10))
+    repository.offene_einladung_anlegen(NEU, erster, date(2026, 12, 11))
+
+    assert repository.offene_codes(NEU, HEUTE) == [zweiter, erster]
+    assert _anzahl(db, "offene_team_einladungen") == 2
+
+
+@pytest.mark.parametrize("tag", [HEUTE, date(2026, 12, 9)])
+def test_ja_mit_offener_einladung_zaehlt_nicht_noch_einmal(db, tag):
     # Die Einladung ist mit einer Einloesung aufgebraucht.
-    einladungen, _, code, marke = _eingeloest(db)
+    einladungen, _, code = _eingeloest(db)
 
-    _, m, neu = einladungen.beitreten(code, "konto-a", heute=tag, beitrittsmarke=marke)
+    [offen] = einladungen.offene_einladungen(NEU, heute=tag)
+    assert offen.code == code and offen.info.team.name == TEAM.name
+    _, m, neu = einladungen.beitreten(code, NEU, heute=tag)
 
     assert neu is True and m.nummer == 1
     assert _einloesungen(einladungen) == 1
-    assert _anzahl(db, "einladung_beitrittsmarken") == 0
+    assert _offen(db) == []
 
 
-def test_beitritt_mit_marke_nach_dem_letzten_tag_der_einladung(db):
-    konten = KontenAttrappe()
-    einladungen, _ = _dienste(db, konten=konten)
+def test_ja_nach_dem_letzten_tag_der_einladung(db):
+    einladungen, _ = _dienste(db, konten=KontenAttrappe())
     code = _teamlink(einladungen)
-    marke = einladungen.einloesen(code, "neu@example.org", heute=LETZTER_TAG)
+    einladungen.einloesen(code, "neu@example.org", heute=LETZTER_TAG)
+    spaeter = date(2027, 1, 2)
 
-    _, _, neu = einladungen.beitreten(
-        code, "konto-a", heute=date(2027, 1, 2), beitrittsmarke=marke
-    )
+    assert [o.code for o in einladungen.offene_einladungen(NEU, heute=spaeter)] == [
+        code
+    ]
+    _, _, neu = einladungen.beitreten(code, NEU, heute=spaeter)
 
     assert neu is True
     assert _einloesungen(einladungen) == 1
 
 
-def test_marke_gilt_einmal(db):
-    einladungen, _, code, marke = _eingeloest(db)
-    einladungen.beitreten(code, "konto-a", heute=HEUTE, beitrittsmarke=marke)
+def test_zeile_gilt_nur_fuer_ihr_konto(db):
+    einladungen, _, code = _eingeloest(db)
 
     with pytest.raises(EinladungUngueltig):
-        einladungen.beitreten(code, "konto-b", heute=HEUTE, beitrittsmarke=marke)
+        einladungen.beitreten(code, "konto-fremd", heute=HEUTE)
 
-    assert _anzahl(db, "team_mitgliedschaften") == 1
+    assert len(_offen(db)) == 1
 
 
-@pytest.mark.parametrize("fall", ["falsch", "abgelaufen", "fremder_code"])
-def test_unpassende_marke_zaehlt_wie_ohne(db, fall):
-    einladungen, _, code, marke = _eingeloest(db, erlaubt=2)
+@pytest.mark.parametrize("fall", ["abgelaufen", "fremder_code"])
+def test_ohne_passende_zeile_wird_gezaehlt(db, fall):
+    einladungen, _, code = _eingeloest(db, erlaubt=2)
     tag = HEUTE
-    if fall == "falsch":
-        marke = "erfunden"
-    elif fall == "abgelaufen":
-        tag = date(2026, 11, 29)
+    if fall == "abgelaufen":
+        tag = date(2026, 12, 10)
+        assert einladungen.offene_einladungen(NEU, heute=tag) == []
     else:
         code = _teamlink(einladungen, erlaubt=2)
 
-    einladungen.beitreten(code, "konto-a", heute=tag, beitrittsmarke=marke)
+    einladungen.beitreten(code, NEU, heute=tag)
 
     zaehler = {e.code: e.einloesungen for e in einladungen.alle()}
     assert zaehler[code] == (1 if fall == "fremder_code" else 2)
-    assert _anzahl(db, "einladung_beitrittsmarken") == 1
 
 
-def test_unpassende_marke_bei_aufgebrauchter_einladung(db):
-    einladungen, _, code, _ = _eingeloest(db)
+def test_nein_loescht_und_speichert_sonst_nichts(db):
+    einladungen, _, code = _eingeloest(db)
 
-    with pytest.raises(EinladungUngueltig):
-        einladungen.beitreten(code, "konto-a", heute=HEUTE, beitrittsmarke="erfunden")
+    einladungen.offene_einladung_ablehnen("konto-fremd", code)
+    assert len(_offen(db)) == 1
+    einladungen.offene_einladung_ablehnen(NEU, code)
+
+    assert _offen(db) == []
+    assert _anzahl(db, "team_mitgliedschaften") == 0
+    assert _einloesungen(einladungen) == 1
 
 
-def test_abgeschaltete_einladung_sperrt_trotz_marke(db):
-    einladungen, _, code, marke = _eingeloest(db)
+def test_abgeschaltete_einladung_sperrt_und_die_zeile_geht(db):
+    einladungen, _, code = _eingeloest(db)
     [e] = einladungen.alle()
     einladungen.schalten(e.id, True)
 
     with pytest.raises(EinladungUngueltig):
-        einladungen.beitreten(code, "konto-a", heute=HEUTE, beitrittsmarke=marke)
-
+        einladungen.beitreten(code, NEU, heute=HEUTE)
     assert _anzahl(db, "team_mitgliedschaften") == 0
-    # Zurueckgerollt: Nach dem Einschalten gilt die Marke wieder.
-    assert _anzahl(db, "einladung_beitrittsmarken") == 1
+    assert len(_offen(db)) == 1
+
+    assert einladungen.offene_einladungen(NEU, heute=HEUTE) == []
+    assert _offen(db) == []
 
 
-def test_umbenanntes_team_sperrt_trotz_marke(db):
+def test_schon_mitglied_die_zeile_geht_beim_abruf(db):
+    einladungen, _, _ = _eingeloest(db, erlaubt=5)
+    zweiter = _teamlink(einladungen)
+    einladungen.beitreten(zweiter, NEU, heute=HEUTE)
+
+    assert einladungen.offene_einladungen(NEU, heute=HEUTE) == []
+    assert _offen(db) == []
+
+
+def test_schon_mitglied_ja_loescht_die_zeile_ohne_zu_zaehlen(db):
+    einladungen, _, code = _eingeloest(db, erlaubt=5)
+    zweiter = _teamlink(einladungen)
+    einladungen.beitreten(zweiter, NEU, heute=HEUTE)
+
+    _, _, neu = einladungen.beitreten(code, NEU, heute=HEUTE)
+
+    assert neu is False
+    assert _offen(db) == []
+    assert {e.code: e.einloesungen for e in einladungen.alle()}[code] == 1
+
+
+def test_umbenanntes_team_sperrt_trotz_offener_zeile(db):
     """Das Team stand vor der Transaktion fest; inzwischen heisst es anders."""
-    einladungen, teams, code, marke = _eingeloest(db)
+    einladungen, teams, code = _eingeloest(db)
     teams.umbenennen("2026", TEAM.name, "Team Winter 26", "anlass")
 
     with pytest.raises(NichtEinloesbar):
-        teams.beitreten(
-            "konto-a",
-            TEAM,
-            code=code,
-            heute=HEUTE,
-            marke_hash=marke_hashen(marke),
-        )
+        teams.beitreten(NEU, TEAM, code=code, heute=HEUTE)
 
     assert _anzahl(db, "team_mitgliedschaften") == 0
-    assert _anzahl(db, "einladung_beitrittsmarken") == 1
+    assert len(_offen(db)) == 1
 
 
-def test_derselbe_beitritt_gleichzeitig_mit_marke_bei_aufgebrauchter_einladung(db):
+def test_zwei_gleichzeitige_ja_bei_aufgebrauchter_einladung(db):
     """Die Einladung ist voll, und beide sehen das Konto noch nicht im Team."""
-    einladungen, teams, code, marke = _eingeloest(db)
+    einladungen, _, code = _eingeloest(db)
     lesen = TeamRepository._mitgliedschaft
     beide_gelesen = threading.Barrier(2, timeout=10)
     erstes_lesen = threading.local()
@@ -373,10 +432,7 @@ def test_derselbe_beitritt_gleichzeitig_mit_marke_bei_aufgebrauchter_einladung(d
         with ThreadPoolExecutor(max_workers=2) as pool:
             ergebnisse = list(
                 pool.map(
-                    lambda _: einladungen.beitreten(
-                        code, "konto-a", heute=HEUTE, beitrittsmarke=marke
-                    ),
-                    range(2),
+                    lambda _: einladungen.beitreten(code, NEU, heute=HEUTE), range(2)
                 )
             )
 
@@ -384,79 +440,46 @@ def test_derselbe_beitritt_gleichzeitig_mit_marke_bei_aufgebrauchter_einladung(d
     assert {m.nummer for _, m, _ in ergebnisse} == {1}
     assert _einloesungen(einladungen) == 1
     assert _anzahl(db, "team_mitgliedschaften") == 1
-    assert _anzahl(db, "einladung_beitrittsmarken") == 0
+    assert _offen(db) == []
 
 
-def test_zwei_konten_gleichzeitig_mit_derselben_marke_nur_eines_verbraucht_sie(db):
-    einladungen, _, code, marke = _eingeloest(db)
-
-    def versuch(konto):
-        try:
-            einladungen.beitreten(code, konto, heute=HEUTE, beitrittsmarke=marke)
-            return True
-        except EinladungUngueltig:
-            return False
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        ergebnisse = list(pool.map(versuch, ["konto-a", "konto-b"]))
-
-    assert sorted(ergebnisse) == [False, True]
-    assert _einloesungen(einladungen) == 1
-    assert _anzahl(db, "team_mitgliedschaften") == 1
-    assert _anzahl(db, "einladung_beitrittsmarken") == 0
-
-
-def test_beendete_einladung_laesst_mit_marke_noch_beitreten(db):
+def test_beendete_einladung_laesst_mit_offener_zeile_noch_beitreten(db):
     """„Jetzt beenden“ setzt nur den letzten Tag auf gestern."""
-    einladungen, _, code, marke = _eingeloest(db, erlaubt=5)
+    einladungen, _, code = _eingeloest(db, erlaubt=5)
     [e] = einladungen.alle()
     einladungen.aendern(e.id, gueltig_bis=HEUTE - timedelta(days=1), heute=HEUTE)
     with pytest.raises(EinladungUngueltig):
-        einladungen.beitreten(code, "konto-ohne-marke", heute=HEUTE)
+        einladungen.beitreten(code, "konto-ohne-zeile", heute=HEUTE)
 
-    _, _, neu = einladungen.beitreten(
-        code, "konto-a", heute=HEUTE, beitrittsmarke=marke
-    )
+    assert [o.code for o in einladungen.offene_einladungen(NEU, heute=HEUTE)] == [code]
+    _, _, neu = einladungen.beitreten(code, NEU, heute=HEUTE)
 
     assert neu is True
     assert _einloesungen(einladungen) == 1
 
 
-def test_umbenennen_und_danach_mit_marke_beitreten(db):
-    einladungen, teams, code, marke = _eingeloest(db)
+def test_umbenennen_und_danach_nach_dem_neuen_namen_gefragt(db):
+    einladungen, teams, code = _eingeloest(db)
     teams.umbenennen("2026", TEAM.name, "Team Winter 26", "anlass")
 
-    team, m, neu = einladungen.beitreten(
-        code, "konto-a", heute=HEUTE, beitrittsmarke=marke
-    )
+    [offen] = einladungen.offene_einladungen(NEU, heute=HEUTE)
+    assert offen.info.team.name == "Team Winter 26"
+    team, m, neu = einladungen.beitreten(code, NEU, heute=HEUTE)
 
     assert neu is True
     assert team.name == m.team_name == "Team Winter 26"
-    assert [x.team_name for x in teams.meine("konto-a")] == ["Team Winter 26"]
     assert _einloesungen(einladungen) == 1
 
 
-def test_schon_dabei_verbraucht_die_marke_nicht(db):
-    einladungen, _, code, marke = _eingeloest(db, erlaubt=5)
-    einladungen.beitreten(code, "konto-a", heute=HEUTE)
-
-    _, _, neu = einladungen.beitreten(
-        code, "konto-a", heute=HEUTE, beitrittsmarke=marke
-    )
-
-    assert neu is False
-    assert _anzahl(db, "einladung_beitrittsmarken") == 1
-
-
-def test_abgelaufene_marken_werden_geloescht(db):
+def test_abgelaufene_offene_einladungen_werden_geloescht(db):
     _eingeloest(db)
     with patch("repositories.einladung_repository.get_app_database", return_value=db):
         repository = EinladungRepository()
 
-    # Am letzten Gueltigkeitstag bleibt sie, am Tag danach geht sie.
-    assert repository.beitrittsmarken_loeschen_vor(date(2026, 11, 28)) == 0
-    assert repository.beitrittsmarken_loeschen_vor(date(2026, 11, 29)) == 1
-    assert _anzahl(db, "einladung_beitrittsmarken") == 0
+    # Am letzten Tag bleibt sie, am Tag danach geht sie.
+    assert repository.offene_einladungen_loeschen_vor(date(2026, 12, 9)) == 0
+    assert repository.offene_einladungen_loeschen_vor(date(2026, 12, 10)) == 1
+    assert _offen(db) == []
 
 
 def test_admin_sieht_nur_zahlen_und_mitgliedschaft_kennt_die_einladung_nicht(db):
@@ -514,12 +537,23 @@ def test_oeffentliche_teams_nur_mit_einwilligung_und_aktueller_saison(db):
     assert teams.oeffentlich_stand("konto-a").zeigen is False
 
 
+def _offene_anlegen(db, code, *konten):
+    with db.get_session() as session:
+        for konto in konten:
+            session.add(
+                OffeneTeamEinladungZeile(
+                    konto_kennung=konto, code=code, gueltig_bis=LETZTER_TAG
+                )
+            )
+
+
 def test_loeschkommando_loescht_mitgliedschaften_und_einwilligung(db):
     einladungen, teams = _dienste(db)
     code = _teamlink(einladungen)
     einladungen.beitreten(code, "person-die-loescht", heute=HEUTE)
     einladungen.beitreten(code, "andere-person", heute=HEUTE)
     teams.oeffentlich_antworten("person-die-loescht", True, OEFFENTLICH_KENNUNG)
+    _offene_anlegen(db, code, "person-die-loescht", "andere-person")
     EinstellungRepository(db).setzen("aktuelle_saison", "2026", "person-die-loescht")
 
     # Nur die Anweisungen fuer die Team-Tabellen und einstellungen: Die uebrigen
@@ -530,7 +564,7 @@ def test_loeschkommando_loescht_mitgliedschaften_und_einwilligung(db):
         for a in postgres.anweisungen(skript)
         if any(t in a for t in ("team_", "einstellungen"))
     ]
-    assert len(eigene) == 3
+    assert len(eigene) == 4
     with db.engine.begin() as c:
         for anweisung in eigene:
             c.execute(text(anweisung), {"uid": "person-die-loescht"})
@@ -538,6 +572,7 @@ def test_loeschkommando_loescht_mitgliedschaften_und_einwilligung(db):
     assert teams.meine("person-die-loescht") == []
     assert len(teams.meine("andere-person")) == 1
     assert teams.oeffentlich_stand("person-die-loescht") is None
+    assert [z["konto_kennung"] for z in _offen(db)] == ["andere-person"]
     with db.engine.connect() as c:
         assert (
             c.execute(text("SELECT geaendert_von FROM einstellungen")).scalar() is None
@@ -565,6 +600,7 @@ def test_migration_auf_bestehender_einladungstabelle(postgres_url):
                 TeamWocheZeile.__table__,
                 TeamStundeZeile.__table__,
                 TeamQuestZeile.__table__,
+                OffeneTeamEinladungZeile.__table__,
             ],
         )
 
@@ -586,11 +622,13 @@ def test_nie_benutztes_konto_nimmt_seine_teamdaten_mit(db):
     einladungen.beitreten(code, "nie-benutzt", heute=HEUTE)
     einladungen.beitreten(code, "andere-person", heute=HEUTE)
     teams.oeffentlich_antworten("nie-benutzt", True, OEFFENTLICH_KENNUNG)
+    _offene_anlegen(db, code, "nie-benutzt", "andere-person")
 
     assert TeamRepository(db).konten_loeschen(["nie-benutzt"]) == 1
 
     assert teams.meine("nie-benutzt") == []
     assert teams.oeffentlich_stand("nie-benutzt") is None
+    assert [z["konto_kennung"] for z in _offen(db)] == ["andere-person"]
     assert len(teams.meine("andere-person")) == 1
     assert TeamRepository(db).konten_loeschen([]) == 0
 

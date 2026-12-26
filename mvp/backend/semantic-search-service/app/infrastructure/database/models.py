@@ -557,25 +557,23 @@ class EinladungZeile(Base):
     team_zustimmung_am = Column(Date, nullable=True)
 
 
-class EinladungBeitrittsmarkeZeile(Base):
+class OffeneTeamEinladungZeile(Base):
     """
-    Beitrittsmarke (GLOSSARY.md): Wer eine Einladung mit Team eingeloest hat, kann dem
-    Team spaeter angemeldet beitreten, ohne ein zweites Mal gezaehlt zu werden.
+    Offene Team-Einladung (GLOSSARY.md, ADR 0008): Beim Einloesen eines Teamlinks wurde
+    ein Konto neu angelegt, und die Person hat noch nicht gesagt, ob sie ins Team will.
 
-    Gespeichert sind nur der Hash der Marke, der Code der Einladung und der letzte Tag
-    der Gueltigkeit: kein Konto, keine Mail-Adresse, kein Name, kein Zeitpunkt des
-    Ausstellens und keine fortlaufende Nummer, damit sich die Zeile nicht mit einer
-    Kontoanlage abgleichen laesst (services/einladung_service.py). Geloescht beim
-    Beitritt, abgelaufene vom taeglichen Lauf der Loeschfristen und beim Ausstellen.
-    Schema: postgres-app/migrations/2026-12-26-einladung-beitrittsmarken.sql.
+    Gespeichert sind nur die Kennung des Kontos, der Code der Einladung und der letzte Tag
+    der Frage: kein Teamname, kein Motiv, keine Mail-Adresse, kein Zeitpunkt. Das Team
+    wird bei jeder Frage frisch von der Einladung gelesen. Geloescht bei Ja oder Nein, mit
+    dem Konto, abgelaufene vom taeglichen Lauf der Loeschfristen.
+    Schema: postgres-app/migrations/2026-12-26-offene-team-einladungen.sql.
     """
 
-    __tablename__ = "einladung_beitrittsmarken"
+    __tablename__ = "offene_team_einladungen"
 
-    # SHA-256 (hex) der Marke; den Klartext hat nur der Browser.
-    marke_hash = Column(String(64), primary_key=True)
-    code = Column(String(64), nullable=False)
-    # Letzter Tag (UTC), an dem die Marke gilt.
+    konto_kennung = Column(String(255), primary_key=True)
+    code = Column(String(64), primary_key=True)
+    # Letzter Tag (UTC), an dem gefragt wird.
     gueltig_bis = Column(Date, nullable=False)
 
 

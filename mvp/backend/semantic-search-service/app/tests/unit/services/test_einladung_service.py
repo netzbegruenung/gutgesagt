@@ -13,7 +13,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from domain.interfaces.konten_im_realm import KontoErgebnis
+from domain.interfaces.konten_im_realm import AngelegtesKonto, KontoErgebnis
 from services.einladung_service import (
     AenderungUngueltig,
     Einladung,
@@ -56,7 +56,9 @@ def repository():
 @pytest.fixture
 def konten():
     konten = Mock()
-    konten.konto_anlegen.return_value = KontoErgebnis.ANGELEGT
+    konten.konto_anlegen.return_value = AngelegtesKonto(
+        KontoErgebnis.ANGELEGT, "konto-neu"
+    )
     return konten
 
 
@@ -134,7 +136,7 @@ class TestEinloesen:
 
     def test_vorhandenes_konto_zaehlt_wie_ein_neues(self, repository, konten):
         # Sonst verriete /pruefen danach, dass die Adresse ein Konto hat.
-        konten.konto_anlegen.return_value = KontoErgebnis.VORHANDEN
+        konten.konto_anlegen.return_value = AngelegtesKonto(KontoErgebnis.VORHANDEN)
 
         EinladungService(repository, konten).einloesen(
             CODE, "alt@example.org", heute=HEUTE

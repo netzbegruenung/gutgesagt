@@ -53,7 +53,6 @@ def service():
     service.teams_wirksam = False
     service.ist_einloesbar.return_value = True
     service.einloesen_eingerichtet = True
-    service.einloesen.return_value = None
     return service
 
 
@@ -387,22 +386,14 @@ class TestEinloesen:
         response = client.post(f"{BASIS}/pruefen", json={"code": EINLADUNG.code})
 
         assert response.status_code == 200
-        assert response.json() == {
-            "einloesbar": True,
-            "team": None,
-            "beitritt_offen": False,
-        }
+        assert response.json() == {"einloesbar": True, "team": None}
 
     def test_pruefen_verraet_keine_details(self, client, service):
         service.ist_einloesbar.return_value = False
 
         response = client.post(f"{BASIS}/pruefen", json={"code": "unbekannt"})
 
-        assert response.json() == {
-            "einloesbar": False,
-            "team": None,
-            "beitritt_offen": False,
-        }
+        assert response.json() == {"einloesbar": False, "team": None}
 
     def test_einloesen_legt_konto_an(self, client, service):
         response = client.post(
