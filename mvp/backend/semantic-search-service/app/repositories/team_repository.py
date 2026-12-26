@@ -236,7 +236,9 @@ class TeamRepository:
         Ist die Person schon im Team, aendert sich nichts, nichts wird gezaehlt und
         keine Marke verbraucht: ``(vorhandene Mitgliedschaft, False)``. Gleichzeitige
         Beitritte derselben Person laufen auf den eindeutigen Schluessel und zaehlen
-        einmal.
+        einmal. Zaehlt die Einladung nicht mehr, weil ein gleichzeitiger Beitritt
+        derselben Person die letzte Einloesung oder die Marke genommen hat, ist das
+        ebenfalls "schon dabei".
         """
         try:
             with self.db.get_session() as session:
@@ -287,9 +289,11 @@ class TeamRepository:
                     ),
                     True,
                 )
-        except _SchonDabei:
+        except (_SchonDabei, NichtEinloesbar):
+            # Die Transaktion ist zurueckgerollt: nichts gezaehlt, keine Marke
+            # verbraucht. Neu gelesen, was inzwischen feststeht.
             vorhanden = self.mitgliedschaft(konto, team_name, saison)
-            if vorhanden is None:  # pragma: no cover - gleich wieder verlassen
+            if vorhanden is None:
                 raise NichtEinloesbar()
             return vorhanden, False
 

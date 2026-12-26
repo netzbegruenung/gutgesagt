@@ -10,8 +10,9 @@ keinen Bezug zur Einladung; "Team umbenennen" stellt alle Zeilen des Teams in ei
 Transaktion um.
 """
 
+import threading
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
@@ -352,6 +353,87 @@ def test_umbenanntes_team_sperrt_trotz_marke(db):
 
     assert _anzahl(db, "team_mitgliedschaften") == 0
     assert _anzahl(db, "einladung_beitrittsmarken") == 1
+
+
+def test_derselbe_beitritt_gleichzeitig_mit_marke_bei_aufgebrauchter_einladung(db):
+    """Die Einladung ist voll, und beide sehen das Konto noch nicht im Team."""
+    einladungen, teams, code, marke = _eingeloest(db)
+    lesen = TeamRepository._mitgliedschaft
+    beide_gelesen = threading.Barrier(2, timeout=10)
+    erstes_lesen = threading.local()
+
+    def gemeinsam_lesen(*args):
+        ergebnis = lesen(*args)
+        if not getattr(erstes_lesen, "vorbei", False):
+            erstes_lesen.vorbei = True
+            beide_gelesen.wait()
+        return ergebnis
+
+    with patch.object(TeamRepository, "_mitgliedschaft", side_effect=gemeinsam_lesen):
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            ergebnisse = list(
+                pool.map(
+                    lambda _: einladungen.beitreten(
+                        code, "konto-a", heute=HEUTE, beitrittsmarke=marke
+                    ),
+                    range(2),
+                )
+            )
+
+    assert sorted(neu for _, _, neu in ergebnisse) == [False, True]
+    assert {m.nummer for _, m, _ in ergebnisse} == {1}
+    assert _einloesungen(einladungen) == 1
+    assert _anzahl(db, "team_mitgliedschaften") == 1
+    assert _anzahl(db, "einladung_beitrittsmarken") == 0
+
+
+def test_zwei_konten_gleichzeitig_mit_derselben_marke_nur_eines_verbraucht_sie(db):
+    einladungen, _, code, marke = _eingeloest(db)
+
+    def versuch(konto):
+        try:
+            einladungen.beitreten(code, konto, heute=HEUTE, beitrittsmarke=marke)
+            return True
+        except EinladungUngueltig:
+            return False
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        ergebnisse = list(pool.map(versuch, ["konto-a", "konto-b"]))
+
+    assert sorted(ergebnisse) == [False, True]
+    assert _einloesungen(einladungen) == 1
+    assert _anzahl(db, "team_mitgliedschaften") == 1
+    assert _anzahl(db, "einladung_beitrittsmarken") == 0
+
+
+def test_beendete_einladung_laesst_mit_marke_noch_beitreten(db):
+    """„Jetzt beenden“ setzt nur den letzten Tag auf gestern."""
+    einladungen, _, code, marke = _eingeloest(db, erlaubt=5)
+    [e] = einladungen.alle()
+    einladungen.aendern(e.id, gueltig_bis=HEUTE - timedelta(days=1), heute=HEUTE)
+    with pytest.raises(EinladungUngueltig):
+        einladungen.beitreten(code, "konto-ohne-marke", heute=HEUTE)
+
+    _, _, neu = einladungen.beitreten(
+        code, "konto-a", heute=HEUTE, beitrittsmarke=marke
+    )
+
+    assert neu is True
+    assert _einloesungen(einladungen) == 1
+
+
+def test_umbenennen_und_danach_mit_marke_beitreten(db):
+    einladungen, teams, code, marke = _eingeloest(db)
+    teams.umbenennen("2026", TEAM.name, "Team Winter 26", "anlass")
+
+    team, m, neu = einladungen.beitreten(
+        code, "konto-a", heute=HEUTE, beitrittsmarke=marke
+    )
+
+    assert neu is True
+    assert team.name == m.team_name == "Team Winter 26"
+    assert [x.team_name for x in teams.meine("konto-a")] == ["Team Winter 26"]
+    assert _einloesungen(einladungen) == 1
 
 
 def test_schon_dabei_verbraucht_die_marke_nicht(db):
