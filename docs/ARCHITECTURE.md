@@ -548,6 +548,11 @@ Container names are the same in dev, test and production: `gutgesagt-app-postgre
   `Development`; startup fails if it is missing.
 - `CORS_ALLOWED_ORIGINS` - Optional, comma-separated extra CORS origins for cases where more
   than one hostname serves the SPA. Unset in all current environments.
+  Both lists also decide which pages may send requests that change something: the BFF forwards
+  anything but GET, HEAD and OPTIONS only when its `Origin` is in the list or has the request's
+  own hostname, and answers 403 otherwise (`EigeneHerkunft`; a request without `Origin` passes
+  unless the browser marks it `Sec-Fetch-Site: cross-site`). A second hostname that serves the
+  SPA must therefore be listed here, or its users can read but not write.
 - `ADMIN_USER_IDS` - Optional, comma-separated user ids that get admin rights in addition to
   anyone carrying an admin claim (`AdminPolicy`). Values are compared to the same string the
   BFF forwards as `X-User`, i.e. the Keycloak `sub` claim or the `userId` field from

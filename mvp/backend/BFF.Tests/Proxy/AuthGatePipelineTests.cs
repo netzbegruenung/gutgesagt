@@ -499,4 +499,186 @@ public class AuthGatePipelineTests
             .Select(e => $"{e.Category} {e.Level}: {e.Message}");
         Assert.Equal("", string.Join(Environment.NewLine, lines));
     }
+
+    // ---- Herkunft: was etwas aendert, kommt nur aus der eigenen App ----
+    //
+    // Das Anmelde-Cookie reist im Keycloak-Betrieb mit SameSite=None auch mit Anfragen fremder
+    // Seiten, und der Suchdienst liest einen Koerper ohne Content-Type als JSON. Die
+    // Proxy-Strecke fragt deshalb EigeneHerkunft, bevor sie etwas weiterleitet, das nicht nur
+    // liest. Gelesen wird wie oben: 403 = abgewiesen, 502 = durchgelassen (kein Backend).
+    // Der Testhost antwortet unter "localhost"; FRONTEND_URL ist http://localhost:4200.
+
+    private static async Task<HttpStatusCode> Aendern(
+        bool useKeycloak,
+        HttpMethod methode,
+        string path,
+        bool authenticated,
+        string? origin,
+        string? fetchSite = null,
+        string? rollen = null)
+    {
+        using var factory = CreateHost(useKeycloak);
+        using var client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        using var request = new HttpRequestMessage(methode, path);
+        if (authenticated)
+        {
+            request.Headers.Add(TestUserHeader, "1");
+        }
+        if (rollen is not null)
+        {
+            request.Headers.Add(TestRollenHeader, rollen);
+        }
+        if (origin is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Origin", origin);
+        }
+        if (fetchSite is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Sec-Fetch-Site", fetchSite);
+        }
+        if (methode != HttpMethod.Get && methode != HttpMethod.Head)
+        {
+            // Ohne Content-Type, wie ihn eine fremde Seite per fetch(no-cors) mit einem Blob
+            // ohne Typ schickt: genau der Koerper, den der Suchdienst als JSON liest.
+            request.Content = new ByteArrayContent("{\"bestaetigt\": true}"u8.ToArray());
+        }
+
+        using var response = await client.SendAsync(request);
+        return response.StatusCode;
+    }
+
+    public static TheoryData<string, string, bool> AenderndeAnfragen()
+    {
+        var data = new TheoryData<string, string, bool>();
+        foreach (var useKeycloak in new[] { true, false })
+        {
+            data.Add("POST", "/api/v1/konto/loeschantrag", useKeycloak);
+            data.Add("POST", "/api/v1/beispiel/ohne-koerper", useKeycloak);
+            data.Add("PUT", "/api/v1/beispiel/test-user", useKeycloak);
+            data.Add("PATCH", "/api/v1/beispiel/test-user", useKeycloak);
+            data.Add("DELETE", "/api/v1/beispiel/test-user", useKeycloak);
+        }
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(AenderndeAnfragen))]
+    public async Task AenderndeAnfrage_VonFremderSeite_WirdAbgewiesen_AuchAngemeldet(
+        string methode, string path, bool useKeycloak)
+    {
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            await Aendern(useKeycloak, new HttpMethod(methode), path, authenticated: true,
+                origin: "https://fremd.example", fetchSite: "cross-site"));
+    }
+
+    [Theory]
+    // Fremde Seite, Browser meldet nichts ausser dem Origin
+    [InlineData("https://fremd.example", null)]
+    // Sieht aus wie die eigene Adresse, ist es nicht
+    [InlineData("http://localhost.fremd.example", null)]
+    // Sandbox oder Weiterleitung ueber eine fremde Seite
+    [InlineData("null", null)]
+    // Formular ohne Origin, der Browser meldet aber "cross-site"
+    [InlineData(null, "cross-site")]
+    public async Task Post_VonFremderSeite_WirdAbgewiesen_InJederForm(string? origin, string? fetchSite)
+    {
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            await Aendern(useKeycloak: true, HttpMethod.Post, "/api/v1/konto/loeschantrag",
+                authenticated: true, origin: origin, fetchSite: fetchSite));
+    }
+
+    [Theory]
+    [MemberData(nameof(AenderndeAnfragen))]
+    public async Task AenderndeAnfrage_AusDerEigenenApp_GehtDurch(
+        string methode, string path, bool useKeycloak)
+    {
+        // FRONTEND_URL: der Weg, wenn das Frontend das BFF unter eigener Adresse aufruft.
+        Assert.Equal(
+            HttpStatusCode.BadGateway,
+            await Aendern(useKeycloak, new HttpMethod(methode), path, authenticated: true,
+                origin: "http://localhost:4200", fetchSite: "same-site"));
+    }
+
+    [Theory]
+    // Ueber den nginx des Frontends: gleicher Host wie die Anfrage, anderer Port
+    [InlineData("http://localhost:8080", "same-origin")]
+    // Werkzeug ohne Browser: kein Origin, kein Sec-Fetch-Site
+    [InlineData(null, null)]
+    public async Task Post_VomEigenenHostOderOhneBrowser_GehtDurch(string? origin, string? fetchSite)
+    {
+        Assert.Equal(
+            HttpStatusCode.BadGateway,
+            await Aendern(useKeycloak: true, HttpMethod.Post, "/api/v1/konto/loeschantrag",
+                authenticated: true, origin: origin, fetchSite: fetchSite));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Post_VonFremderSeite_WirdAuchOhneAnmeldungAbgewiesen(bool useKeycloak)
+    {
+        // Die Suche ist ohne Konto offen. Trotzdem soll keine fremde Seite im Namen ihrer
+        // Besucher suchen, melden oder abstimmen: 403, nicht 401 und nicht weitergeleitet.
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            await Aendern(useKeycloak, HttpMethod.Post, "/api/v1/search/searchByText",
+                authenticated: false, origin: "https://fremd.example"));
+    }
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("HEAD")]
+    public async Task Lesen_VonFremderSeite_BleibtWieBisher(string methode)
+    {
+        // Lesen aendert nichts; dass die fremde Seite die Antwort nicht sieht, regelt CORS.
+        Assert.Equal(
+            HttpStatusCode.BadGateway,
+            await Aendern(useKeycloak: true, new HttpMethod(methode), "/api/v1/beispiel/test-user",
+                authenticated: true, origin: "https://fremd.example", fetchSite: "cross-site"));
+    }
+
+    [Theory]
+    [InlineData("https://fremd.example", HttpStatusCode.Forbidden)]
+    [InlineData("http://localhost:4200", HttpStatusCode.BadGateway)]
+    public async Task AdminRoute_NurAusDerEigenenApp(string origin, HttpStatusCode erwartet)
+    {
+        // Der Fall aus der Meldung: Schalter der Moderation mit dem Cookie einer Admin-Person.
+        using var factory = CreateHost(useKeycloak: true, adminUserIds: "test-user");
+        using var client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/moderation/schalter/intern")
+        {
+            Content = new ByteArrayContent("{}"u8.ToArray()),
+        };
+        request.Headers.Add(TestUserHeader, "1");
+        request.Headers.TryAddWithoutValidation("Origin", origin);
+
+        using var response = await client.SendAsync(request);
+        Assert.Equal(erwartet, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AbgewieseneAnfrage_SchreibtEineWarnungOhnePfad()
+    {
+        var logs = new CapturingLoggerProvider();
+        using var host = CreateHost(useKeycloak: true, logs: logs);
+        using var client = host.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/konto/loeschantrag");
+        request.Headers.Add(TestUserHeader, "1");
+        request.Headers.TryAddWithoutValidation("Origin", "https://fremd.example");
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var warnungen = logs.TextAtOrAbove(LogLevel.Warning);
+        Assert.Contains("https://fremd.example", warnungen);
+        Assert.DoesNotContain("loeschantrag", warnungen);
+        Assert.DoesNotContain("test-user", warnungen);
+    }
 }

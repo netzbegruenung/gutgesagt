@@ -587,11 +587,31 @@ app.MapGet("/api/check-session", (HttpContext context, ILogger<Program> logger) 
 // einer Betriebsart-Variablen statt an der Endpunkt-Definition. Er gilt jetzt in beiden
 // Modi -- die Anmeldung selbst kommt entweder von Keycloak oder von der
 // Direktanmeldung, aber ob sie noetig ist, entscheidet allein EndpointPolicy.
+//
+// Davor steht die Herkunftspruefung: Was etwas aendert (alles ausser GET, HEAD, OPTIONS), geht
+// nur weiter, wenn es aus der eigenen App kommt (EigeneHerkunft). Das Anmelde-Cookie reist im
+// Keycloak-Betrieb mit SameSite=None auch mit Anfragen fremder Seiten, und der Suchdienst
+// liest einen Koerper ohne Content-Type als JSON; ohne diese Pruefung konnte eine fremde Seite
+// im Namen eines angemeldeten Besuchers schreiben. 403 statt 401: Anmelden hilft hier nicht.
 app.MapReverseProxy(proxyPipeline =>
 {
     proxyPipeline.UseAuthorization();
     proxyPipeline.Use(async (context, next) =>
     {
+        if (!context.RequestServices.GetRequiredService<EigeneHerkunft>().ErlaubtOderNurLesend(context.Request))
+        {
+            // Ohne Pfad (Eingabe, #422). Origin und Host, damit eine Fehlkonfiguration
+            // (FRONTEND_URL, Proxy schreibt den Host um) im Log erkennbar ist.
+            context.RequestServices.GetRequiredService<ILogger<Program>>().LogWarning(
+                "Proxied {Method} rejected: foreign origin {Origin} for host {Host}",
+                AuthController.FuerLog(context.Request.Method),
+                AuthController.FuerLog(context.Request.Headers.Origin.ToString()),
+                AuthController.FuerLog(context.Request.Host.Value));
+            context.Response.StatusCode = 403;
+            await context.Response.WriteAsync("Foreign origin");
+            return;
+        }
+
         // Request.Path ist der Pfad ohne Query-String, und EndpointPolicy matcht auf
         // Praefix an einer Segmentgrenze. Das bisherige Contains haette bei einem
         // angehaengten "?next=/api/v1/search/" den Gate geoeffnet.
