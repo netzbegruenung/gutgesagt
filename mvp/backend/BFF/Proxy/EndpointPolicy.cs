@@ -168,7 +168,14 @@ public static class EndpointPolicy
         // Endpunkt im HealthController ist entfernt, niemand rief ihn auf; ohne diesen
         // Eintrag leitete YARP den Pfad fuer Angemeldete an den Suchdienst weiter, dessen
         // /stats keine Anmeldung prueft.
-        "/api/v1/stats"
+        "/api/v1/stats",
+        // Schnittstellenbeschreibung des Suchdienstes (FastAPI: Swagger, ReDoc, OpenAPI). Der
+        // Proxy leitet jeden Pfad weiter; ohne diese Eintraege bekaeme jedes angemeldete Konto
+        // die ganze Schnittstelle samt Admin- und Seeding-Routen beschrieben. Gebraucht wird
+        // sie nur beim Entwickeln, direkt am Suchdienst.
+        "/docs",
+        "/redoc",
+        "/openapi.json"
     };
 
     /// <summary>

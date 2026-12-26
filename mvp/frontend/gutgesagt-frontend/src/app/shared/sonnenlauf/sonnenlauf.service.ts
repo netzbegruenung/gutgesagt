@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 
 import { FarbschemaService } from '../../services/farbschema.service';
-import { ABEND_MS, Bild, Lage, MORGEN_MS, abend, morgen } from './sonnenlauf-bild';
+import { ABEND_MS, Bild, Lage, MORGEN_MS, abend, morgen, nurBewegt } from './sonnenlauf-bild';
 
 /** So viele Millisekunden liegen höchstens zwischen zwei Stützstellen einer Bewegung. */
 const TAKT = 40;
@@ -197,13 +197,13 @@ export class SonnenlaufService {
     const schritte = Math.ceil(dauer / TAKT);
     const bilder: Bild[] = [];
     for (let i = 0; i <= schritte; i++) bilder.push((nachts ? abend : morgen)(lage, (dauer * i) / schritte));
-    const zeit: KeyframeAnimationOptions = { duration: dauer, fill: 'both' };
     const px = (v: number): string => `${v.toFixed(1)}px`;
     const zahl = (v: number): string => v.toFixed(3);
     const bewege = (element: Element | null | undefined, bild: (b: Bild) => Keyframe, pseudo?: string): void => {
       if (!element) return;
-      const reihe = bilder.map((b, i) => ({ offset: i / schritte, ...bild(b) }));
-      lauf.animationen.push(element.animate(reihe, pseudo ? { ...zeit, pseudoElement: pseudo } : zeit));
+      const reihe = nurBewegt(bilder.map(bild), dauer);
+      const zeit: KeyframeAnimationOptions = { ...reihe.zeit, fill: 'both' };
+      lauf.animationen.push(element.animate(reihe.bilder, pseudo ? { ...zeit, pseudoElement: pseudo } : zeit));
     };
     const teil = (klasse: string): Element | null => this.himmel!.querySelector(klasse);
     const ring = (b: Bild): Keyframe => ({ '--gg-x': px(b.ring.x), '--gg-y': px(b.ring.y), '--gg-r': px(b.ring.r) });
@@ -252,9 +252,7 @@ export class SonnenlaufService {
     }
     // Die Röhren des Nachtbilds gibt es nur auf der neuen, lebenden Seite
     if (nachts) {
-      const blase = this.dokument.querySelector('app-start-blase .form');
-      bewege(blase, (b) => ({ '--gg-blase': zahl(b.neon.blase) }));
-      bewege(blase?.querySelector('.zuendet'), (b) => ({ opacity: zahl(b.neon.blase ? 1 - b.neon.segment : 0) }));
+      bewege(this.dokument.querySelector('app-start-blase .form'), (b) => ({ '--gg-blase': zahl(b.neon.blase) }));
       bewege(this.dokument.querySelector('app-start-einfach .suche'), (b) => ({
         '--gg-oben': zahl(b.neon.oben),
         '--gg-unten': zahl(b.neon.unten),

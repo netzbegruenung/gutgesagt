@@ -12,6 +12,9 @@ import { KOMMENTAR_ENTWURF_SCHLUESSEL } from '../beitragsformular/kommentar-entw
 import { WEGMARKEN_GERAET_SCHLUESSEL } from '../shared/wegmarken-geraet/wegmarken-geraet';
 import { HAEPPCHEN_SCHLUESSEL } from '../haeppchen/haeppchen-geraet';
 import { WEGGEKLICKT_SCHLUESSEL } from '../naechster-schritt/naechster-schritt';
+import { TEAM_MERKER_SCHLUESSEL } from '../einladung/team-merker';
+import { HttpResponse } from '@angular/common/http';
+import { cacheService } from './cache.interceptor';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -165,6 +168,7 @@ describe('AuthService', () => {
     const SCHLUESSEL_TAB = [KOMMENTAR_ENTWURF_SCHLUESSEL, 'gutgesagt-probe'];
     const SCHLUESSEL_GERAET = [
       MEILENSTEINE_GESEHEN_SCHLUESSEL, WEGMARKEN_GERAET_SCHLUESSEL, HAEPPCHEN_SCHLUESSEL, ZULETZT_GENUTZT_SCHLUESSEL, WEGGEKLICKT_SCHLUESSEL,
+      TEAM_MERKER_SCHLUESSEL,
     ];
     const lokalesAnlegen = () => {
       SCHLUESSEL_TAB.forEach((k) => sessionStorage.setItem(k, 'x'));
@@ -334,6 +338,27 @@ describe('AuthService', () => {
         service.setUserInfo(besucher);
 
         expect(lokales()).toEqual(ALLES);
+      });
+
+      describe('Zwischenspeicher der Abfragen', () => {
+        const SCHLUESSEL = 'GET-/api/v1/teams/meine';
+        beforeEach(() => cacheService.set(SCHLUESSEL, new HttpResponse({ body: { team: 'von bo-1' } })));
+        afterEach(() => cacheService.clear());
+
+        it('ein anderer Reiter meldet ein anderes Konto an: die Antworten des alten sind weg', () => {
+          service.setUserInfo({ ...person });
+          expect(cacheService.get(SCHLUESSEL)).not.toBeNull();
+
+          service.setUserInfo({ ...person, userId: 'bo-2' });
+
+          expect(cacheService.get(SCHLUESSEL)).toBeNull();
+        });
+
+        it('dieselbe Person behält ihn', () => {
+          service.setUserInfo({ ...person });
+
+          expect(cacheService.get(SCHLUESSEL)).not.toBeNull();
+        });
       });
     });
 

@@ -263,9 +263,14 @@
                         <!-- Die Domain statt der rohen Adresse (#640, R47); die volle Adresse im Tooltip -->
                         <ng-container *ngIf="quelle.url; else ohneAdresse">
                             <span class="quelle-wort cdk-visually-hidden">{{ schlicht ? 'Quelle:' : 'Herkunft:' }}</span>
-                            <a class="quelle-link" [href]="quelle.url"
+                            <!-- Zum Link nur als http- oder https-Adresse; Freitext und andere Schemata stehen als Text -->
+                            <a *ngIf="quellenLink(quelle) as link; else ohneLink" class="quelle-link" [href]="link"
                                target="_blank" rel="noopener noreferrer"
                                [matTooltip]="quellenTooltip(quelle)" matTooltipPosition="above">{{ quellenDomain(quelle.url) }}</a>
+                            <ng-template #ohneLink>
+                                <span class="quelle-link quelle-text" data-testid="quelle-ohne-link"
+                                      [matTooltip]="quellenTooltip(quelle)" matTooltipPosition="above">{{ quelle.url }}</span>
+                            </ng-template>
                         </ng-container>
                         <ng-template #ohneAdresse>
                             <span class="quelle-link"

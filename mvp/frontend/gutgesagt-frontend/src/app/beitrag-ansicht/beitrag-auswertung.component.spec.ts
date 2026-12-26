@@ -102,6 +102,26 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
       expect(zeilen[1].querySelector('.h-titel')).toBeNull();
     });
 
+    it('zeigt eine Herkunft, die keine http- oder https-Adresse ist, als Text ohne Link und ohne „Link kaputt?“', () => {
+      const el = zeigen(
+        karteMit({
+          quellen: [
+            { id: 'r-1', url: 'Broschüre der Ortsgruppe, Mai 2026' },
+            { id: 'r-2', url: 'intent://example.org#Intent;scheme=https;end', beschreibung: 'App' },
+          ],
+        }),
+      );
+      const zeilen = el.querySelectorAll('.herkunft');
+
+      expect(zeilen.length).toBe(2);
+      expect(el.querySelector('a.domain')).toBeNull();
+      expect(el.querySelector('[data-testid="link-kaputt"]')).toBeNull();
+      expect(el.querySelector('.pfeil')).toBeNull();
+      expect(sauber(zeilen[0].querySelector('[data-testid="herkunft-ohne-link"]'))).toBe('Broschüre der Ortsgruppe, Mai 2026');
+      expect(zeilen[0].classList).toContain('ohne-link');
+      expect(sauber(zeilen[1].querySelector('.h-titel'))).toBe('App');
+    });
+
     it('nennt eine Herkunft ohne Adresse ohne Link und ohne „Link kaputt?“', () => {
       const el = zeigen(karteMit({ quellen: [{ id: 'r-9', beschreibung: 'Rede im Landtag, 3. März' }] }));
 

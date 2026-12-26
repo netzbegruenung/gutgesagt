@@ -5,7 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 
 import { AuthService } from '../auth/auth.service';
-import { KartenDaten } from '../beitragskarte/karten-daten';
+import { KartenDaten, webadresse } from '../beitragskarte/karten-daten';
 import { herkunftDomain, tragtHerkunftsangaben } from '../beitragskarte/herkunft-text';
 import { MerkmaleComponent } from '../netz/merkmale.component';
 import { Merkmal } from '../netz/merkmale';
@@ -24,9 +24,11 @@ const GEMESSEN = new Set(['guete', 'nutzung', 'frage']);
 /** Eine Zeile unter „Herkünfte“. */
 export interface HerkunftZeile {
   id: string;
-  /** Die Adresse; ohne steht die Zeile ohne Link und ohne „Link kaputt?“. */
+  /** Der gespeicherte Text der Herkunft: meist eine Adresse, auch Freitext. */
   url: string | null;
-  /** „destatis.de“; ohne Adresse leer. */
+  /** Die Adresse zum Verlinken, nur http oder https; ohne steht die Zeile ohne Link und ohne „Link kaputt?“. */
+  link: string | null;
+  /** „destatis.de“; bei Freitext der Text selbst, ohne Angabe leer. */
   domain: string;
   /** Die Beschreibung der Herkunft, von Menschen eingetragen; fehlt sie, steht nur die Domain. */
   titel: string;
@@ -56,7 +58,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
     }
     const domain = url ? herkunftDomain(url) : '';
     const titel = quelle.beschreibung?.trim() || (url ? '' : `Herkunft ${i + 1}`);
-    zeilen.push({ id: quelle.id, url, domain, titel, buchstabe: (domain || titel).charAt(0).toLowerCase() });
+    zeilen.push({ id: quelle.id, url, link: webadresse(url) ?? null, domain, titel, buchstabe: (domain || titel).charAt(0).toLowerCase() });
   });
   return zeilen;
 }
@@ -100,17 +102,18 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
             <ng-template #ohneFund>{{ entstanden.wert }}</ng-template></span>
         </p>
         <ul class="herkuenfte" *ngIf="herkuenfte.length">
-          <li class="herkunft" *ngFor="let h of herkuenfte; trackBy: nachId" [class.ohne-link]="!h.url">
+          <li class="herkunft" *ngFor="let h of herkuenfte; trackBy: nachId" [class.ohne-link]="!h.link">
             <span class="scheibe" aria-hidden="true">{{ h.buchstabe }}</span>
             <span class="h-text">
-              <a *ngIf="h.url as url; else ohneLink" class="domain" [href]="url" target="_blank" rel="noopener noreferrer"
-                 [attr.title]="url">{{ h.domain }}<span class="cdk-visually-hidden"> (öffnet in neuem Tab)</span></a>
-              <ng-template #ohneLink></ng-template>
+              <!-- Zum Link nur als http- oder https-Adresse; Freitext und andere Schemata stehen als Text -->
+              <a *ngIf="h.link as link; else ohneLink" class="domain" [href]="link" target="_blank" rel="noopener noreferrer"
+                 [attr.title]="link">{{ h.domain }}<span class="cdk-visually-hidden"> (öffnet in neuem Tab)</span></a>
+              <ng-template #ohneLink><span *ngIf="h.domain" class="domain-text" data-testid="herkunft-ohne-link">{{ h.domain }}</span></ng-template>
               <span class="h-titel" *ngIf="h.titel">{{ h.titel }}</span>
-              <button *ngIf="h.url" type="button" class="kaputt" data-testid="link-kaputt"
+              <button *ngIf="h.link" type="button" class="kaputt" data-testid="link-kaputt"
                       (click)="linkKaputt(h)">Link kaputt?<span class="cdk-visually-hidden"> {{ h.domain }}</span></button>
             </span>
-            <span *ngIf="h.url" class="pfeil" aria-hidden="true">↗</span>
+            <span *ngIf="h.link" class="pfeil" aria-hidden="true">↗</span>
           </li>
         </ul>
       </div>
@@ -199,6 +202,8 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
         color: var(--primaer-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
         overflow-wrap: anywhere;
       }
+      /* Herkunft ohne Webadresse: derselbe Platz, aber kein Link */
+      .domain-text { font-weight: 700; overflow-wrap: anywhere; }
       /* Die ganze Zeile ist Tippfläche des Links; „Link kaputt?“ liegt darüber */
       .domain::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
       .domain:focus-visible { outline: none; }
