@@ -542,6 +542,15 @@ def test_ja_mit_abgelaufener_zeile_scheitert_bei_aufgebrauchter_einladung(db):
     assert _anzahl(db, "team_mitgliedschaften") == 0
 
 
+def test_ja_mit_abgelaufener_zeile_zaehlt_normal(db):
+    einladungen, _, code = _eingeloest(db, erlaubt=2)
+
+    einladungen.beitreten(code, NEU, heute=date(2026, 12, 10))
+
+    assert _einloesungen(einladungen) == 2
+    assert _offen(db) == []
+
+
 def test_abgelaufene_offene_einladungen_werden_geloescht(db):
     _eingeloest(db)
     with patch("repositories.einladung_repository.get_app_database", return_value=db):
