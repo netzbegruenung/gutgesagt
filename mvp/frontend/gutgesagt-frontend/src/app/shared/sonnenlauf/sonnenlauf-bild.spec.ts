@@ -20,6 +20,10 @@ describe('Zeitplan des Wechsels hell/dunkel', () => {
     expect(ende.sonne.deckung).toBe(0);
     expect(ende.zeichen).toEqual({ sonne: 1, mond: 1 });
     expect(ende.neon).toEqual({ blase: 1, oben: 1, unten: 1, ring: 1, anmelden: 1 });
+    // Nichts ist am Ende noch unterwegs: Tagschein, Glut und der ziehende Mond sind weg
+    expect(ende.strahlen).toEqual({ tag: 0, abendrot: 0, mond: 1, sterne: 1 });
+    expect(ende.glut.deckung).toBe(0);
+    expect(ende.mond.deckung).toBe(0);
   });
 
   it('endet morgens mit dem Tag über dem ganzen Fenster und der Sonne wieder im Umschalter', () => {
