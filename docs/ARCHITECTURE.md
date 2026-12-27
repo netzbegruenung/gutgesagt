@@ -1003,7 +1003,8 @@ checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function 
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
 became a basic function with v1.8.0; `wege_monatsdeckel` (#1148), `uebung_wunsch`,
 `uebung_einreichen` (22.12.2026), `fortschritt_zeile`, `formular_reiter`, `themen_gemeinsam`
-and `mehr_auswertung` (23.12.2026) make it thirteen; `nach_und_nach` (27.12.2026) is one more.
+and `mehr_auswertung` (23.12.2026) made it thirteen. Two of them became basic functions the same
+day (below), leaving eleven; with `nach_und_nach` (27.12.2026) there are twelve switches today.
 
 Since 23.12.2026 (maintainer) each switch has a purpose (`Schalterart.zweck`, reported by the admin
 API): a **release switch** only rolls out a new function and goes away afterwards, an **instance
