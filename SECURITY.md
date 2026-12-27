@@ -34,8 +34,8 @@ A finding that concerns them rather than Gut gesagt goes to verdigado directly.
 Gut gesagt is a volunteer project and cannot pay rewards. Reporters who want to be named are
 listed here.
 
-- **nonbangkok**: a page on another website could send changing requests in the name of a
-  signed-in member (cross-site request forgery). Fixed in v1.10.1, December 2026.
+- **nonbangkok**: a page on another website could send state-changing requests in the name
+  of a signed-in member (cross-site request forgery). Fixed in v1.10.1, December 2026.
 
 ## security.txt
 
