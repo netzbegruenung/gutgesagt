@@ -1426,12 +1426,6 @@
         Wünschst du dir eine Einladung, brauchen wir deine Mail-Adresse, um dir zu antworten.
         Lesen können es nur Administratorinnen und Administratoren.
       </p>
-      <!-- Einladung zur Nutzerumfrage, nur mit Link in der Konfiguration; Entwurf zur Prüfung durch Jura -->
-      <p *ngIf="umfrageLink()" data-testid="dse-umfrage">
-        „Deine Meinung“ ist ein Link zu einer Umfrage außerhalb von Gut gesagt. Die App gibt dabei
-        keine Angaben über dich mit, auch nicht, von welcher Seite du kommst. Für die Umfrage gilt
-        der Datenschutzhinweis, der dort steht.
-      </p>
       <p>
         <strong>Bitte schreib nur hinein, was für dein Anliegen nötig ist.</strong> Wir
         filtern den Text nicht.
@@ -1465,6 +1459,17 @@
         Rückmeldungen, um Gut gesagt zu verbessern, und löschen alle spätestens am 31. Dezember
         2026. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.
       </p>
+      <!-- Einladung zur Nutzerumfrage, nur mit Link in der Konfiguration; Entwurf zur Prüfung durch Jura -->
+      <ng-container *ngIf="umfrageLink()">
+        <h3>Nutzerumfrage</h3>
+        <p data-testid="dse-umfrage">
+          „Deine Meinung“ und „2 Min.“ in der Zeile „Wie läuft Gut gesagt für dich?“ führen zu einer
+          Umfrage außerhalb von Gut gesagt. Die App hängt an den Link nichts über dich an und
+          übermittelt auch nicht, von welcher Seite du kommst. Öffnest du ihn, erfährt der Anbieter
+          der Umfrage wie bei jeder Website deine IP-Adresse und Angaben zu deinem Browser. Für die
+          Umfrage gilt der Datenschutzhinweis, der dort steht.
+        </p>
+      </ng-container>
     </section>
 
     <mat-divider></mat-divider>
@@ -1839,13 +1844,13 @@
       </p>
       <!-- Merker der Einladung zur Nutzerumfrage; Entwurf zur Prüfung durch Jura -->
       <p *ngIf="umfrageLink()" data-testid="dse-umfrage-geraet">
-        Schließt du die Zeile „Wie läuft Gut gesagt für dich?“ oder tippst du auf den Link zur
-        Umfrage, merkt sich dein Browser unter dem festen Schlüssel
+        Schließt du die Zeile „Wie läuft Gut gesagt für dich?“ oder tippst du während einer
+        laufenden Umfragerunde auf den Link zur Umfrage, merkt sich dein Browser unter dem festen Schlüssel
         „gutgesagt-umfrage-weggeklickt“, an welchem Tag die laufende Umfragerunde begonnen hat,
         damit die Zeile in dieser Runde nicht wiederkommt. Vorher speichern wir dafür nichts. Der
         Eintrag enthält keine Angaben über dich und geht nicht an uns. Er bleibt, bis du die
-        Websitedaten dieser Seite löschst oder eine spätere Runde ihn überschreibt (§ 25 Abs. 2
-        Nr. 2 TDDDG).
+        Websitedaten dieser Seite löschst; schließt du in einer späteren Runde wieder, ersetzt der
+        neue Tag den alten (§ 25 Abs. 2 Nr. 2 TDDDG).
       </p>
       <p>
         Dein Profilbild legen wir nur in deinem Browser ab, <strong>wenn du es selbst

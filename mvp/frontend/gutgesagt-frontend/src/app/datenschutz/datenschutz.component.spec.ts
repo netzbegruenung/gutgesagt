@@ -3580,7 +3580,12 @@ describe('Datenschutzerklärung: Einladung zur Nutzerumfrage (§ 25 TDDDG)', () 
     expect(geraet).toContain('„gutgesagt-umfrage-weggeklickt“');
     expect(geraet).toContain('Vorher speichern wir dafür nichts.');
     const link = seite.querySelector('[data-testid="dse-umfrage"]')!.textContent!.replace(/\s+/g, ' ');
-    expect(link).toContain('Die App gibt dabei keine Angaben über dich mit');
+    expect(link).toContain('Die App hängt an den Link nichts über dich an');
+    expect(link).toContain('erfährt der Anbieter der Umfrage wie bei jeder Website deine IP-Adresse und Angaben zu deinem Browser');
+    expect(geraet).toContain('schließt du in einer späteren Runde wieder, ersetzt der neue Tag den alten');
+    const absatz = seite.querySelector('[data-testid="dse-umfrage"]')!;
+    expect(absatz.previousElementSibling?.textContent?.trim()).toBe('Nutzerumfrage');
+    expect(absatz.closest('section')!.lastElementChild).toBe(absatz);
     expect(link + geraet.slice(geraet.indexOf('Schließt du die Zeile'), geraet.indexOf('Dein Profilbild'))).not.toContain('anonym');
   });
 });
