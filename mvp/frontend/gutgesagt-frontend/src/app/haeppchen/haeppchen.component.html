@@ -244,8 +244,10 @@
                 <p data-testid="leer">{{ T.LEER_KURZ }} <a class="einreichen-weg" routerLink="/ueben/einreichen">{{ T.LEER_EINREICHEN }}</a>.</p>
             } @else {
                 <p data-testid="leer">{{ T.LEER }}</p>
+                <!-- Nur solange das Vorschlagen nicht gebaut ist: Mit „Übungen einreichen“ ist es da,
+                     dann werden die Stimmen gelöscht und nicht mehr gesammelt (Jura 23.12.2026). -->
+                <app-das-will-ich />
             }
-            <app-das-will-ich />
         </div>
     }
     }

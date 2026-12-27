@@ -565,6 +565,19 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(el.querySelector('[data-testid="leer"] a')!.getAttribute('href')).toBe('/ueben/einreichen');
   });
 
+  it('ohne „Übungen einreichen“ steht „Das will ich“ auf der leeren Seite', () => {
+    antwort = of(null);
+    starten();
+    expect(el.querySelector('app-das-will-ich')).not.toBeNull();
+  });
+
+  it('mit „Übungen einreichen“: kein „Das will ich“ (das Vorschlagen ist gebaut, Jura 23.12.2026)', () => {
+    antwort = of(null);
+    spyOn(FunktionenService.prototype, 'an').and.callFake((name) => signal(name === 'uebung_einreichen'));
+    starten();
+    expect(el.querySelector('app-das-will-ich')).toBeNull();
+  });
+
   describe('Auffrischen aus der Vorwoche', () => {
     const VORWOCHE = '2026-11-30';
     const frage = {
