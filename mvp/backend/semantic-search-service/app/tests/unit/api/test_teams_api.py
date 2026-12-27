@@ -30,6 +30,7 @@ from domain.teams import (
 )
 from repositories.team_repository import Mitgliedschaft, OeffentlichAntwort
 from services.beitrag_fuer_aufrufer import BEITRAG, Aufrufer, personen_fuer_aufrufer
+from domain.interfaces.konten_im_realm import AngelegtesKonto, KontoErgebnis
 from services.einladung_service import EinladungService
 from services.team_service import TeamService, team_service_setzen
 from utils.rate_limiter import (
@@ -101,6 +102,7 @@ def einladung_repo():
     repo.anlegen.side_effect = lambda **w: _zeile(**w)
     repo.aendern.side_effect = lambda einladung_id, **w: _zeile(**w)
     repo.einloesung_zaehlen.return_value = True
+    repo.offene_codes.return_value = []
     return repo
 
 
@@ -638,7 +640,10 @@ class TestPruefen:
             "/api/v1/einladungen/pruefen", json={"code": CODE}
         )
 
-        assert antwort.json() == {"einloesbar": False, "team": None}
+        assert antwort.json() == {
+            "einloesbar": False,
+            "team": None,
+        }
 
     def test_nicht_einloesbar_fuer_mitglied_schon_dabei(
         self, einladung_repo, team_repo
@@ -665,7 +670,10 @@ class TestPruefen:
             "/api/v1/einladungen/pruefen", json={"code": CODE}, headers=PERSON
         )
 
-        assert antwort.json() == {"einloesbar": False, "team": None}
+        assert antwort.json() == {
+            "einloesbar": False,
+            "team": None,
+        }
 
 
 class TestBeitreten:
@@ -798,60 +806,134 @@ class TestBeitreten:
 
 
 class TestEinloesen:
-    def test_einwilligung_geht_an_den_dienst(self, einladung_repo, team_repo):
-        client = _client(einladung_repo, team_repo)
+    def _einloesen(self, client, **json):
         service = client.app.dependency_overrides[get_einladung_service]()
-        service._konten.konto_anlegen.return_value = None
-
+        service._konten.konto_anlegen.return_value = AngelegtesKonto(
+            KontoErgebnis.ANGELEGT, "konto-neu"
+        )
         antwort = client.post(
             "/api/v1/einladungen/einloesen",
-            json={
-                "code": CODE,
-                "email": "neu@example.org",
+            json={"code": CODE, "email": "neu@example.org", **json},
+        )
+        return antwort, service
+
+    @pytest.mark.parametrize(
+        "alte_felder",
+        [
+            {},
+            {"team_einwilligung": True, "team_oeffentlich": True},
+            {
                 "team_einwilligung": True,
                 "team_einwilligung_kennung": EINWILLIGUNG_KENNUNG,
+                "team_oeffentlich": True,
+                "team_oeffentlich_kennung": OEFFENTLICH_KENNUNG,
             },
+            {
+                "team_einwilligung": True,
+                "team_einwilligung_kennung": "team-1999-01-01",
+                "team_oeffentlich": True,
+                "team_oeffentlich_kennung": "erfunden",
+            },
+        ],
+    )
+    def test_nichts_zum_team_auch_mit_feldern_alter_seiten(
+        self, einladung_repo, team_repo, alte_felder
+    ):
+        antwort, service = self._einloesen(
+            _client(einladung_repo, team_repo), **alte_felder
         )
 
         assert antwort.status_code == 202
-        bei_angelegt = service._konten.konto_anlegen.call_args.kwargs["bei_angelegt"]
-        bei_angelegt("konto-neu")
-        kw = team_repo.beitreten.call_args.kwargs
-        assert kw["konto"] == "konto-neu"
-        assert kw["einwilligung_kennung"] == EINWILLIGUNG_KENNUNG
+        assert antwort.json() == {"success": True}
+        service._konten.konto_anlegen.assert_called_once_with(
+            "neu@example.org", None, None
+        )
+        assert team_repo.method_calls == []
+        args = einladung_repo.offene_einladung_anlegen.call_args.args
+        assert args[:2] == ("konto-neu", CODE)
 
-    @pytest.mark.parametrize("kennung", [None, "team-1999-01-01", "team-2026-11-25"])
-    def test_einwilligung_ohne_geltenden_wortlaut_422(
-        self, einladung_repo, team_repo, kennung
+    def test_vorhandenes_konto_gleiche_antwort_ohne_zeile(
+        self, einladung_repo, team_repo
     ):
         client = _client(einladung_repo, team_repo)
         service = client.app.dependency_overrides[get_einladung_service]()
+        service._konten.konto_anlegen.return_value = AngelegtesKonto(
+            KontoErgebnis.VORHANDEN
+        )
 
         antwort = client.post(
             "/api/v1/einladungen/einloesen",
-            json={
-                "code": CODE,
-                "email": "neu@example.org",
-                "team_einwilligung": True,
-                "team_einwilligung_kennung": kennung,
-            },
+            json={"code": CODE, "email": "neu@example.org"},
         )
 
-        assert antwort.status_code == 422
-        assert "team_einwilligung_kennung" in repr(antwort.json()["detail"])
-        service._konten.konto_anlegen.assert_not_called()
-        einladung_repo.einloesung_zaehlen.assert_not_called()
+        assert antwort.status_code == 202
+        assert antwort.json() == {"success": True}
+        einladung_repo.offene_einladung_anlegen.assert_not_called()
 
-    def test_ohne_einwilligung_kein_team(self, einladung_repo, team_repo):
+
+def test_keine_team_oder_einladungsroute_traegt_den_code_im_pfad():
+    """
+    Pfade stehen mit Adresse und Zeit im Zugriffsprotokoll. Ueber alle Routen der App:
+    Pfadparameter von Teams und Einladungen sind UUIDs, nie ein Code (Zeichenkette).
+    """
+    from fastapi.routing import APIRoute
+
+    from main import app
+
+    routen = [
+        r
+        for r in app.routes
+        if isinstance(r, APIRoute)
+        and r.path.startswith(("/api/v1/teams", "/api/v1/einladungen"))
+    ]
+    mit_parameter = [(r, p) for r in routen for p in r.dependant.path_params]
+
+    assert len(routen) > 10 and mit_parameter
+    for route, parameter in mit_parameter:
+        assert "code" not in parameter.name.lower(), route.path
+        assert parameter.field_info.annotation is uuid.UUID, route.path
+
+
+class TestOffeneEinladungen:
+    URL = "/api/v1/teams/offene-einladungen"
+
+    def test_liefert_code_und_frage(self, einladung_repo, team_repo):
+        einladung_repo.offene_codes.return_value = [CODE]
+
+        antwort = _client(einladung_repo, team_repo).get(self.URL, headers=PERSON)
+
+        assert antwort.status_code == 200
+        [offen] = antwort.json()["einladungen"]
+        assert offen["code"] == CODE
+        assert offen["team"]["name"] == "BDK 26 Berlin"
+        assert offen["team"]["einwilligung_kennung"] == EINWILLIGUNG_KENNUNG
+        assert offen["team"]["knopf_ja"].startswith("Ja")
+        assert einladung_repo.offene_codes.call_args.args[0] == "konto-1"
+
+    def test_nichts_offen_leere_liste(self, einladung_repo, team_repo):
+        antwort = _client(einladung_repo, team_repo).get(self.URL, headers=PERSON)
+
+        assert antwort.status_code == 200
+        assert antwort.json() == {"einladungen": []}
+
+    def test_nein(self, einladung_repo, team_repo):
+        antwort = _client(einladung_repo, team_repo).post(
+            f"{self.URL}/ablehnen", json={"code": CODE}, headers=PERSON
+        )
+
+        assert antwort.status_code == 204
+        einladung_repo.offene_einladung_loeschen.assert_called_once_with(
+            "konto-1", CODE
+        )
+        assert team_repo.method_calls == []
+
+    def test_ohne_anmeldung_401(self, einladung_repo, team_repo):
         client = _client(einladung_repo, team_repo)
-        service = client.app.dependency_overrides[get_einladung_service]()
 
-        client.post(
-            "/api/v1/einladungen/einloesen",
-            json={"code": CODE, "email": "neu@example.org", "team_oeffentlich": True},
-        )
-
-        assert service._konten.konto_anlegen.call_args.kwargs == {}
+        assert client.get(self.URL).status_code == 401
+        ablehnen = client.post(f"{self.URL}/ablehnen", json={"code": CODE})
+        assert ablehnen.status_code == 401
+        einladung_repo.offene_einladung_loeschen.assert_not_called()
 
 
 class TestMeineTeams:

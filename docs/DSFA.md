@@ -369,7 +369,7 @@ Empfänger und Ort“.
   Frage, für Konten aus Einladungen nicht (Abschnitt 4, „Lücke vor der Einwilligung“).
 - **Maßnahmen:** Besucher sehen weder Anzeigename noch Kennung (`DSE:263-266`); nur Vorname und
   Initial (`DSE:125-127`); E-Mail-Adresse und voller Name nicht in der Plattform (`DSE:123-124`);
-  Einladung ohne Zuordnung zum Konto (ADR 0006:9).
+  keine dauerhafte Zuordnung von Einladung und Konto (ADR 0006; befristete Ausnahme ADR 0008).
 
 #### V2 Art.-9-Einwilligung
 
@@ -836,11 +836,16 @@ bewerten** (8.7).
 - **Frist:** Einladung keine (ohne Personenbezug); nie benutzte Konten etwa 33 Tage (`LK:164`).
 - **Risiko:** Bei einem persönlichen Link lässt sich die Kontoanlage über Zeitpunkte zuordnen
   (`DSE:162-165`, `LK:278-281`); eine Einladung für eine Gruppe verriete sonst die Zugehörigkeit.
-- **Maßnahmen:** keine Zuordnung von Einladung und Konto (ADR 0006:9); Notiz ohne Namen
+- **Maßnahmen:** keine dauerhafte Zuordnung von Einladung und Konto (ADR 0006; befristete Ausnahme
+  ADR 0008); Notiz ohne Namen
   (`LK:273-275`).
-- **Teams (V23):** Einladungen, die zu einem Team gehören. Auch
-  dann steht am Konto nicht, über welche Einladung es entstand; gespeichert wird nur das Team,
-  und nur mit eigener Einwilligung.
+- **Teams (V23):** Einladungen, die zu einem Team gehören. Dauerhaft steht auch dann nicht am
+  Konto, über welche Einladung es entstand; das Team wird nur mit eigener Einwilligung
+  gespeichert, erst angemeldet. Ausnahme, befristet (ADR 0008): An einem beim Einlösen neu
+  angelegten Konto steht bis zur Antwort, höchstens 14 Tage, eine offene Team-Einladung
+  (Kennung, Code, Ablauftag). Solange sie offen ist, verbindet sie Konto und Einladung (V23).
+  Auch ein neu angelegtes Konto kann zu einer fremden Adresse gehören; der Eintrag verfällt dann
+  nach höchstens 14 Tagen, das unbenutzte Konto nach etwa 33 Tagen.
 
 #### V16 Protokolle
 
@@ -1006,12 +1011,22 @@ gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**
   Art.-9-Einwilligung zur Mitwirkung (V2, Wortlaut `2026-11-19`: Beiträge, Einwürfe, Sätze,
   Bewertungen und Anzeigename) noch „Punkte und Meilensteine“ (V11) nennen die Teamzugehörigkeit.
   Lit. d trägt nicht, auch weil Eingeladene keine Mitglieder sein müssen (Abschnitt 4).
-- **Ablauf:** Bis zum Ja bleibt das Team an der Einladung bzw. in der laufenden Sitzung.
-  Gespeichert wird erst, wenn die Person auf der Begrüßung „Ja, speichert, dass ich im Team X
-  bin“ wählt; gleichwertig daneben „Nein, ohne Team weiter“, nichts vorausgewählt. Davor steht in
-  wenigen Sätzen, was gespeichert wird, dass nur die Person es sieht und wie sie widerruft. Gilt
-  beim Einlösen ohne Konto wie beim Beitreten mit Konto. Bei Nein bleibt es beim bloßen Zählen
-  an der Einladung (V15).
+- **Ablauf:** Bis zum Ja steht das Team an der Einladung; der Browser merkt sich bis zu drei
+  Tage den Code (auch über das Schließen hinaus). Wird beim Einlösen ohne Anmeldung ein Konto
+  neu angelegt, steht an diesem Konto eine offene Team-Einladung (Kennung, Code, Ablauftag;
+  Art. 6 Abs. 1 lit. b, das Formular sagt es vor „Konto anlegen“), damit die Frage auf jedem
+  Gerät kommt und der spätere Beitritt nicht zweimal zählt. An ein vorhandenes Konto wird
+  nichts geschrieben. Andere sehen den Eintrag nicht, im Admin-Bereich wird er nicht angezeigt
+  (wer die Datenbank betreibt, könnte ihn technisch lesen), er wird nicht geloggt, sein Code
+  steht in keinem Pfad, und er zählt in keiner Teamzahl; gelöscht bei Ja, Nein, wenn sich die Frage erübrigt, mit dem Konto, sonst nach
+  höchstens 14 Tagen (ADR 0008). Der datensparsamere Rücksprung über den Link der
+  Keycloak-Mail ist nicht gewählt: Wer die Mail nicht bis zum Ende durchklickt, würde nicht
+  gefragt. Gespeichert wird die Mitgliedschaft erst, wenn die Person auf der Begrüßung „Ja,
+  speichert, dass ich im Team X bin“ wählt; gleichwertig daneben „Nein, ohne Team weiter“,
+  nichts vorausgewählt. Davor steht in wenigen Sätzen, was gespeichert wird, dass nur die
+  Person es sieht und wie sie widerruft. Die Frage kommt nur im angemeldeten Konto: Wer ohne
+  Konto einlöst, hat nicht gezeigt, dass die Adresse ihm gehört. Bei Nein bleibt es beim
+  bloßen Zählen an der Einladung (V15).
 - **Daten:** je Mitgliedschaft Kennung, Teamname, Saison, laufende Nummer und Tag des Beitritts;
   eindeutig je Konto, Team und Saison. **Keine Kennung der Einladung** an der Mitgliedschaft:
   Sie verriete den Link und damit, wer eingeladen hat. Als Nachweis (Art. 7 Abs. 1) Kennung des
@@ -1031,8 +1046,10 @@ gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**
   Einwilligung bis zur Kontolöschung. In Sicherungen bis zu deren Ablauf (V17).
 - **Risiko:** Zuordnung Person – Gruppe – Ort, etwa durch Admins mit Zugriff auf die Datenbank,
   ein Datenleck oder die öffentliche Anzeige bei Personen, die ihr zustimmen. Eine bisher
-  dokumentierte Schutzmaßnahme wird aufgeweicht: Bisher steht am Konto nichts, was auf eine Gruppe schließen lässt
-  (V15, ADR 0006).
+  dokumentierte Schutzmaßnahme wird aufgeweicht: Bisher stand am Konto nichts, was auf eine
+  Gruppe schließen lässt (V15, ADR 0006); jetzt steht dort vor dem Ja befristet der Code der
+  Einladung (offene Team-Einladung, ADR 0008), bei einem Team nach Gruppe also ein Bezug zur
+  Gruppe, für den es vor dem Ja keine Ausnahme nach Art. 9 Abs. 2 gibt.
 - **Maßnahmen:** eigene ausdrückliche Einwilligung vor dem Speichern; keine Kennung der
   Einladung; nur selbst sichtbar; Admins nur Zahlen; kein Export und keine Liste über die
   Schnittstelle; Teamnamen nur nach Anlass, Ort oder Saison, nie Personennamen und keine Namen,
@@ -1316,7 +1333,7 @@ empfiehlt sie schon vor dem Einschalten der Punkte.
 | R7 | **Scoring und Zweckentfremdung** durch Punkte (V11) | Abschnitt 3 | Risiko (wie Risiko 3); **neu zu bewerten** (8.7) |
 | R8 | **Rückschluss auf einzelne Stimmen** über kleine Zähler oder die Güte (V5) | M5: Summen und Stimmenanteil der Güte erst ab drei verschiedenen Stimmenden, darunter keine Zahl in der Antwort; ohne Startkonten und eigene Stimme; Gewicht der Stimmen gedeckelt (#427) | geringes Risiko |
 | R9 | **Widerruf ohne volle Folgen**: Beiträge, Einwürfe, Sätze (und ohne #658 auch Stimmen) bleiben nach dem Widerruf der Art.-9-Einwilligung mit Kennung und Anzeigenamen (V2) | R9a (#658, gebaut): Stimmen werden beim Widerruf gelöscht; R9b (#661, gebaut als Löschauftrag): ein Admin anonymisiert Beiträge, Einwürfe und Sätze wie bei der Kontolöschung binnen sieben Tagen (V2) | Risiko; geringes Risiko, wenn der Ablauf ohne Admin läuft |
-| R10 | **Teamzugehörigkeit** (V23): Zuordnung Person – Gruppe – Ort | eigene Einwilligung vor dem Speichern, keine Kennung der Einladung, nur selbst sichtbar, Admins nur Zahlen; Anzeige am Namen nur mit zweiter, eigener Einwilligung, nur für Angemeldete (Jura 09.12.2026); Team-Summe: von der Einwilligung team-2026-11-25 umfasst; nur Teammitglieder, ab 5, gerundet, abgeschlossene Wochen. | bisher Risiko, hinnehmbar, solange nur selbst sichtbar; **neu zu bewerten** (8.7) |
+| R10 | **Teamzugehörigkeit** (V23): Zuordnung Person – Gruppe – Ort | eigene Einwilligung vor dem Speichern, erst angemeldet (beim Einlösen nur an einem neu angelegten Konto eine offene Team-Einladung: Kennung, Code, höchstens 14 Tage, für andere und im Admin-Bereich nicht angezeigt, mit Datenbankzugang lesbar, Code in keinem Pfad, ADR 0008), keine Kennung der Einladung, nur selbst sichtbar, Admins nur Zahlen; Anzeige am Namen nur mit zweiter, eigener Einwilligung, nur für Angemeldete (Jura 09.12.2026); Team-Summe: von der Einwilligung team-2026-11-25 umfasst; nur Teammitglieder, ab 5, gerundet, abgeschlossene Wochen. | bisher Risiko, hinnehmbar, solange nur selbst sichtbar; **neu zu bewerten** (8.7) |
 | R11 | **Feed**: Sätze ohne Namen öffentlich auf der Startseite (V33); Angemeldete sehen denselben Satz im Fangkorb mit Namen, ein Satz kann die Aussage Dritter fast wörtlich wiedergeben und ist über Suchmaschinen auffindbar | Einwilligung je Satz mit Erklärung in Ich-Form, Standard aus, Widerruf mit einem Klick; nur Satz, Thema, Netzwerk als Wort, grobes Alter; Wartezeit vor dem Erscheinen, Filter für @ und Adressen, Melden, Admins nehmen heraus, höchstens sieben Tage; Dritte: Satz in der DSE mit Grundlage (Art. 6 Abs. 1 lit. f, Art. 9 Abs. 2 lit. e) und Widerspruch als eigener Absatz (Art. 21), kein Satz aus dem Hinweis des Einwurfs | bisher Risiko; Namen Dritter erkennt kein Filter, dafür Wartezeit und Moderation; **neu zu bewerten** (8.7) |
 | R12 | **Konten zusammenführen** (Jura 16.12.2026): Ein Admin zieht ein fremdes Konto in ein anderes (auch Art.-9-Daten). | Bestätigung von beiden Adressen, Probelauf, Häkchen und Rückfrage, gleicher Art.-9-Stand als Bedingung, nur Anfragen aus der App, Protokoll mit Pseudonymen. | Restrisiko gering: Die Prüfung der Adressen ist Handarbeit, ein Rückweg fehlt. |
 | R13 | **Einstiegs-Auswertung** (Schalter `mehr_auswertung`, aus): Rückschluss auf Einzelne aus kleinen Gruppen oder Differenzen; Auswertung von Art.-9-nahen Daten. § 27 Abs. 1 BDSG: „Erforderlich für statistische Zwecke; das Interesse überwiegt das der Betroffenen erheblich, weil nur gerundete Summen entstehen, nichts gespeichert wird, keine Maßnahme an Einzelne anknüpft und Widerspruch möglich ist.“ | nur Admins, kein Export, Rundung auf 5, Wochen erst ab 10 Konten, keine Kennung in Antwort und Log, Widerspruch, Widerrufene ausgeschlossen, Median erst ab gerundet 15. Wertänderungen nach Widerspruch, Widerruf oder Löschung sind gewollt. Ein einzelner Abgang kann sichtbar werden, weil er das Zusammenlegen von Wochen ändern kann; wer es war, folgt daraus nicht ohne Zusatzwissen. Zugriff nur Admins; Restrisiko gering. | gering |
@@ -1363,7 +1380,7 @@ Entwurfs; sie zu bestätigen oder zu ändern, ist Teil der Beratung (Abschnitt 6
 | R6 Löschung von Hand | überschaubar: nie an echten Daten gelaufen | substanziell: Art.-9-Daten bleiben | **Risiko** | gering (erster Lauf belegt) |
 | R8 Rückschluss auf Stimmen | geringfügig: Schwelle drei | überschaubar | gering | gering |
 | R9 Widerruf ohne volle Folgen | überschaubar: mit dem Löschauftrag (#661) bleibt die Zuordnung bis zur Ausführung, höchstens sieben Tage, länger nur, wenn ein Admin die Frist versäumt (überfällige hervorgehoben) | substanziell: in dieser Zeit bleibt die Zuordnung politischer Beiträge zur Person ohne Rechtsgrundlage (wie R6), für alle Angemeldeten sichtbar | **Risiko** (vor #661 **hoch**) | gering, wenn der Ablauf ohne Admin läuft: Wahrscheinlichkeit geringfügig |
-| R10 Teamzugehörigkeit (V23), **neu zu bewerten** (8.7) | überschaubar: in der App nur selbst sichtbar, keine Liste, keine Kennung der Einladung; wer Zugang zur Datenbank hat, sieht sie aber (wie R2) | substanziell: politische Meinung und Ort | **Risiko** | Risiko; mit öffentlicher Anzeige neu einstufen |
+| R10 Teamzugehörigkeit (V23), **neu zu bewerten** (8.7) | überschaubar: in der App nur selbst sichtbar, keine Liste, keine dauerhafte Kennung der Einladung (vor dem Ja befristet die offene Team-Einladung, V23); wer Zugang zur Datenbank hat, sieht sie aber (wie R2) | substanziell: politische Meinung und Ort | **Risiko** | Risiko; mit öffentlicher Anzeige neu einstufen |
 | R11 Feed (V33), **neu zu bewerten** (8.7) | noch nicht geschätzt | noch nicht geschätzt | in 8.3 bisher Risiko | offen |
 | R13 Einstiegs-Auswertung (`mehr_auswertung`; Vorschlag Jura 23.12.2026, KI-Entwurf) | gering | überschaubar | gering | gering |
 | Erster Weg je Kampagnenwort: Rückschluss bei kleinen Tageszahlen. Maßnahmen: ohne Kennung, nur der erste Schritt, Anzeige ab 5, zwölf Monate, Not-Aus; § 25 TDDDG vom Maintainer am 23.12.2026 bestätigt (Jura 23.12.2026, KI-Entwurf) | gering | überschaubar | gering | gering |

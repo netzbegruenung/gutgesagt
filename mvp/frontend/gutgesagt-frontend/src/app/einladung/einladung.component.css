@@ -115,7 +115,7 @@ form .email + button {
   font-weight: 700;
 }
 
-/* Bildfolge Team → Konto → fertig */
+/* Bildfolge Konto → Team → fertig */
 .team-schritte {
   display: flex;
   justify-content: center;
@@ -166,11 +166,6 @@ form .email + button {
 .jetzt .team-schritt-kreis {
   border-color: var(--akzent);
   background: var(--emoji-grund);
-}
-
-/* Ohne Konto: die Team-Frage im Formular, mit Abstand zu Mail und Fußnote und eigenem Rahmen (.team-kasten) */
-.team-frage-im-formular {
-  margin: 24px 0;
 }
 
 .team-bereich > .team-ueberschrift {
@@ -308,15 +303,6 @@ form .email + button {
   line-height: 1.3;
   padding-top: 8px;
   padding-bottom: 8px;
-}
-
-.team-knopf.gewaehlt {
-  background: var(--primaer-tint);
-  border: 2px solid var(--akzent-tanne);
-}
-
-.team-gewaehlt {
-  font-weight: 600;
 }
 
 .team-wortlaut summary {

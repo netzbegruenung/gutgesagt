@@ -8,12 +8,13 @@ Nummer. Gespeichert wird die Mitgliedschaft erst nach dem Knopf "Ja, speichert, 
 ich im Team X bin" (Einwilligung, domain/teams.py), mit Kennung des Wortlauts und
 Zeitpunkt; bei Nein bleibt es beim Zaehlen an der Einladung wie bisher:
 
-- ohne Konto (POST /einladungen/einloesen mit Einwilligung): Die Mitgliedschaft
-  entsteht, wenn Keycloak das Konto neu angelegt hat. Gibt es zur Adresse schon ein
-  Konto, entsteht keine: Sonst koennte jemand fremde Konten in Teams eintragen, und
-  die Antwort bliebe trotzdem gleich.
+- ohne Konto (POST /einladungen/einloesen): weder Mitgliedschaft noch Einwilligung;
+  nur an einem neu angelegten Konto die offene Team-Einladung, befristet. Gefragt wird
+  erst im angemeldeten Konto: Wer die Adresse
+  nur eingetippt hat, ist nicht nachweislich die Person, der das Konto gehoert.
 - angemeldet (POST /einladungen/beitreten): Beitritt zaehlt gegen die erlaubten
-  Einloesungen; wer schon im Team ist, bekommt seine Nummer, gezaehlt wird nichts.
+  Einloesungen, mit offener Team-Einladung (GLOSSARY.md) nicht noch einmal; wer
+  schon im Team ist, bekommt seine Nummer, gezaehlt wird nichts.
 
 Datenschutz: An der Mitgliedschaft steht nicht, ueber welche Einladung sie entstand,
 nur Teamname, Motiv, Saison, Nummer und Tag. Die eigenen Teams sieht nur die Person
@@ -40,7 +41,6 @@ from domain.saisons import Saison, saison_fuer_vorschlag
 from domain.teams import (
     EINWILLIGUNG_KENNUNG,
     EINWILLIGUNG_GELTEND,
-    OEFFENTLICH_KENNUNG,
     TEAM_ART_ANLASS,
     OEFFENTLICH_WORTLAUTE,
     wortlaut_pruefen,
@@ -249,14 +249,14 @@ class TeamService:
         code: Optional[str] = None,
         heute: Optional[date] = None,
         einwilligung_kennung: Optional[str] = None,
-        nur_mit_link: bool = False,
     ) -> Tuple[Mitgliedschaft, bool]:
         """
         Speichert die Mitgliedschaft mit Einwilligung: Kennung des Wortlauts, den die
         Person gesehen hat (ohne Angabe der aktuelle, EINWILLIGUNG_KENNUNG), und
         Zeitpunkt jetzt. Nur geltende Kennungen (EINWILLIGUNG_GELTEND); eine fruehere
         wird abgelehnt wie eine unbekannte. Mit ``code`` zaehlt die Einloesung in
-        derselben Transaktion (NichtEinloesbar, wenn die Einladung nicht mehr zaehlt).
+        derselben Transaktion (NichtEinloesbar, wenn die Einladung nicht mehr zaehlt),
+        mit offener Team-Einladung zu diesem Code zaehlt sie nicht noch einmal.
         """
         if not self.wirksam():
             raise TeamsAus()
@@ -272,43 +272,10 @@ class TeamService:
             zeitpunkt=self._uhr(),
             heute=heute or heute_utc(),
             code=code,
-            nur_mit_link=nur_mit_link,
         )
         if neu:
             logger.info(f"Team joined by {log_pseudonym(konto)}")
         return mitgliedschaft, neu
-
-    def nach_kontoanlage(
-        self,
-        konto: str,
-        team: Team,
-        einwilligung_kennung: Optional[str] = None,
-        oeffentlich: bool = False,
-        oeffentlich_kennung: Optional[str] = None,
-    ) -> None:
-        """
-        Beim Einloesen mit Einwilligung, nachdem Keycloak das Konto angelegt hat. Die
-        Einloesung ist schon gezaehlt. Scheitert das Speichern, bleibt das Konto; die
-        Person kann ueber den Link angemeldet beitreten.
-        """
-        try:
-            # Nur, solange es den Teamlink unter diesem Namen noch gibt: Hat ein Admin
-            # das Team inzwischen umbenannt, entsteht kein Team unter dem alten Namen
-            # (die Person kann angemeldet ueber den Link beitreten).
-            self.beitreten(
-                konto,
-                team,
-                einwilligung_kennung=einwilligung_kennung,
-                nur_mit_link=True,
-            )
-            if oeffentlich and self.oeffentlich_wirksam():
-                self.oeffentlich_antworten(
-                    konto, True, oeffentlich_kennung or OEFFENTLICH_KENNUNG
-                )
-        except Exception as e:
-            logger.error(
-                f"Team membership after account creation failed: {type(e).__name__}"
-            )
 
     # --- Meine Teams -----------------------------------------------------------
 
