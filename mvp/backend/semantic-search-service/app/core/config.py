@@ -1,6 +1,7 @@
 import os
 import logging
 import re
+from datetime import date
 from pathlib import Path
 from pydantic_settings import BaseSettings
 from pydantic import AliasChoices, Field, field_validator
@@ -612,6 +613,14 @@ class Settings(BaseSettings):
     keyword_overlap_boost_strength: float = (
         0.15  # Strength of keyword overlap boost/penalty (0.0-1.0)
     )
+
+    # Einladung zur Nutzerumfrage (services/umfrage_service.py): Ohne Link ist alles
+    # unsichtbar. Der Link gilt nur als https-Adresse; die schmale Zeile nur vom Tag
+    # ``umfrage_zeile_von`` bis ``umfrage_zeile_bis`` (JJJJ-MM-TT, deutsche Zeit, je
+    # einschliesslich), hoechstens 35 Tage.
+    umfrage_link: Optional[str] = None
+    umfrage_zeile_von: Optional[date] = None
+    umfrage_zeile_bis: Optional[date] = None
 
     # Path configuration
     # Override with SEMANTIC_SEARCH_DATA_PATH and SEMANTIC_SEARCH_METADATA_PATH env vars

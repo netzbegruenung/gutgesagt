@@ -25,6 +25,7 @@ mit ``seit: null`` ohne Datenbankabfrage.
 """
 
 import asyncio
+from dataclasses import asdict
 from datetime import date, datetime, timezone
 from typing import Dict, List, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -45,6 +46,7 @@ from services.schalter_service import (
     schalter_laeuft_irgendwo,
     schalter_wirksam,
 )
+from services.umfrage_service import umfrage_stand
 
 logger = get_logger(__name__)
 
@@ -53,6 +55,13 @@ logger = get_logger(__name__)
 SEIT_OEFFENTLICH = frozenset({"muster_stimmen"})
 
 router = APIRouter()
+
+
+class UmfrageResponse(BaseModel):
+    link: str
+    # Ob heute die schmale Zeile nach einer erledigten Aufgabe stehen darf
+    zeile: bool
+    runde: Optional[date] = None
 
 
 class FunktionenResponse(BaseModel):
@@ -65,6 +74,8 @@ class FunktionenResponse(BaseModel):
     # gleich: Danach blendet die Datenschutzerklaerung ihre Absaetze ein (Art. 13 DSGVO,
     # Jura 19.12.2026), auch fuer Abgemeldete und die Gruppe "bisher".
     laeuft: Dict[str, bool] = {}
+    # Einladung zur Nutzerumfrage (services/umfrage_service.py); null ohne gueltigen Link
+    umfrage: Optional[UmfrageResponse] = None
 
 
 # Basisfunktionen mit Not-Aus, die das Frontend ausblendet, wenn der Not-Aus greift
@@ -111,7 +122,13 @@ def funktionen(
         name: schalter_laeuft_irgendwo(name, settings)
         for name in oeffentliche_schalter()
     }
-    return FunktionenResponse(funktionen=gemeldet, listen=listen, laeuft=laeuft)
+    stand = umfrage_stand(settings)
+    return FunktionenResponse(
+        funktionen=gemeldet,
+        listen=listen,
+        laeuft=laeuft,
+        umfrage=UmfrageResponse(**asdict(stand)) if stand else None,
+    )
 
 
 class SeitResponse(BaseModel):

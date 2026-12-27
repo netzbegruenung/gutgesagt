@@ -7,7 +7,7 @@ oeffentlichen Einzelschalter, dazu die Basisfunktionen, die App und Datenschutze
 fragen (immer an), und die Basisfunktionen mit Not-Aus (Standard an, ohne Admin-Wert).
 """
 
-from datetime import date
+from datetime import date, timedelta
 from unittest.mock import patch
 
 import pytest
@@ -195,3 +195,27 @@ def test_gruss_woerter_aus_der_konfiguration(werte):
 
 def test_gruss_ohne_woerter_leere_liste(werte):
     assert _antwort()["listen"] == {"k_gruss": []}
+
+
+def test_umfrage_ohne_link_null(werte):
+    antwort = _antwort()
+
+    assert "umfrage" in antwort and antwort["umfrage"] is None
+    assert _antwort(umfrage_link="http://umfrage.example.org")["umfrage"] is None
+
+
+def test_umfrage_mit_link_genau_diese_angaben(werte):
+    heute = date.today()
+    link = "https://umfrage.example.org/r?tool=gutgesagt"
+
+    assert _antwort(umfrage_link=link)["umfrage"] == {
+        "link": link,
+        "zeile": False,
+        "runde": None,
+    }
+    von = heute - timedelta(days=2)
+    assert _antwort(
+        umfrage_link=link,
+        umfrage_zeile_von=von,
+        umfrage_zeile_bis=heute + timedelta(days=2),
+    )["umfrage"] == {"link": link, "zeile": True, "runde": von.isoformat()}
