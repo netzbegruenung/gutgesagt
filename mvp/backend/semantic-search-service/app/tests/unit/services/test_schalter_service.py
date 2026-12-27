@@ -47,7 +47,6 @@ EINZEL_NAMEN = {
     "update_mail",
     "blockieren",
     "fund_als_herkunft",
-    "uebung_wunsch",
     "uebung_einreichen",
     "fortschritt_zeile",
     "formular_reiter",
@@ -162,7 +161,6 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 RELEASE_NAMEN = {
     "fund_als_herkunft",
     "themen_gemeinsam",
-    "uebung_wunsch",
     "fortschritt_zeile",
     "formular_reiter",
 }
@@ -197,7 +195,7 @@ def test_hoechstens_zehn_release_schalter():
     assert len(RELEASE_NAMEN) <= 10
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 11
+    assert len(SCHALTER) == 10
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -505,7 +503,6 @@ ZUORDNUNG = {
     TEAMS: {"team_duelle"},
     SPIELEN: {
         "spickzettel_konto",
-        "uebung_wunsch",
         "uebung_einreichen",
         "fortschritt_zeile",
     },
@@ -539,7 +536,6 @@ def test_einzeln():
         "update_mail",
         "team_duelle",
         "spickzettel_konto",
-        "uebung_wunsch",
         "uebung_einreichen",
         "fortschritt_zeile",
         # Wann er angeht, entscheidet der Maintainer

@@ -91,7 +91,7 @@ SPALTEN = {
     # Loeschauftraege nach dem Widerruf (DSFA R9b): Ein offener muss die Kennung
     # treffen, unter der Beitraege und Einwuerfe dann stehen.
     "loeschauftraege": ("user_id",),
-    # "Das will ich" (uebung_wunsch): die Stimme zieht mit um
+    # "Das will ich": die Stimme zieht mit um
     "uebung_wuensche": ("user_id",),
     # Themenwahlen je Konto
     "themen_stimmen": ("user_id",),

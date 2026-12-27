@@ -40,12 +40,14 @@ wege_monatsdeckel (#1148) sind es sieben, mit uebung_wunsch, uebung_einreichen (
 fortschritt_zeile und formular_reiter (23.12.2026) elf, mit themen_gemeinsam und
 mehr_auswertung dreizehn. Seit dem 23.12.2026 sind k_erster_weg und wege_monatsdeckel
 Basisfunktionen (Entscheidung Maintainer): elf Schalter; k_erster_weg mit Not-Aus (NOTAUS).
+Mit dem Ausbau von uebung_wunsch ("Das will ich" ist fest an, Entscheidung Maintainer
+23.12.2026) sind es zehn.
 
 Zweck (Entscheidung Maintainer 23.12.2026): Jeder Schalter ist entweder ein Release-Schalter
 (RELEASE: rollt eine neue Funktion ein und faellt danach weg) oder eine Instanz-Option
 (INSTANZ_OPTION: bleibt, damit jede Instanz sich einrichten kann). Obergrenze, Admin-Wert,
 Stufen und Bereiche sind fuer beide gleich; die Grenze von hoechstens zehn gilt nur noch fuer
-Release-Schalter. Derzeit fuenf Release-Schalter und sechs Instanz-Optionen.
+Release-Schalter. Derzeit vier Release-Schalter und sechs Instanz-Optionen.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -424,8 +426,9 @@ EINZEL_SCHALTER = (
         ),
         einschalt_hinweis=(
             "Rechtlich geprüft (Jura-Kurzprüfung 23.12.2026). Vor dem Einschalten: Jemand "
-            "hat die Rolle Redaktion und sagt Vertraulichkeit zu. Zuerst „Das will ich“ aus und dort alle Stimmen löschen, dann gleich auf "
-            "„an“ (nicht intern oder 50/50). Meldungen kommen per Mail: von Hand bestätigen und mit Grund beantworten"
+            "hat die Rolle Redaktion und sagt Vertraulichkeit zu. Zuerst unten alle Stimmen aus "
+            "„Das will ich“ löschen (der Knopf dort hat keinen Schalter und bleibt zu "
+            "sehen), dann gleich auf „an“ (nicht intern oder 50/50). Meldungen kommen per Mail: von Hand bestätigen und mit Grund beantworten"
         ),
         # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
@@ -453,29 +456,6 @@ EINZEL_SCHALTER = (
             "Jura 23.12.2026 (KI, mit Zweitreview, eingearbeitet). Erst einschalten, wenn "
             "der Wortlaut spielgefuehl-2026-12-23 mit den Themen-Punkten auf dem Server "
             "ist"
-        ),
-        # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="uebung_wunsch",
-        zweck=RELEASE,
-        gruppe=SPIELEN,
-        titel="Das will ich (Übungen vorschlagen)",
-        einzeln=True,
-        # Jura 22.12.2026: Auflagen eingebaut
-        rechtlich_freigegeben=True,
-        feld="uebung_wunsch_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_UEBUNG_WUNSCH_AKTIV",
-        erklaerung=(
-            "Das will ich: Auf der leeren Übungs-Seite sagen Angemeldete mit einem Tipp, "
-            "dass sie selbst Übungen vorschlagen wollen; erneut tippen nimmt es zurück. "
-            "Gespeichert werden Kennung und Tag, eine Stimme je Konto. Die Zahl sehen "
-            "alle erst ab 5."
-        ),
-        einschalt_hinweis=(
-            "Rechtlich geprüft (Jura-Kurzprüfung 22.12.2026). Bevor „Übungen einreichen“ "
-            "angeht: ausschalten und unten alle Stimmen löschen"
         ),
         # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,

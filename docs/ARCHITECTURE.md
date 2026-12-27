@@ -703,12 +703,12 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   request blocked or deleted Beiträge (no 404 on every opening).
 - `SEMANTIC_SEARCH_START_EINFACH_AKTIV` - **ignored since the second diet (19.12.2026), basic
   function;** formerly upper bound of the Schalter `start_einfach` (default `false`): the simple start page with Wegweiser and card „Deins“ (see „Simple start page“).
-- `SEMANTIC_SEARCH_UEBUNG_WUNSCH_AKTIV` - upper bound of the Schalter `uebung_wunsch` (default
-  `false`). Then the empty practice page offers „Das will ich“: `GET /api/v1/uebung-wunsch/stand`
-  (anonymous at the BFF, always 200, the count only from 5), `PUT /api/v1/uebung-wunsch` (signed
-  in, 404 while off), `DELETE` (withdraw, also while off). Table `uebung_wuensche`: one row per
-  account (identifier and day). `DELETE /api/v1/moderation/uebung-wuensche` (admins, button in the
-  Schalter details) deletes all of them.
+- „Das will ich“ on the empty practice page has no Schalter (removed after v1.10.0, maintainer
+  23.12.2026): `GET /api/v1/uebung-wunsch/stand` (anonymous at the BFF, the count only from 5),
+  `PUT /api/v1/uebung-wunsch` (signed in), `DELETE` (withdraw). Table `uebung_wuensche`: one row
+  per account (identifier and day). `DELETE /api/v1/moderation/uebung-wuensche` (admins, button in
+  the details of the Schalter `uebung_einreichen`) deletes all of them. An old
+  `SEMANTIC_SEARCH_UEBUNG_WUNSCH_AKTIV` and an old admin value in the table `schalter` are ignored.
 - `SEMANTIC_SEARCH_THEMEN_GEMEINSAM_AKTIV` - upper bound of the Schalter `themen_gemeinsam`
   (default `false`; GLOSSARY "Themen gemeinsam zuordnen"). Then `PUT /api/v1/statement/themen/zuordnen`
   records a vote per account (Art. 9 consent required) instead of overwriting, only when the request
@@ -893,7 +893,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
     (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`,
-    `uebung_wunsch`, `uebung_einreichen`,
+    `uebung_einreichen`,
     `fortschritt_zeile`, `themen_gemeinsam`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
@@ -1003,7 +1003,8 @@ checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function 
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
 became a basic function with v1.8.0; `wege_monatsdeckel` (#1148), `uebung_wunsch`,
 `uebung_einreichen` (22.12.2026), `fortschritt_zeile`, `formular_reiter`, `themen_gemeinsam`
-and `mehr_auswertung` (23.12.2026) make it thirteen.
+and `mehr_auswertung` (23.12.2026) make it thirteen. With v1.10.0 `k_erster_weg` and
+`wege_monatsdeckel` were built in (eleven), and `uebung_wunsch` has been removed since (ten).
 
 Since 23.12.2026 (maintainer) each switch has a purpose (`Schalterart.zweck`, reported by the admin
 API): a **release switch** only rolls out a new function and goes away afterwards, an **instance
@@ -1025,7 +1026,6 @@ its sentence. Today: five release switches, six options.
 | `update_mail` | option | single | waits for the AVV covering the sending |
 | `blockieren` | option | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
 | `fund_als_herkunft` | release | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
-| `uebung_wunsch` | release | single | „Das will ich“ on the empty practice page; off until the maintainer switches it on; legally cleared (short check 22.12.2026) |
 | `uebung_einreichen` | option | single | submitting and approving exercises; off; legal review 23.12.2026 (short check), its conditions are built in |
 | `fortschritt_zeile` | release | single | quiet line „Punkte sammeln, nur für dich?“ after the first finished Übung (maintainer 23.12.2026), a link to the Spielgefühl question; cleared by legal 23.12.2026 with the wording `spielgefuehl-2026-12-23` and a privacy policy sentence behind the switch |
 | `themen_gemeinsam` | release | single | „Themen gemeinsam zuordnen“ (maintainer 23.12.2026); off; Jura short check and second review 23.12.2026 (AI), findings built in; the operator still approves the texts |

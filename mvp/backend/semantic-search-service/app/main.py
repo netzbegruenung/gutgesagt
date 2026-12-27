@@ -503,7 +503,7 @@ app.include_router(spickzettel_router, prefix="/api/v1/spickzettel", tags=["spie
 
 # Blockieren (Schalter blockieren, App-Stores): wen ich nicht mehr sehe
 app.include_router(blockieren_router, prefix="/api/v1/blockieren", tags=["blockieren"])
-# "Das will ich" (Schalter uebung_wunsch): Wunsch, selbst Uebungen vorzuschlagen
+# "Das will ich": Wunsch, selbst Uebungen vorzuschlagen
 app.include_router(uebung_wunsch_router, prefix="/api/v1/uebung-wunsch", tags=["spiel"])
 app.include_router(
     uebung_wunsch_admin_router,

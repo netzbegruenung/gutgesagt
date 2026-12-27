@@ -131,8 +131,8 @@ describe('SchalterComponent', () => {
 
   it('am Handy sind alle vier Stufen ganz zu sehen und groß genug zum Tippen', () => {
     seite().style.cssText = 'display: block; width: 320px';
-    laden([schalter({ name: 'uebung_wunsch', gruppe: 'spielen', titel: 'Das will ich', einzeln: true, gestaffelt: true })]);
-    const z = zeile('Das will ich');
+    laden([schalter({ name: 'uebung_einreichen', gruppe: 'spielen', titel: 'Übungen einreichen', einzeln: true, gestaffelt: true })]);
+    const z = zeile('Übungen einreichen');
     const rand = z.getBoundingClientRect();
     const knoepfe = ['aus', 'intern', 'haelfte', 'an'].map((st) => stufe(z, st).getBoundingClientRect());
     for (const k of knoepfe) {
@@ -145,10 +145,10 @@ describe('SchalterComponent', () => {
     expect(new Set(knoepfe.map((k) => k.top)).size).toBe(1);
   });
 
-  it('„Das will ich“: alle Stimmen löschen erst nach Rückfrage', () => {
-    laden([...BESTAND, schalter({ name: 'uebung_wunsch', gruppe: 'spielen', titel: 'Das will ich', einzeln: true })]);
+  it('„Das will ich“: alle Stimmen löschen bei „Übungen einreichen“, erst nach Rückfrage', () => {
+    laden([...BESTAND, schalter({ name: 'uebung_einreichen', gruppe: 'spielen', titel: 'Übungen einreichen', einzeln: true })]);
     expect(seite().querySelectorAll('[data-testid="stimmen-loeschen"]').length).toBe(1);
-    const knopf = zeile('Das will ich').querySelector<HTMLButtonElement>('[data-testid="stimmen-loeschen"]')!;
+    const knopf = zeile('Übungen einreichen').querySelector<HTMLButtonElement>('[data-testid="stimmen-loeschen"]')!;
     const antwort = (ja: boolean) =>
       dialog.open.and.returnValue({ afterClosed: () => of(ja) } as unknown as MatDialogRef<unknown>);
 

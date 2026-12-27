@@ -844,7 +844,7 @@ Eine freiwillige Übung in drei Schritten (Schalter `haeppchen`): 🗨️ wähle
 _Avoid_: Häppchen, Kontern-Häppchen (in der Oberfläche), Quiz, Lektion, Challenge, Streak
 
 **Das will ich**:
-Der Knopf auf der leeren Übungs-Seite (Schalter `uebung_wunsch`, Standard aus; Maintainer 22.12.2026), mit dem Angemeldete sagen, dass sie selbst Übungen vorschlagen wollen: eine Stimme je Konto, erneutes Tippen nimmt sie zurück („✓ Das will ich“). Die Zahl („N wollen das.“) erscheint erst ab fünf, darunter steht keine. Ohne Konto führt der Knopf zur Anmeldung. Darunter „Bis dahin: Mitschreiben ›“. Bevor das Einreichen angeht, löschen Admins alle Stimmen (Knopf beim Schalter). Im Code `uebung_wunsch`.
+Der Knopf auf der leeren Übungs-Seite (Maintainer 22.12.2026; Basisfunktion ohne Schalter seit dem Ausbau nach v1.10.0), mit dem Angemeldete sagen, dass sie selbst Übungen vorschlagen wollen: eine Stimme je Konto, erneutes Tippen nimmt sie zurück („✓ Das will ich“). Die Zahl („N wollen das.“) erscheint erst ab fünf, darunter steht keine. Ohne Konto führt der Knopf zur Anmeldung. Darunter „Bis dahin: Mitschreiben ›“. Bevor das Einreichen angeht, löschen Admins alle Stimmen (Knopf beim Schalter `uebung_einreichen`). Im Code `uebung_wunsch`.
 _Avoid_: Abstimmung, Umfrage, Like, Warteliste
 
 **Einreichung**:
@@ -1089,7 +1089,7 @@ Eine Person, die Meldungen bearbeitet, Beiträge sperrt, Widersprüche prüft, E
 _Avoid_: Moderator, Redaktion
 
 **Release-Schalter**:
-Ein **Schalter**, der nur dazu da ist, eine neue Funktion schrittweise einzuführen; steht sie, fällt er weg. Derzeit `fund_als_herkunft`, `themen_gemeinsam`, `uebung_wunsch`, `fortschritt_zeile` und `formular_reiter`; höchstens zehn. Auf der Admin-Seite unter „Neue Funktionen einführen“.
+Ein **Schalter**, der nur dazu da ist, eine neue Funktion schrittweise einzuführen; steht sie, fällt er weg. Derzeit `fund_als_herkunft`, `themen_gemeinsam`, `fortschritt_zeile` und `formular_reiter`; höchstens zehn. Auf der Admin-Seite unter „Neue Funktionen einführen“.
 _Avoid_: Feature-Flag (in Texten der App)
 
 **Instanz-Option**:

@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
@@ -8,10 +7,10 @@ import { ROUTES } from '../shared/constants/app.constants';
 import * as T from './haeppchen-texte';
 
 /**
- * Was unter dem Satz der leeren Übungs-Seite steht (Maintainer 22.12.2026). Mit dem Schalter
- * uebung_wunsch der Knopf „Das will ich“, die Zahl erst ab fünf und der leise Weg zum
- * Mitschreiben; ohne ihn (oder bei einem Fehler) wie bisher der Knopf „Mitschreiben“. Ohne
- * Konto führt „Das will ich“ zur Anmeldung und zurück auf diese Seite.
+ * Was unter dem Satz der leeren Übungs-Seite steht (Maintainer 22.12.2026): der Knopf
+ * „Das will ich“, die Zahl erst ab fünf und der leise Weg zum Mitschreiben. Lässt sich der
+ * Stand nicht lesen, steht stattdessen der Knopf „Mitschreiben“ da. Ohne Konto führt
+ * „Das will ich“ zur Anmeldung und zurück auf diese Seite.
  */
 @Component({
   selector: 'app-das-will-ich',
@@ -32,7 +31,7 @@ import * as T from './haeppchen-texte';
       }
       <a class="bis-dahin" data-testid="zum-mitschreiben" [routerLink]="mitschreiben">{{ T.BIS_DAHIN }}</a>
     } @else {
-      <!-- Ohne „Das will ich“, und solange der Stand noch lädt -->
+      <!-- Solange der Stand lädt oder nicht zu lesen ist -->
       <a mat-flat-button color="primary" class="gross" data-testid="zum-mitschreiben" [routerLink]="mitschreiben">{{ T.ZUM_MITSCHREIBEN }}</a>
     }
   `,
@@ -60,7 +59,7 @@ export class DasWillIchComponent implements OnInit {
 
   readonly T = T;
   readonly mitschreiben = ROUTES.MITSCHREIBEN;
-  /** undefined: noch nicht bekannt; null: ohne „Das will ich“. Beides zeigt „Mitschreiben“. */
+  /** undefined: noch nicht bekannt; null: nicht zu lesen. Beides zeigt „Mitschreiben“. */
   readonly stand = signal<UebungWunschStand | null | undefined>(undefined);
   readonly laeuft = signal(false);
   readonly fehler = signal(false);
@@ -86,16 +85,11 @@ export class DasWillIchComponent implements OnInit {
     this.fehler.set(false);
     this.service.setzen(!stand.meine).subscribe({
       next: (neu) => {
-        // Inzwischen ausgeschaltet: wie ohne die Funktion
-        this.stand.set(neu.aktiv ? neu : null);
+        this.stand.set(neu);
         this.laeuft.set(false);
       },
-      error: (e: HttpErrorResponse) => {
-        if (e.status === 404) {
-          this.stand.set(null);
-        } else {
-          this.fehler.set(true);
-        }
+      error: () => {
+        this.fehler.set(true);
         this.laeuft.set(false);
       },
     });

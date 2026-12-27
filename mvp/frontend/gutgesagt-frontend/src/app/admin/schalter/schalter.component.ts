@@ -23,7 +23,8 @@ import {
   SchalterListe,
   Stufe,
 } from '../../services/moderation.service';
-import { UEBUNG_WUNSCH_SCHALTER, UebungWunschService } from '../../services/uebung-wunsch.service';
+import { UEBUNG_EINREICHEN_SCHALTER } from '../../services/uebung-einreichen.service';
+import { UebungWunschService } from '../../services/uebung-wunsch.service';
 import { kurzeKennung } from '../content-moderation/kennung';
 import { ohneRechte, selbstNachladen } from '../../shared/selbst-nachladen';
 import { SaisonsComponent } from '../saisons/saisons.component';
@@ -356,8 +357,9 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
             <mat-icon aria-hidden="true">gavel</mat-icon>
             {{ s.dsfa_hinweis }}
           </p>
-          <button *ngIf="s.name === UEBUNG_WUNSCH" mat-stroked-button type="button" data-testid="stimmen-loeschen"
-                  [disabled]="setzend !== null" (click)="stimmenLoeschen()">Alle Stimmen löschen</button>
+          <!-- Vor „Übungen einreichen“ gehören die Stimmen aus „Das will ich“ gelöscht -->
+          <button *ngIf="s.name === UEBUNG_EINREICHEN" mat-stroked-button type="button" data-testid="stimmen-loeschen"
+                  [disabled]="setzend !== null" (click)="stimmenLoeschen()">Alle „Das will ich“-Stimmen löschen</button>
         </div>
       </li>
     </ng-template>
@@ -488,7 +490,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
   `],
 })
 export class SchalterComponent implements OnInit {
-  protected readonly UEBUNG_WUNSCH = UEBUNG_WUNSCH_SCHALTER;
+  protected readonly UEBUNG_EINREICHEN = UEBUNG_EINREICHEN_SCHALTER;
   /** null: noch nie geladen. */
   liste: Schalter[] | null = null;
   fehler = false;
@@ -879,7 +881,7 @@ export class SchalterComponent implements OnInit {
   }
 
   private stimmenLoeschenBestaetigt(): void {
-    this.setzend = UEBUNG_WUNSCH_SCHALTER;
+    this.setzend = UEBUNG_EINREICHEN_SCHALTER;
     this.wuensche.alleLoeschen().subscribe({
       next: ({ geloescht }) => {
         this.setzend = null;

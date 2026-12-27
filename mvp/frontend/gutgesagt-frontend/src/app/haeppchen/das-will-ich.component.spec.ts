@@ -13,8 +13,6 @@ describe('DasWillIchComponent', () => {
   let navigiert: jasmine.Spy;
 
   const stand = (teil: Partial<UebungWunschStand> = {}): UebungWunschStand => ({
-    aktiv: true,
-    gespeichert: true,
     angemeldet: true,
     meine: false,
     anzahl: null,
@@ -41,7 +39,7 @@ describe('DasWillIchComponent', () => {
     fixture.detectChanges();
   };
 
-  it('ohne Schalter nur der Knopf „Mitschreiben“', () => {
+  it('nicht zu lesen: nur der Knopf „Mitschreiben“', () => {
     starten(null);
     expect(knopf()).toBeNull();
     expect(el.querySelector('[data-testid="wunsch-speichern"]')).toBeNull();
@@ -99,20 +97,6 @@ describe('DasWillIchComponent', () => {
     expect(knopf()).toBeNull();
     expect(el.querySelector('[data-testid="zum-mitschreiben"]')?.textContent?.trim()).toBe('Mitschreiben');
   });
-
-  for (const [fall, antwort] of [
-    ['aktiv: false', () => of(stand({ aktiv: false }))],
-    ['404', () => throwError(() => new HttpErrorResponse({ status: 404 }))],
-  ] as const) {
-    it(`beim Speichern inzwischen ausgeschaltet (${fall}): „Mitschreiben“ ohne Fehler`, () => {
-      starten(stand({ meine: true }));
-      service.setzen.and.returnValue(antwort());
-      tippen();
-      expect(knopf()).toBeNull();
-      expect(el.querySelector('[role="alert"]')).toBeNull();
-      expect(el.querySelector('[data-testid="zum-mitschreiben"]')?.textContent?.trim()).toBe('Mitschreiben');
-    });
-  }
 
   it('Fehler beim Speichern: ein Satz, der Stand bleibt', () => {
     starten(stand());

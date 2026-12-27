@@ -19,7 +19,7 @@ Begriffe wie in [`GLOSSARY.md`](../GLOSSARY.md).
 sind in jeder Fassung ab dieser Änderung in Betrieb; welche Fassung wo läuft, steht hier nicht.
 Was Jura an ihre früheren Schalter geknüpft hat, gilt weiter: Die Bedingungen stehen in DSFA 8.7
 und, wo hier eine Tätigkeit dazu steht, kurz unter „TOM“. Restrisiken, deren Einstufung am
-ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Elf Schalter gibt es, fünf Release-Schalter und sechs Instanz-Optionen (zweite Schalter-Diät 19.12.2026, dazu `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile`, `formular_reiter`, der nichts Neues speichert, `themen_gemeinsam` und `mehr_auswertung`; `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
+ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Zehn Schalter gibt es, vier Release-Schalter und sechs Instanz-Optionen (zweite Schalter-Diät 19.12.2026, dazu `uebung_einreichen`, `fortschritt_zeile`, `formular_reiter`, der nichts Neues speichert, `themen_gemeinsam` und `mehr_auswertung`; `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
 ausgeschaltet“ heißt bei ihnen: von Haus aus aus, wirksam erst mit Obergrenze und Admin-Wert.
 `ss/` = `mvp/backend/semantic-search-service/app/`.
 
@@ -534,7 +534,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   nur auf Klick, „Nein“ lässt den Eintrag im Browser bis zum Abmelden; Entfernen auch ohne
   Einwilligung offen.
 
-### T16b „Das will ich“ (gebaut, ausgeschaltet; DSFA V37)
+### T16b „Das will ich“ (Basisfunktion ohne Schalter; DSFA V37)
 
 - **Zweck:** Vor dem Bau erfahren, wie viele Personen selbst Übungen vorschlagen wollen.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f, berechtigtes Interesse, vor dem Bau zu erfahren, wie
@@ -547,8 +547,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Fristen:** LK „Fristen“: Rücknahme (Tipp, ohne Knopf per Mail) und Kontolöschung sofort; alle Stimmen, sobald das
   Vorschlagen gebaut oder aufgegeben ist.
 - **Auskunft:** von Hand (einen Export gibt es nicht).
-- **TOM:** hinter dem Schalter `uebung_wunsch` (Standard aus), Schreiben nur über die eigene
-  Kennung aus der Anmeldung (`X-User`).
+- **TOM:** Schreiben nur über die eigene Kennung aus der Anmeldung (`X-User`).
 
 ### T16c Übungen einreichen und freigeben (gebaut, ausgeschaltet; DSFA V38)
 

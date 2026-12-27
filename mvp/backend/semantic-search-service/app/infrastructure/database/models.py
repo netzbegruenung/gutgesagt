@@ -1606,7 +1606,7 @@ class ThemenStimmeZeile(Base):
 
 class UebungWunschZeile(Base):
     """
-    "Das will ich" (GLOSSARY.md "Das will ich", Schalter ``uebung_wunsch``): wer selbst
+    "Das will ich" (GLOSSARY.md "Das will ich"): wer selbst
     Uebungen vorschlagen moechte, eine Zeile je Kennung mit dem Tag.
 
     Neue Tabelle: create_all legt sie beim Start an. Das Skript

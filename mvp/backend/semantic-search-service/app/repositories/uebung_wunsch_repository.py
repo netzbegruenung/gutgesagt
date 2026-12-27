@@ -1,6 +1,6 @@
 """
-Repository fuer die Tabelle ``uebung_wuensche`` (GLOSSARY.md "Das will ich", Schalter
-``uebung_wunsch``): wer selbst Uebungen vorschlagen moechte, eine Stimme je Konto.
+Repository fuer die Tabelle ``uebung_wuensche`` (GLOSSARY.md "Das will ich"):
+wer selbst Uebungen vorschlagen moechte, eine Stimme je Konto.
 """
 
 from datetime import date

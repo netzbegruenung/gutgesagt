@@ -77,7 +77,7 @@ export const LEER =
 /** Dieselbe Stelle, wenn das Einreichen an ist: der zweite Satz ist der Weg zum Formular. */
 export const LEER_KURZ = 'Noch keine Übung da.';
 export const LEER_EINREICHEN = 'Schlag selbst eine vor';
-/** „Das will ich“ auf der leeren Seite (Schalter uebung_wunsch, Maintainer 22.12.2026). */
+/** „Das will ich“ auf der leeren Seite (Maintainer 22.12.2026). */
 export const DAS_WILL_ICH = 'Das will ich';
 export const NOCH_MAL_TIPPEN = 'Noch mal tippen nimmt es zurück.';
 /** Unter dem Knopf, danach der Link „Datenschutz“ zum Absatz der Erklärung. */
