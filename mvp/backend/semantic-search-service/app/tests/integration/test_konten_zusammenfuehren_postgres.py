@@ -122,6 +122,11 @@ OHNE_ANTRAG = {
 }
 
 
+# Zieht mit um, steht aber in keinem Bericht an Admins (ADR 0008).
+OFFENE_SPALTE = "offene_team_einladungen.konto_kennung"
+ANGEZEIGT = {k: v for k, v in OHNE_ANTRAG.items() if k != OFFENE_SPALTE}
+
+
 def _art9_einwilligung(datenbank, kennung, wortlaut, am, widerrufen_am=None):
     with datenbank.engine.begin() as c:
         c.execute(
@@ -170,7 +175,8 @@ class TestZusammenfuehren:
             "privat@example.org", "verein@example.org"
         )
 
-        assert ergebnis.zeilen == OHNE_ANTRAG
+        assert OFFENE_SPALTE in OHNE_ANTRAG
+        assert ergebnis.zeilen == ANGEZEIGT
         assert ergebnis.beitraege == 1
         assert ergebnis.kollisionen == {}
         assert realm.stillgelegt == []
@@ -200,6 +206,33 @@ class TestZusammenfuehren:
         )
         assert zweiter.zeilen == {} and zweiter.beitraege == 0
         assert realm.stillgelegt == [PERSON]
+
+    def test_offene_einladung_zieht_um_und_steht_in_keinem_bericht(
+        self, datenbank, ohne_offene_loeschung, qdrant
+    ):
+        with datenbank.engine.begin() as c:
+            # Beide Konten zum selben Code: das waere eine Kollision
+            c.execute(
+                text(
+                    "INSERT INTO offene_team_einladungen (konto_kennung, code,"
+                    " gueltig_bis) SELECT :ziel, code, gueltig_bis"
+                    " FROM offene_team_einladungen WHERE konto_kennung = :quelle"
+                ),
+                {"ziel": ZIEL, "quelle": PERSON},
+            )
+
+        dienst = _dienst(datenbank, qdrant, Realm())
+        probe = dienst.zusammenfuehren(ZIEL, PERSON)
+        lauf = dienst.zusammenfuehren(ZIEL, PERSON, ausfuehren=True)
+
+        for ergebnis in (probe, lauf):
+            assert OFFENE_SPALTE not in ergebnis.zeilen
+            assert OFFENE_SPALTE not in ergebnis.kollisionen
+        with datenbank.engine.connect() as c:
+            kennungen = c.execute(
+                text("SELECT konto_kennung FROM offene_team_einladungen")
+            ).all()
+        assert [k for (k,) in kennungen] == [ZIEL]
 
     def test_bei_doppelter_stimme_und_anzeigename_bleibt_das_ziel(
         self, datenbank, ohne_offene_loeschung, qdrant

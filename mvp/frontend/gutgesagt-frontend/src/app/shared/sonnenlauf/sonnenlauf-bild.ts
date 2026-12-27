@@ -5,7 +5,7 @@
  */
 
 /** Dauer in Millisekunden: Sonnenuntergang (zur Nacht) und Sonnenaufgang. */
-export const ABEND_MS = 4900;
+export const ABEND_MS = 3800;
 export const MORGEN_MS = 3200;
 
 /** Die Welle ist flach wie ein Horizont: waagrecht so viel weiter als senkrecht. */
@@ -39,7 +39,34 @@ export interface Bild {
   zeichen: { sonne: number; mond: number };
   knaufLeuchtet: boolean;
   /** Röhren des Nachtbilds, 0 = aus, 1 = an. */
-  neon: { blase: number; segment: number; oben: number; unten: number; ring: number; anmelden: number };
+  neon: { blase: number; oben: number; unten: number; ring: number; anmelden: number };
+}
+
+/**
+ * Eine Bewegung aus gleichmäßig verteilten Stützstellen, gekürzt auf die Zeit, in der sich etwas
+ * ändert; davor und danach hält `fill` den Stand. Sonst rechnete der Browser in jedem Bild den
+ * Stil neu, auch wo alles stillsteht, bei vererbten Variablen (Röhren am Suchfeld) für alles
+ * darunter. Die Gesamtlänge bleibt `dauer`, damit Ende und Rückwärtslauf gleich bleiben.
+ */
+export function nurBewegt(
+  werte: Keyframe[],
+  dauer: number,
+): { bilder: Keyframe[]; zeit: { delay: number; duration: number; endDelay: number } } {
+  const gleich = (i: number, j: number): boolean => JSON.stringify(werte[i]) === JSON.stringify(werte[j]);
+  const ende = werte.length - 1;
+  let von = 0;
+  while (von < ende && gleich(von + 1, 0)) von++;
+  let bis = ende;
+  while (bis > von && gleich(bis - 1, ende)) bis--;
+  if (von === bis) {
+    // Nichts ändert sich: zweimal derselbe Stand
+    return { bilder: [werte[0], werte[0]], zeit: { delay: 0, duration: 0, endDelay: dauer } };
+  }
+  const schritt = dauer / ende;
+  return {
+    bilder: werte.slice(von, bis + 1).map((w, i) => ({ ...w, offset: i / (bis - von) })),
+    zeit: { delay: von * schritt, duration: (bis - von) * schritt, endDelay: (ende - bis) * schritt },
+  };
 }
 
 const klemm = (v: number): number => Math.min(1, Math.max(0, v));
@@ -49,15 +76,6 @@ export const stufe = (a: number, b: number, x: number): number => {
   return u * u * (3 - 2 * u);
 };
 const misch = (a: number, b: number, u: number): number => a + (b - a) * u;
-
-/** Gerade Stücke zwischen Stützstellen [ms, Wert]. */
-function stuecke(x: number, p: readonly (readonly [number, number])[]): number {
-  if (x <= p[0][0]) return p[0][1];
-  for (let i = 1; i < p.length; i++) {
-    if (x <= p[i][0]) return misch(p[i - 1][1], p[i][1], (x - p[i - 1][0]) / (p[i][0] - p[i - 1][0]));
-  }
-  return p[p.length - 1][1];
-}
 
 /** Ab 900 px geht das Gestirn neben dem Umschalter unter, darunter am rechten Rand. */
 const rand = (l: Lage, von: Punkt): number => (l.breite >= 900 ? von.x + 40 : l.breite - 8);
@@ -101,12 +119,8 @@ export function abend(l: Lage, ms: number): Bild {
     zeichen: { sonne: stufe(3000, 3400, ms), mond: stufe(2680, 2800, ms) },
     knaufLeuchtet: ms < 120 || ms > 2720,
     neon: {
+      // Jede Röhre geht genau einmal an und bleibt an: kein Flackern (Maintainer 26.12.2026)
       blase: ms < 2750 ? 0 : 1,
-      // Ein Segment zündet verspätet wie eine Neonröhre: zwei kurze Zünder (3820 bis 3920, 4040 bis
-      // 4130), beim dritten (4350) bleibt es an. Drei Einschalter in 0,53 s auf sehr kleiner Fläche
-      segment: stuecke(ms, [
-        [3800, 0], [3820, 1], [3900, 1], [3920, 0], [4020, 0], [4040, 1], [4110, 1], [4130, 0], [4330, 0], [4350, 1],
-      ]),
       oben: stufe(2950, 3100, ms),
       unten: stufe(3200, 3350, ms),
       ring: stufe(3450, 3600, ms),
@@ -129,6 +143,6 @@ export function morgen(l: Lage, ms: number): Bild {
     strahlen: { tag: da, abendrot: rot * da, mond: 1 - stufe(400, 1100, ms), sterne: 1 - stufe(0, 800, ms) },
     zeichen: { sonne: stufe(2780, 2950, ms), mond: ms < 80 ? 1 : stufe(2300, 2800, ms) },
     knaufLeuchtet: ms < 120 || ms > 2800,
-    neon: { blase: 0, segment: 0, oben: 0, unten: 0, ring: 0, anmelden: 0 },
+    neon: { blase: 0, oben: 0, unten: 0, ring: 0, anmelden: 0 },
   };
 }

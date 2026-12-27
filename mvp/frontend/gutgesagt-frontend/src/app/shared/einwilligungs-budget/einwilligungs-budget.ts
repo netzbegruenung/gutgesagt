@@ -8,8 +8,9 @@
  *   und nicht auf dem Server.
  * - Höchstens vier Fragen im ersten Monat. Gezählt werden die schon beantworteten
  *   Fragen, die der Server ohnehin kennt (GET /api/v1/usage/users/me/einwilligungs-moment).
- * - Art.-9-Einwilligung und Team beim Einlösen eines Teamlinks gehören zum Beitreten:
- *   Sie kommen immer, verbrauchen aber den Besuch.
+ * - Art.-9-Einwilligung und die Team-Frage eines Teamlinks (angemeldet, auf der Seite der
+ *   Einladung, auch aus einer offenen Team-Einladung am Konto) gehören zum Beitreten: Sie
+ *   kommen immer, verbrauchen aber den Besuch.
  * - Die Frage nach Punkten und Meilensteinen kommt erst nach dem ersten Gewinn (eine
  *   Stimme oder „Ja, gepostet“) und nie direkt nach einem Lob: Lob und Frage stehen
  *   getrennt, damit die Freiwilligkeit nicht angreifbar wird.

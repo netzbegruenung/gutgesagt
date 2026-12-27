@@ -28,6 +28,7 @@ import { PAGE_TITLES, ROUTES, aufEinladung, ohneAnmeldeKnopf } from './shared/co
 import { RundgangComponent } from './rundgang/rundgang.component';
 import { ProbeBandComponent } from './probieren/probe-band.component';
 import { probeNachAnmeldung } from './probieren/probe-nach-anmeldung';
+import { OffeneEinladungenService } from './shared/einladung/offene-einladungen.service';
 import { RundgangService } from './rundgang/rundgang.service';
 import { meineAusBestand, richtungAusBestand } from './wegweiser/richtung-bestand';
 import { RichtungKopfComponent } from './wegweiser/richtung-kopf.component';
@@ -138,6 +139,8 @@ export class AppComponent implements OnInit, OnDestroy {
     hinweisNachAnmeldung(this.destroyRef);
     // Probiermodus: mit Proben im Tab nach dem Anmelden (und den Einwilligungen) zur Übernahme
     probeNachAnmeldung(this.destroyRef);
+    // Angemeldet mit offener Team-Einladung: auf die Frage „Ins Team?“, einmal je Seitenaufruf
+    inject(OffeneEinladungenService).starten(this.destroyRef);
     // Wegweiser: Mitschreiben aus eigenen Beiträgen oder Fundstücken an, auf jeder Seite (nur Anzeige)
     richtungAusBestand(this.destroyRef);
     // Wegweiser: „Meine“ auch ohne Mitschreiben, sobald es dort etwas zu löschen oder aufzuheben gibt

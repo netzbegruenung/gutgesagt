@@ -26,6 +26,7 @@ from domain.teams import (
 )
 from infrastructure.database.models import (
     EinladungZeile,
+    OffeneTeamEinladungZeile,
     TeamDuellEinstellungZeile,
     TeamDuellWocheZeile,
     TeamDuellZeile,
@@ -221,35 +222,39 @@ class TeamRepository:
         zeitpunkt: datetime,
         heute: date,
         code: Optional[str] = None,
-        nur_mit_link: bool = False,
     ) -> Tuple[Mitgliedschaft, bool]:
         """
         Legt die Mitgliedschaft mit der naechsten Nummer an, in einer Transaktion.
-        ``nur_mit_link`` (ohne ``code``, nach der Kontoanlage): nur, solange es einen
-        Teamlink mit diesem Namen und dieser Saison gibt; die Zeile bleibt bis zum Ende
-        gesperrt (FOR SHARE). So landet niemand unter einem Namen, den ein Admin gerade
-        umbenannt hat (``umbenennen`` sperrt die Links FOR UPDATE); sonst NichtEinloesbar.
         Mit ``code`` zaehlt dieselbe Transaktion die Einloesung (nur, solange die
         Einladung aktiv ist und noch zu diesem Team gehoert; sonst NichtEinloesbar).
-        Ist die Person schon im Team, aendert sich nichts und nichts wird gezaehlt:
-        ``(vorhandene Mitgliedschaft, False)``. Gleichzeitige Beitritte derselben
-        Person laufen auf den eindeutigen Schluessel und zaehlen einmal.
+        Gibt es fuer Konto und ``code`` eine offene Team-Einladung (GLOSSARY.md), ist die
+        Einloesung schon gezaehlt: Die Transaktion loescht die Zeile, statt zu zaehlen,
+        und Ablauf und Zaehler der Einladung zaehlen nicht mehr. Die Einladung muss es
+        noch geben, eingeschaltet und zu diesem Team gehoerig (sonst NichtEinloesbar, die
+        Zeile bleibt).
+        Ist die Person schon im Team, wird nichts gezaehlt und eine offene Zeile zu
+        diesem Code geloescht: ``(vorhandene Mitgliedschaft, False)``. Gleichzeitige
+        Beitritte derselben Person laufen auf den eindeutigen Schluessel und zaehlen
+        hoechstens einmal. Zaehlt die Einladung nicht mehr, weil ein gleichzeitiger
+        Beitritt derselben Person die letzte Einloesung oder die Zeile genommen hat, ist
+        das ebenfalls "schon dabei".
         """
         try:
             with self.db.get_session() as session:
                 vorhanden = self._mitgliedschaft(session, konto, team_name, saison)
                 if vorhanden is not None:
+                    if code is not None:
+                        self._offene_verbrauchen(session, konto, code, heute)
                     return vorhanden, False
-                if code is not None and not self._einloesung_zaehlen(
-                    session, code, team_name, saison, heute
-                ):
-                    raise NichtEinloesbar()
-                if (
-                    code is None
-                    and nur_mit_link
-                    and not self._link_da(session, team_name, saison)
-                ):
-                    raise NichtEinloesbar()
+                if code is not None:
+                    if self._offene_verbrauchen(session, konto, code, heute):
+                        gilt = self._link_gilt(session, code, team_name, saison)
+                    else:
+                        gilt = self._einloesung_zaehlen(
+                            session, code, team_name, saison, heute
+                        )
+                    if not gilt:
+                        raise NichtEinloesbar()
                 nummer = self._naechste_nummer(session, team_name, saison)
                 eingefuegt = session.execute(
                     pg_insert(TeamMitgliedschaftZeile)
@@ -270,7 +275,7 @@ class TeamRepository:
                     .returning(TeamMitgliedschaftZeile.id)
                 ).scalar_one_or_none()
                 if eingefuegt is None:
-                    # Rollt Zaehler und Einloesung dieser Transaktion zurueck.
+                    # Rollt Zaehler, Einloesung und offene Zeile dieser Transaktion zurueck.
                     raise _SchonDabei()
                 return (
                     Mitgliedschaft(
@@ -283,9 +288,11 @@ class TeamRepository:
                     ),
                     True,
                 )
-        except _SchonDabei:
+        except (_SchonDabei, NichtEinloesbar):
+            # Die Transaktion ist zurueckgerollt: nichts gezaehlt, keine offene Zeile
+            # geloescht. Neu gelesen, was inzwischen feststeht.
             vorhanden = self.mitgliedschaft(konto, team_name, saison)
-            if vorhanden is None:  # pragma: no cover - gleich wieder verlassen
+            if vorhanden is None:
                 raise NichtEinloesbar()
             return vorhanden, False
 
@@ -307,15 +314,35 @@ class TeamRepository:
         return ergebnis.rowcount == 1
 
     @staticmethod
-    def _link_da(session, team_name: str, saison: str) -> bool:
+    def _offene_verbrauchen(session, konto: str, code: str, heute: date) -> bool:
+        """Loescht die offene Einladung; True, wenn sie noch galt."""
+        gueltig_bis = session.execute(
+            delete(OffeneTeamEinladungZeile)
+            .where(
+                OffeneTeamEinladungZeile.konto_kennung == konto,
+                OffeneTeamEinladungZeile.code == code,
+            )
+            .returning(OffeneTeamEinladungZeile.gueltig_bis)
+        ).scalar_one_or_none()
+        return gueltig_bis is not None and gueltig_bis >= heute
+
+    @staticmethod
+    def _link_gilt(session, code, team_name: str, saison: str) -> bool:
+        """
+        Die Einladung zur offenen Zeile: noch da, eingeschaltet und zu diesem Team. Die Zeile
+        bleibt bis zum Ende gesperrt (FOR SHARE), damit niemand unter einem Namen
+        landet, den ein Admin gerade umbenennt (``umbenennen`` sperrt FOR UPDATE).
+        """
         return (
             session.execute(
                 select(EinladungZeile.id)
                 .where(
+                    EinladungZeile.code == code,
                     EinladungZeile.team_name == team_name,
                     EinladungZeile.team_saison == saison,
+                    EinladungZeile.abgeschaltet.is_(False),
+                    mit_nachweis(),
                 )
-                .limit(1)
                 .with_for_update(read=True)
             ).first()
             is not None
@@ -691,8 +718,8 @@ class TeamRepository:
 
     def konten_loeschen(self, kennungen: Sequence[str]) -> int:
         """
-        Loescht alle Mitgliedschaften und die Antwort auf "Team öffentlich am Namen
-        zeigen" dieser Konten, etwa nachdem die Loeschfrist nie benutzte Konten aus dem
+        Loescht alle Mitgliedschaften, offenen Team-Einladungen und die Antwort auf "Team
+        öffentlich am Namen zeigen" dieser Konten, etwa nachdem die Loeschfrist nie benutzte Konten aus dem
         Realm entfernt hat. Gibt die Zahl der geloeschten Mitgliedschaften zurueck.
         """
         if not kennungen:
@@ -704,11 +731,8 @@ class TeamRepository:
                     TeamMitgliedschaftZeile.konto_kennung.in_(menge)
                 )
             ).rowcount
-            session.execute(
-                delete(TeamOeffentlichZeile).where(
-                    TeamOeffentlichZeile.konto_kennung.in_(menge)
-                )
-            )
+            for tabelle in (TeamOeffentlichZeile, OffeneTeamEinladungZeile):
+                session.execute(delete(tabelle).where(tabelle.konto_kennung.in_(menge)))
             return anzahl
 
     # --- Oeffentlich am Namen ------------------------------------------------

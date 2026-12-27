@@ -25,6 +25,7 @@ from infrastructure.database.models import (
     UpdateMailEinwilligungZeile,
     AbzeichenSichtbarkeitZeile,
     EinstellungZeile,
+    OffeneTeamEinladungZeile,
     TeamMitgliedschaftZeile,
     TeamOeffentlichZeile,
     Art9EinwilligungZeile,
@@ -445,6 +446,11 @@ def spuren(datenbank, einwuerfe):
                 zeigen=True,
                 einwilligung_kennung="team-oeffentlich-2026-11-25",
                 beantwortet_am=datetime.now(timezone.utc),
+            )
+        )
+        s.add(
+            OffeneTeamEinladungZeile(
+                konto_kennung=PERSON, code="Code123", gueltig_bis=date(2026, 12, 9)
             )
         )
         s.add(

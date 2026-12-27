@@ -3,17 +3,18 @@ Einladungen (#429). Verwalten duerfen nur Admins; pruefen und einloesen darf jed
 Person ohne Anmeldung, die den Link hat (BFF/Proxy/EndpointPolicy.cs). Was gespeichert
 wird und was nicht: services/einladung_service.py.
 
-Teams (services/team_service.py): Teamfelder an der Einladung, das Team in /pruefen,
-die Mitgliedschaft beim Einloesen nur mit Einwilligung und /beitreten fuer
-Angemeldete. Ohne wirksamen Schalter teams werden Teamfelder ignoriert und /pruefen
-liefert kein Team.
+Teams (services/team_service.py): Teamfelder an der Einladung, das Team in /pruefen
+und /beitreten fuer Angemeldete; die Mitgliedschaft entsteht nur dort, nie beim
+Einloesen. Nach der Anmeldung fragt /api/v1/teams/offene-einladungen nach dem Team
+(api/v1/teams.py). Ohne wirksamen Schalter teams werden Teamfelder ignoriert und
+/pruefen liefert kein Team.
 """
 
 import asyncio
 import re
 import uuid
 from datetime import date, timedelta
-from typing import List, Literal, Optional
+from typing import Any, List, Literal, Optional
 
 from fastapi import (
     APIRouter,
@@ -97,6 +98,7 @@ from services.team_service import (
     SaisonUnbekannt,
     Team,
     TeamNameVergeben,
+    TeamInfo,
     TeamNichtGefunden,
     TeamService,
     TeamsAus,
@@ -558,44 +560,13 @@ class EinloesenRequest(CodeRequest):
     vorname: Optional[str] = Field(None, max_length=NAME_MAX)
     nachname: Optional[str] = Field(None, max_length=NAME_MAX)
 
-    # Knopf "Ja, speichert, dass ich im Team X bin": nur dann entsteht eine
-    # Mitgliedschaft, und nur, wenn das Konto neu angelegt wird.
-    team_einwilligung: bool = False
-    # Zweite Frage "Team öffentlich am Namen zeigen"; wirkt nur mit team_einwilligung
-    # und wirksamem Schalter teams_oeffentlich.
-    team_oeffentlich: bool = False
-    # Kennungen der Wortlaute, die die Seite gezeigt hat (aus /pruefen). Gespeichert
-    # wird die gezeigte Kennung, nicht die aktuelle: Hat sich der Wortlaut inzwischen
-    # geaendert, bleibt nachweisbar, welchem Text die Person zugestimmt hat. Pflicht,
-    # sobald die jeweilige Einwilligung gegeben wird; unbekannt: 422.
-    team_einwilligung_kennung: Optional[str] = Field(
-        None, max_length=KENNUNG_MAX, validate_default=True
-    )
-    team_oeffentlich_kennung: Optional[str] = Field(
-        None, max_length=KENNUNG_MAX, validate_default=True
-    )
-
-    @field_validator("team_einwilligung_kennung")
-    @classmethod
-    def _einwilligung_kennung(
-        cls, wert: Optional[str], info: ValidationInfo
-    ) -> Optional[str]:
-        if info.data.get("team_einwilligung") and wert not in EINWILLIGUNG_GELTEND:
-            raise ValueError("Unbekannter Wortlaut")
-        return wert
-
-    @field_validator("team_oeffentlich_kennung")
-    @classmethod
-    def _oeffentlich_kennung(
-        cls, wert: Optional[str], info: ValidationInfo
-    ) -> Optional[str]:
-        if (
-            info.data.get("team_einwilligung")
-            and info.data.get("team_oeffentlich")
-            and wert not in OEFFENTLICH_WORTLAUTE
-        ):
-            raise ValueError("Unbekannter Wortlaut")
-        return wert
+    # Angenommen und ignoriert: Vom Service Worker zwischengespeicherte aeltere
+    # Frontends senden die Team-Antwort noch mit. Beim Einloesen wird zum Team nichts
+    # gespeichert, deshalb ohne Pruefung (kein 422, auch mit veralteter Kennung).
+    team_einwilligung: Any = None
+    team_oeffentlich: Any = None
+    team_einwilligung_kennung: Any = None
+    team_oeffentlich_kennung: Any = None
 
     @field_validator("vorname", "nachname")
     @classmethod
@@ -883,6 +854,31 @@ async def team_duell_einstellen(
     )
 
 
+def team_pruefen_response(info: TeamInfo, oeffentlich: bool) -> TeamPruefenResponse:
+    """Was die Frage "Ins Team?" braucht, fuer /pruefen und die offenen Einladungen."""
+    team = info.team
+    return TeamPruefenResponse(
+        name=team.name,
+        motiv=team.motiv,
+        motiv_name=motiv_name(team.motiv),
+        saison=team.saison,
+        art=team.art,
+        mitglieder=info.mitglieder,
+        naechste_nummer=info.naechste_nummer,
+        eigene_nummer=info.eigene_nummer,
+        einwilligung_kennung=EINWILLIGUNG_KENNUNG,
+        einwilligung_text=EINWILLIGUNG_WORTLAUTE[EINWILLIGUNG_KENNUNG].format(
+            team=team.name
+        ),
+        knopf_ja=KNOPF_JA.format(team=team.name),
+        knopf_nein=KNOPF_NEIN,
+        oeffentlich_kennung=OEFFENTLICH_KENNUNG if oeffentlich else None,
+        oeffentlich_text=(
+            OEFFENTLICH_WORTLAUTE[OEFFENTLICH_KENNUNG] if oeffentlich else None
+        ),
+    )
+
+
 @router.post("/pruefen", response_model=PruefenResponse)
 async def einladung_pruefen(
     request: CodeRequest,
@@ -917,30 +913,9 @@ async def einladung_pruefen(
     info = service.team_info(request.code, konto)
     if info is None:
         return PruefenResponse(einloesbar=einloesbar)
-    oeffentlich = service.teams.oeffentlich_wirksam()
-    team = info.team
     return PruefenResponse(
         einloesbar=einloesbar,
-        team=TeamPruefenResponse(
-            name=team.name,
-            motiv=team.motiv,
-            motiv_name=motiv_name(team.motiv),
-            saison=team.saison,
-            art=team.art,
-            mitglieder=info.mitglieder,
-            naechste_nummer=info.naechste_nummer,
-            eigene_nummer=info.eigene_nummer,
-            einwilligung_kennung=EINWILLIGUNG_KENNUNG,
-            einwilligung_text=EINWILLIGUNG_WORTLAUTE[EINWILLIGUNG_KENNUNG].format(
-                team=team.name
-            ),
-            knopf_ja=KNOPF_JA.format(team=team.name),
-            knopf_nein=KNOPF_NEIN,
-            oeffentlich_kennung=OEFFENTLICH_KENNUNG if oeffentlich else None,
-            oeffentlich_text=(
-                OEFFENTLICH_WORTLAUTE[OEFFENTLICH_KENNUNG] if oeffentlich else None
-            ),
-        ),
+        team=team_pruefen_response(info, service.teams.oeffentlich_wirksam()),
     )
 
 
@@ -957,9 +932,9 @@ async def einladung_einloesen(
     Legt das Konto mit Vor- und Nachname an; Keycloak schickt die Mail "Passwort
     festlegen". Gibt es zur
     Adresse schon ein Konto, ist die Antwort dieselbe: Ob eine Adresse ein Konto hat,
-    soll hier niemand herausfinden. X-User wird nicht gelesen. Mit
-    ``team_einwilligung`` entsteht die Mitgliedschaft im Team der Einladung, wenn
-    das Konto neu angelegt wird; die Antwort sagt darueber nichts.
+    soll hier niemand herausfinden. X-User wird nicht gelesen. Traegt die Einladung ein
+    Team, haengt nur an einem neu angelegten Konto die offene Team-Einladung; die
+    Antwort ist in beiden Faellen gleich.
     """
     if await einladung_rate_limiter.is_rate_limited(derive_client_key(http_request)):
         raise HTTPException(status_code=429, detail="Too many requests.")
@@ -971,10 +946,6 @@ async def einladung_einloesen(
             request.email,
             vorname=request.vorname,
             nachname=request.nachname,
-            team_einwilligung=request.team_einwilligung,
-            team_oeffentlich=request.team_oeffentlich and request.team_einwilligung,
-            team_einwilligung_kennung=request.team_einwilligung_kennung,
-            team_oeffentlich_kennung=request.team_oeffentlich_kennung,
         )
     except EinladungUngueltig:
         raise HTTPException(status_code=410, detail="Invitation not valid")
@@ -995,8 +966,8 @@ async def einladung_beitreten(
     """
     Angemeldet dem Team einer Einladung beitreten, nach dem Knopf "Ja, speichert,
     dass ich im Team X bin" (``einwilligung`` muss true sein). Neu: zaehlt gegen die
-    erlaubten Einloesungen. Schon dabei: ``neu`` false mit der vorhandenen Nummer,
-    nichts wird gezaehlt. Ein neues Konto entsteht hier nie. Das Rate-Limit zaehlt je
+    erlaubten Einloesungen, mit offener Team-Einladung nicht noch einmal. Schon
+    dabei: ``neu`` false mit der vorhandenen Nummer, nichts wird gezaehlt. Ein neues Konto entsteht hier nie. Das Rate-Limit zaehlt je
     Person, nicht je Anschluss (Saal-WLAN).
     """
     if await team_beitreten_rate_limiter.is_rate_limited(f"user:{user_id}"):

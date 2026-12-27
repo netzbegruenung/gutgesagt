@@ -408,10 +408,6 @@ class TestEinloesen:
             "neu@example.org",
             vorname=None,
             nachname=None,
-            team_einwilligung=False,
-            team_oeffentlich=False,
-            team_einwilligung_kennung=None,
-            team_oeffentlich_kennung=None,
         )
 
     def test_einloesen_mit_namen(self, client, service):
@@ -431,10 +427,6 @@ class TestEinloesen:
             "neu@example.org",
             vorname="Anna Maria",
             nachname="O'Beispiel-Muster",
-            team_einwilligung=False,
-            team_oeffentlich=False,
-            team_einwilligung_kennung=None,
-            team_oeffentlich_kennung=None,
         )
 
     @pytest.mark.parametrize(

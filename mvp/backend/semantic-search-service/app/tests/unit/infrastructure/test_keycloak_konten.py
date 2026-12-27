@@ -13,7 +13,7 @@ import httpx
 import pytest
 
 from infrastructure.keycloak_konten import KeycloakKonten
-from domain.interfaces.konten_im_realm import KontoErgebnis
+from domain.interfaces.konten_im_realm import AngelegtesKonto, KontoErgebnis
 
 pytestmark = pytest.mark.unit
 
@@ -70,7 +70,8 @@ def test_legt_konto_an_und_loest_passwort_mail_aus():
 
     ergebnis = _konten(keycloak).konto_anlegen("neu@example.org")
 
-    assert ergebnis is KontoErgebnis.ANGELEGT
+    assert ergebnis.ergebnis is KontoErgebnis.ANGELEGT
+    assert ergebnis.kennung == KONTO_ID
     assert keycloak.pfade() == [
         ("POST", "/realms/gutgesagt/protocol/openid-connect/token"),
         ("POST", "/admin/realms/gutgesagt/users"),
@@ -140,7 +141,8 @@ def test_ohne_erlaubte_anmelde_adresse_fuehrt_der_link_in_die_app():
         keycloak, app_client_id="gutgesagt", app_url="https://app.example.org/"
     ).konto_anlegen("neu@example.org")
 
-    assert ergebnis is KontoErgebnis.ANGELEGT
+    assert ergebnis.ergebnis is KontoErgebnis.ANGELEGT
+    assert ergebnis.kennung == KONTO_ID
     mails = [r for r in keycloak.anfragen if r.url.path.endswith("actions-email")]
     assert [m.url.params["redirect_uri"] for m in mails] == [
         "https://app.example.org/einladung/anmelden",
@@ -166,7 +168,7 @@ def test_vorhandenes_konto_bleibt_unberuehrt():
 
     ergebnis = _konten(keycloak).konto_anlegen("alt@example.org")
 
-    assert ergebnis is KontoErgebnis.VORHANDEN
+    assert ergebnis == AngelegtesKonto(KontoErgebnis.VORHANDEN)
     assert [p for p in keycloak.pfade() if "execute-actions" in p[1]] == []
 
 

@@ -13,6 +13,8 @@ import { probeLoeschen } from '../probieren/probe-speicher';
 import { BehaviorSubject, Observable, map, tap } from 'rxjs';
 import { ANLASS_PARAM, Anmeldeanlass } from './anmeldeanlass';
 import { meldetAnmeldung } from './sitzung';
+import { cacheVerwerfen } from './cache.interceptor';
+import { teamMerkerLoeschen } from '../einladung/team-merker';
 import { FunktionenService } from '../services/funktionen.service';
 
 export interface UserInfo {
@@ -165,6 +167,12 @@ export class AuthService {
     weggeklicktEntfernen();
     // „Zuletzt von dir genutzt“ gehört zu dieser Anmeldung (Jura 28.11.).
     zuletztGenutztEntfernen();
+    // Der Merker einer Einladung mit Team trägt einen bis zu drei Tage gültigen Code: Auf einem
+    // geteilten Gerät soll ihn die nächste Person nicht vorfinden.
+    teamMerkerLoeschen();
+    // Antworten des vorigen Kontos (meine Teams, eigene Beiträge) liegen bis zu fünf Minuten im
+    // Zwischenspeicher der Abfragen; ein anderer Reiter lädt beim Kontowechsel nicht neu.
+    cacheVerwerfen();
   }
 
   /** Verstecktes Formular als POST abschicken (verlässt die App); eigene Methode für Tests. */
