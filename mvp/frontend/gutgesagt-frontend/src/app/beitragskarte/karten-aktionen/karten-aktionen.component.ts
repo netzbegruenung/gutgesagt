@@ -13,6 +13,7 @@ import {
   SimpleChanges,
   computed,
   inject,
+  afterNextRender,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Clipboard } from '@angular/cdk/clipboard';
@@ -640,13 +641,31 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
         if (kennung && dank !== null) {
           this.injector.get(WegmarkenGeraetService).antwortGepostet();
         }
-        // Erledigte Aufgabe: Ist eine Umfragerunde dran, kommt die schmale Zeile dazu.
         if (dank !== null) {
-          this.injector.get(UmfrageService).aufgabeErledigt();
+          this.umfrageEinladen();
         }
       }
       this.cdr.markForCheck();
     });
+  }
+
+  /**
+   * „Ja, gepostet“ ist eine erledigte Aufgabe: Ist eine Umfragerunde dran, kommt die schmale
+   * Zeile dazu. Nicht für eine Karte im Blatt über einer Seite (Einwerfen, Fangkorb,
+   * Formular: mitten im Ablauf) und nicht, wenn die Karte schon weg ist (Seite verlassen,
+   * bevor der Server geantwortet hat).
+   */
+  private umfrageEinladen(): void {
+    const karte = this.host.nativeElement as HTMLElement;
+    if (!karte.isConnected || karte.closest('.cdk-overlay-container')) {
+      return;
+    }
+    if (this.injector.get(UmfrageService).aufgabeErledigt()) {
+      // Erst wenn die Zeile steht, gilt ihr scroll-padding-bottom: dann den Kasten darüber holen
+      afterNextRender(() => karte.querySelector('.kopiert-erfolg-rahmen')?.scrollIntoView?.({ block: 'nearest' }), {
+        injector: this.injector,
+      });
+    }
   }
 
   /**

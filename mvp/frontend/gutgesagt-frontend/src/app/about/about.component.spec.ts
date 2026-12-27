@@ -363,11 +363,14 @@ describe('AboutComponent - Deine Meinung', () => {
 
   it('mit Link: unverändert, im neuen Tab, ohne Referrer', () => {
     const link = 'https://umfrage.example.org/r?tool=gutgesagt';
+    const schreiben = spyOn(localStorage, 'setItem');
     const a = seite(link).querySelector<HTMLAnchorElement>('.feedback-kontakt [data-testid="umfrage-link"]')!;
     expect(a.getAttribute('href')).toBe(link);
     expect(a.rel).toBe('noopener noreferrer');
     expect(a.target).toBe('_blank');
     expect(a.textContent).toContain('Deine Meinung (2 Min.)');
+    // Der Aufbau schreibt nichts zur Umfrage
+    expect(schreiben.calls.allArgs().map(([name]) => name)).not.toContain('gutgesagt-umfrage-weggeklickt');
   });
 });
 

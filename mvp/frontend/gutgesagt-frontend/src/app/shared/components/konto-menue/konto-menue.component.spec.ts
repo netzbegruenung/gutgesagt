@@ -78,6 +78,7 @@ describe('KontoMenueComponent', () => {
   it('mit Link: „Deine Meinung“ direkt nach „Feedback“, unverändert, ohne Referrer', () => {
     const link = 'https://umfrage.example.org/r?tool=gutgesagt';
     const weggeklickt = spyOn(TestBed.inject(UmfrageService), 'weggeklickt');
+    const schreiben = spyOn(localStorage, 'setItem');
     TestBed.inject(HttpTestingController)
       .match((anfrage) => anfrage.url.endsWith('/api/v1/funktionen'))
       .forEach((anfrage) => anfrage.flush({ funktionen: {}, umfrage: { link, zeile: false, runde: null } }));
@@ -90,6 +91,8 @@ describe('KontoMenueComponent', () => {
     expect(eintrag.getAttribute('href')).toBe(link);
     expect(eintrag.rel).toBe('noopener noreferrer');
     expect(eintrag.target).toBe('_blank');
+    // Der Aufbau schreibt nichts zur Umfrage
+    expect(schreiben.calls.allArgs().map(([name]) => name)).not.toContain('gutgesagt-umfrage-weggeklickt');
     eintrag.addEventListener('click', (e) => e.preventDefault());
     eintrag.click();
     expect(weggeklickt).toHaveBeenCalledTimes(1);

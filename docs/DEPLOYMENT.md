@@ -217,6 +217,10 @@ A link to a survey outside the app; the app only knows the link (GLOSSARY.md,
 | `SEMANTIC_SEARCH_UMFRAGE_LINK` | unset | `https://` address of the survey, passed on unchanged (put no identifiers into it). Anything else counts as unset and logs a warning |
 | `SEMANTIC_SEARCH_UMFRAGE_ZEILE_VON` / `_BIS` | unset | First and last day (`YYYY-MM-DD`, German time) of the narrow line after „Ja, gepostet“. Both are needed, at most 35 days, otherwise the line stays off (warning in the log). The first day names the round a browser remembers: a new round needs a new first day. Not a date: the service does not start |
 
+Operating rule: the line should run **at most twice a year**; the code only enforces the 35 days.
+Outside the window nothing is stored in the browser, also not after a click on the link in the
+menu, on „Über Gut gesagt“ or in the help.
+
 Before setting the link: the survey exists and states its own privacy notice, and the privacy
 policy paragraphs have been legally reviewed (they appear with the link).
 

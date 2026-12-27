@@ -609,7 +609,7 @@ Was eine Person dem Team über Gut gesagt selbst mitteilt, über den Knopf „Fe
 _Avoid_: Kontaktformular, Rückmeldung (in `docs/VISION.md` die Rückmeldung zur Nutzungsstatistik der eigenen Beiträge), Ticket
 
 **Umfrage-Einladung**:
-Der leise Hinweis auf eine Nutzerumfrage außerhalb der App (Code `umfrage`): „Deine Meinung“ (2 Min.) im Profilmenü und neben „Feedback geben“ (Über-Seite, Hilfe), dazu in einem Zeitfenster von höchstens 35 Tagen (die Runde) eine schmale Zeile nach „Ja, gepostet“, höchstens einmal je Seitenaufruf und nach „✕“ oder Klick auf den Link in dieser Runde nicht wieder. Link und Fenster stehen in der Konfiguration; ohne Link ist nichts davon zu sehen. Kein Schalter, keine Zählung, die App gibt mit dem Link nichts mit. Anders als Feedback geht nichts an Gut gesagt.
+Der leise Hinweis auf eine Nutzerumfrage außerhalb der App (Code `umfrage`): „Deine Meinung“ (2 Min.) im Profilmenü und neben „Feedback geben“ (Über-Seite, Hilfe), dazu in einem Zeitfenster von höchstens 35 Tagen (die Runde) eine schmale Zeile nach „Ja, gepostet“, höchstens einmal je Seitenaufruf und nach „✕“ oder Klick auf den Link in dieser Runde nicht wieder. Ein Seiten- oder Kontowechsel nimmt sie weg, ohne etwas zu speichern; an Karten in einem Blatt über der Seite kommt sie nicht. Im Browser gemerkt wird nur, solange das Fenster läuft. Link und Fenster stehen in der Konfiguration; ohne Link ist nichts davon zu sehen. Kein Schalter, keine Zählung, die App gibt mit dem Link nichts mit. Anders als Feedback geht nichts an Gut gesagt.
 _Avoid_: Pop-up, Befragung in der App, Feedback (das ist der Knopf „Feedback“)
 
 **Suchrückmeldung**:

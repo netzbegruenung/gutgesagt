@@ -16,6 +16,7 @@ import { FunktionenService } from '../../services/funktionen.service';
 import { TEILEN_NAVIGATOR } from '../../shared/teilen.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
+import { UmfrageService } from '../../shared/umfrage/umfrage.service';
 import { GEPOSTET_FRAGE, GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK } from './gepostet-texte';
 import { RUECKKEHR_AB_MS, RUECKKEHR_LEUCHTEN_MS } from './kopiert-erfolg.component';
 
@@ -122,6 +123,28 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
     expect(usage.gepostetMelden).not.toHaveBeenCalled();
     // Ohne Konto keine Wegmarke und nichts im Browser (Jura 28.11.)
     expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).not.toHaveBeenCalled();
+  });
+
+  it('„Ja, gepostet“ ohne Konto ist eine erledigte Aufgabe (Einladung zur Umfrage), bei „nicht angeboten“ nicht', () => {
+    const aufgabe = spyOn(TestBed.inject(UmfrageService), 'aufgabeErledigt').and.returnValue(false);
+    document.body.appendChild(fixture.nativeElement);
+    schalter['gepostet_ohne_konto'].set(true);
+    usage.gepostetOhneKontoMelden.and.returnValue(of<MeldungOhneKontoErgebnis>('nicht_angeboten'));
+    kopieren();
+    jaTippen();
+    expect(aufgabe).not.toHaveBeenCalled();
+
+    const zweite = TestBed.createComponent(KartenAktionenComponent);
+    zweite.componentInstance.inhaltId = '223e4567-e89b-12d3-a456-426614174000';
+    zweite.componentInstance.kopierText = 'Ein anderer Text.';
+    document.body.appendChild(zweite.nativeElement);
+    usage.gepostetOhneKontoMelden.and.returnValue(of<MeldungOhneKontoErgebnis>('gezaehlt'));
+    zweite.componentInstance.kopieren();
+    zweite.detectChanges();
+    (zweite.nativeElement.querySelector('.ja-gepostet') as HTMLButtonElement).click();
+    expect(aufgabe).toHaveBeenCalledTimes(1);
+    zweite.nativeElement.remove();
+    fixture.nativeElement.remove();
   });
 
   it('Text statt Knopf: ein Doppeltipp zählt einmal, die Karte fragt danach nicht mehr', () => {

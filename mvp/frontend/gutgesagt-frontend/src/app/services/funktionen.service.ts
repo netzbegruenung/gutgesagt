@@ -31,7 +31,7 @@ export interface UmfrageAngabe {
   link: string;
   /** Ob heute die schmale Zeile nach einer erledigten Aufgabe stehen darf. */
   zeile: boolean;
-  /** Beginn des Zeitfensters (JJJJ-MM-TT): Daran erkennt der Browser die Runde. */
+  /** Beginn des laufenden Zeitfensters (JJJJ-MM-TT), daran erkennt der Browser die Runde; ohne Zeile null. */
   runde: string | null;
 }
 
@@ -83,6 +83,7 @@ export class FunktionenService {
   private abfrage: Observable<FunktionenAntwort['funktionen'] | null> | null = null;
   /** Zählt Wechsel der Anmeldung; eine Antwort von davor wird verworfen. */
   private anmeldung = 0;
+  private readonly wechsel = signal(0);
 
   /** Ob die Funktion an ist; als Signal, damit OnPush-Vorlagen beim Umschalten neu zeichnen. */
   an(name: string): Signal<boolean> {
@@ -113,6 +114,11 @@ export class FunktionenService {
       const liste = this.listen()[name];
       return Array.isArray(liste) ? liste : [];
     });
+  }
+
+  /** Wie oft die Anmeldung gewechselt hat: Was der vorigen Person galt, vergleicht damit. */
+  anmeldungen(): Signal<number> {
+    return this.wechsel.asReadonly();
   }
 
   /** Die Einladung zur Nutzerumfrage, null ohne Link; als Signal wie an(). */
@@ -175,6 +181,7 @@ export class FunktionenService {
     // Noch nie gefragt: nichts Veraltetes, die erste Abfrage kommt mit der neuen Anmeldung
     const gefragt = this.gefragtUm !== null || this.abfrage !== null;
     this.anmeldung++;
+    this.wechsel.set(this.anmeldung);
     if (!gefragt) {
       return;
     }

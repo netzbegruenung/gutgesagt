@@ -1173,17 +1173,36 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     it('dankt nicht und nimmt die Frage weg, wenn der Server sie inzwischen nicht mehr anbietet', () => {
       usage.gepostetBekannt.and.returnValue(true);
       usage.gepostetMelden.and.returnValue(of('nicht_angeboten' as const));
+      const aufgabe = spyOn(TestBed.inject(UmfrageService), 'aufgabeErledigt');
       kopieren();
 
       jaKnopf()!.click();
       fixture.detectChanges();
 
       expect(usage.gepostetMelden).toHaveBeenCalledWith('test-user', INHALT_ID);
+      expect(aufgabe).not.toHaveBeenCalled();
       expect(jaKnopf()).toBeNull();
       expect(dank()).toBe('');
       expect(snackBar.open).not.toHaveBeenCalled();
       // Nicht gezählt: keine Wegmarke „Erste Antwort gepostet“
       expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).not.toHaveBeenCalled();
+    });
+
+    it('in einem Blatt über der Seite kommt keine Einladung zur Umfrage (mitten im Ablauf)', () => {
+      usage.gepostetBekannt.and.returnValue(true);
+      usage.gepostetMelden.and.returnValue(of(3));
+      const aufgabe = spyOn(TestBed.inject(UmfrageService), 'aufgabeErledigt');
+      const blatt = document.createElement('div');
+      blatt.className = 'cdk-overlay-container';
+      document.body.appendChild(blatt);
+      blatt.appendChild(fixture.nativeElement);
+      kopieren();
+
+      jaKnopf()!.click();
+      fixture.detectChanges();
+
+      expect(aufgabe).not.toHaveBeenCalled();
+      blatt.remove();
     });
 
     it('scheitert das Zählen, steht der Knopf wieder bereit und ein zweites Tippen meldet erneut', () => {

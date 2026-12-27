@@ -78,6 +78,13 @@ describe('FunktionenService', () => {
     expect(umfrage()).toBeNull();
   });
 
+  it('anmeldungen(): zählt die Wechsel der Anmeldung', () => {
+    const wechsel = service.anmeldungen();
+    expect(wechsel()).toBe(0);
+    service.anmeldungGewechselt();
+    expect(wechsel()).toBe(1);
+  });
+
   it('liste(): ein älterer Server ohne Feld „listen“ ergibt eine leere Liste', () => {
     const woerter = service.liste('k_gruss');
     http.expectOne(URL).flush({ funktionen: { k_begruessung: true } });

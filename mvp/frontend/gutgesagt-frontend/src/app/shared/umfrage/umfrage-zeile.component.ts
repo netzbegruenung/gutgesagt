@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, ViewChild, inject } from '@angular/core';
 
 import { UMFRAGE_FRAGE, UmfrageService } from './umfrage.service';
 
@@ -15,11 +15,11 @@ import { UMFRAGE_FRAGE, UmfrageService } from './umfrage.service';
   template: `
     <div role="status">
       @if (umfrage.zeileSichtbar()) {
-        <div class="umfrage-zeile" data-testid="umfrage-zeile" (focusin)="herkunftMerken($event)">
+        <div #zeile class="umfrage-zeile" data-testid="umfrage-zeile" (focusin)="herkunftMerken($event)">
           <span class="frage">{{ frage }}</span>
           <a class="ziel" data-testid="umfrage-zeile-link" [href]="umfrage.link()" target="_blank"
-             rel="noopener noreferrer" (click)="umfrage.weggeklickt()">2 Min.<span class="cdk-visually-hidden"> Umfrage, öffnet in neuem Tab</span></a>
-          <button type="button" class="schliessen" aria-label="Hinweis schließen" (click)="schliessen()">
+             rel="noopener noreferrer" (click)="wegklicken()">2 Min.<span class="cdk-visually-hidden"> Umfrage, öffnet in neuem Tab</span></a>
+          <button type="button" class="schliessen" aria-label="Hinweis schließen" (click)="wegklicken()">
             <span aria-hidden="true">✕</span>
           </button>
         </div>
@@ -88,24 +88,32 @@ import { UMFRAGE_FRAGE, UmfrageService } from './umfrage.service';
           bottom: calc(max(var(--unterleiste-sichtbar, 0px), env(safe-area-inset-bottom, 0px)) + 14px);
         }
       }
-      /* Feste Leisten am Handy (Speichern im Formular, „Weiter“ im Häppchen): darüber */
-      @media (max-width: 599px) {
-        :host-context(body.hat-feste-leiste) .umfrage-zeile {
-          bottom: calc(var(--leiste-ueber-tastatur, 0px) + var(--unterleiste-sichtbar, 0px) + var(--feste-leiste-hoehe, 73px) + 14px);
-        }
-        :host-context(body:has(app-haeppchen .unten.klebt)) .umfrage-zeile {
-          bottom: calc(var(--unterleiste-sichtbar, 0px) + var(--haeppchen-leiste-hoehe, 76px) + 14px);
-        }
-      }
     `,
   ],
 })
-export class UmfrageZeileComponent {
+export class UmfrageZeileComponent implements OnDestroy {
   protected readonly umfrage = inject(UmfrageService);
   protected readonly frage = UMFRAGE_FRAGE;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  /** Wo der Fokus vor der Zeile war: Dorthin geht er nach „✕“, sonst fiele er auf <body> (WCAG 2.4.3). */
+  /** Wo der Fokus vor der Zeile war: Dorthin geht er beim Wegklicken, sonst fiele er auf <body> (WCAG 2.4.3). */
   private vorher: HTMLElement | null = null;
+  private beobachter: ResizeObserver | null = null;
+
+  /** Meldet, wie viel Platz die Zeile braucht (--umfrage-platz, styles.css), auch bei großer Schrift. */
+  @ViewChild('zeile') set zeile(element: ElementRef<HTMLElement> | undefined) {
+    this.platzVergessen();
+    if (element && typeof ResizeObserver !== 'undefined') {
+      const zeile = element.nativeElement;
+      this.beobachter = new ResizeObserver(() =>
+        document.documentElement.style.setProperty('--umfrage-platz', `${zeile.offsetHeight + 20}px`),
+      );
+      this.beobachter.observe(zeile);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.platzVergessen();
+  }
 
   protected herkunftMerken(ereignis: FocusEvent): void {
     const von = ereignis.relatedTarget;
@@ -114,11 +122,18 @@ export class UmfrageZeileComponent {
     }
   }
 
-  protected schliessen(): void {
+  /** „✕“ und der Link: merken, Zeile weg, Fokus zurück. */
+  protected wegklicken(): void {
     const fokusInZeile = this.host.nativeElement.contains(document.activeElement);
     this.umfrage.weggeklickt();
     if (fokusInZeile && this.vorher?.isConnected) {
       this.vorher.focus({ preventScroll: true });
     }
+  }
+
+  private platzVergessen(): void {
+    this.beobachter?.disconnect();
+    this.beobachter = null;
+    document.documentElement.style.removeProperty('--umfrage-platz');
   }
 }

@@ -52,6 +52,16 @@ describe('AppComponent', () => {
     expect(app.title).toEqual('Gut gesagt');
   });
 
+  it('bindet die Zeile zur Nutzerumfrage ein, mit leerem Status-Behälter, ohne etwas zu speichern', () => {
+    const schreiben = spyOn(localStorage, 'setItem');
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const status = fixture.nativeElement.querySelector('app-umfrage-zeile [role="status"]');
+    expect(status).not.toBeNull();
+    expect(status.textContent.trim()).toBe('');
+    expect(schreiben.calls.allArgs().map(([name]) => name)).not.toContain('gutgesagt-umfrage-weggeklickt');
+  });
+
   // Kopfknopf "Anmelden" fuer Anonyme: nicht auf /login* (#645) und /einladung* (BDK 05.12.)
   it('zeigt anonym auf den Einladungsseiten keinen Anmelden-Knopf im Kopf, abseits davon schon', () => {
     const fixture = TestBed.createComponent(AppComponent);

@@ -21,6 +21,7 @@ import {
   hilfeNachAnmeldung,
   hilfeOeffnen,
 } from './help-dialog.component';
+import { UMFRAGE_SCHLUESSEL, UmfrageService } from '../shared/umfrage/umfrage.service';
 import { SELBST_PRUEFEN } from '../shared/schreibregeln';
 import { VERHALTENSREGELN } from '../shared/leitbild';
 
@@ -660,5 +661,43 @@ describe('HelpDialogComponent mit Abschnitt (Rundgang 28.11.)', () => {
     const dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     hilfeOeffnen(dialog, HILFE_MITMACHEN);
     expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual({ abschnitt: HILFE_MITMACHEN });
+  });
+});
+
+describe('HelpDialogComponent: Deine Meinung', () => {
+  const LINK = 'https://umfrage.example.org/r?tool=gutgesagt';
+
+  function hilfe(link: string | null, weggeklickt = jasmine.createSpy('weggeklickt')): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [HelpDialogComponent, HttpClientTestingModule],
+      providers: [
+        provideRouter([]),
+        { provide: MatDialogRef, useValue: { close: () => undefined, afterClosed: () => new Subject<void>() } },
+        { provide: RundgangService, useValue: jasmine.createSpyObj<RundgangService>('RundgangService', ['starten']) },
+        { provide: AuthService, useValue: { getUserInfo: () => ({ isAuthenticated: false }) } },
+        { provide: UmfrageService, useValue: { link: signal(link), weggeklickt } },
+      ],
+    });
+    const fixture = TestBed.createComponent(HelpDialogComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('ohne Link kein Eintrag', () => {
+    expect(hilfe(null).textContent).not.toContain('Deine Meinung');
+  });
+
+  it('mit Link: unverändert, im neuen Tab, ohne Referrer; der Klick merkt, der Aufbau nicht', () => {
+    const schreiben = spyOn(localStorage, 'setItem');
+    const weggeklickt = jasmine.createSpy('weggeklickt');
+    const a = hilfe(LINK, weggeklickt).querySelector<HTMLAnchorElement>('[data-testid="umfrage-link"]')!;
+    expect(a.getAttribute('href')).toBe(LINK);
+    expect(a.rel).toBe('noopener noreferrer');
+    expect(a.target).toBe('_blank');
+    expect(weggeklickt).not.toHaveBeenCalled();
+    expect(schreiben.calls.allArgs().map(([name]) => name)).not.toContain(UMFRAGE_SCHLUESSEL);
+    a.addEventListener('click', (e) => e.preventDefault());
+    a.click();
+    expect(weggeklickt).toHaveBeenCalledTimes(1);
   });
 });

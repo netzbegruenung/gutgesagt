@@ -75,4 +75,35 @@ describe('UmfrageZeileComponent', () => {
     expect(seite.querySelector<HTMLElement>('.umfrage-zeile')!.offsetHeight).toBeGreaterThanOrEqual(52);
     seite.remove();
   });
+
+  it('nach Link oder „✕“ per Tastatur geht der Fokus dorthin zurück, wo er war', fakeAsync(() => {
+    for (const auswahl of ['a', 'button']) {
+      const vorher = document.createElement('button');
+      document.body.append(vorher, seite);
+      // Jeder Durchgang braucht eine neue Zeile
+      TestBed.resetTestingModule();
+      localStorage.removeItem(UMFRAGE_SCHLUESSEL);
+      const angabe = signal<UmfrageAngabe | null>({ link: LINK, zeile: true, runde: '2027-02-01' });
+      TestBed.configureTestingModule({
+        imports: [UmfrageZeileComponent],
+        providers: [{ provide: FunktionenService, useValue: { umfrage: () => angabe } }],
+      });
+      const neu = TestBed.createComponent(UmfrageZeileComponent);
+      document.body.append(neu.nativeElement);
+      TestBed.inject(UmfrageService).aufgabeErledigt();
+      neu.detectChanges();
+      const ziel = (neu.nativeElement as HTMLElement).querySelector<HTMLElement>(auswahl)!;
+      ziel.addEventListener('click', (e) => e.preventDefault());
+      vorher.focus();
+      ziel.focus();
+      // Ohne Fensterfokus feuert headless kein focusin: selbst auslösen
+      ziel.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: vorher }));
+      ziel.click();
+      expect(document.activeElement).withContext(auswahl).toBe(vorher);
+      tick();
+      vorher.remove();
+      neu.nativeElement.remove();
+      seite.remove();
+    }
+  }));
 });

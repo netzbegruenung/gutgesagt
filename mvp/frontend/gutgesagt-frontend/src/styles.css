@@ -1395,7 +1395,8 @@ html.vt-weniger::view-transition-new(root) {
 /*
  * Zeile zur Nutzerumfrage (shared/umfrage/umfrage-zeile.component.ts): Solange sie steht, ist
  * unter der Seite Platz dafür, damit sie am Ende nichts verdeckt, per Tastatur Angesprungenes
- * bleibt darüber (WCAG 2.4.11), und Meldungen, Rundgang-Angebot und Setzling rücken hoch.
+ * bleibt darüber (WCAG 2.4.11), und Meldungen, Rundgang-Angebot, Setzling und Meilenstein-Karte rücken hoch.
+ * Die Zeile misst ihren Platz selbst (auch bei großer Schrift), 72px gilt bis dahin.
  */
 html:has(app-umfrage-zeile .umfrage-zeile) {
     --umfrage-platz: 72px;
@@ -1411,6 +1412,7 @@ html:has(app-umfrage-zeile .umfrage-zeile) .mat-mdc-snack-bar-container {
 }
 
 html:has(app-umfrage-zeile .umfrage-zeile) app-rundgang-angebot .angebot,
-html:has(app-umfrage-zeile .umfrage-zeile) app-punkteflug .setzling {
+html:has(app-umfrage-zeile .umfrage-zeile) app-punkteflug .setzling,
+html:has(app-umfrage-zeile .umfrage-zeile) app-wegmarke-moment:not(.oben) {
     margin-bottom: var(--umfrage-platz);
 }
