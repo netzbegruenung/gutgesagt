@@ -1,3 +1,4 @@
+import { UmfrageService } from '../shared/umfrage/umfrage.service';
 import { Signal, signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ViewportScroller } from '@angular/common';
@@ -2669,8 +2670,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 26. Dezember 2026', () => {
-    expect(stand(seite())).toBe('26. Dezember 2026');
+  it('Stand: 27. Dezember 2026', () => {
+    expect(stand(seite())).toBe('27. Dezember 2026');
   });
 
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {
@@ -3548,5 +3549,38 @@ describe('DatenschutzComponent - Übungen einreichen', () => {
 
   it('ohne Schalter und Einreichungen nennt der Punkte-Absatz keine Übungen', () => {
     expect(abschnittIn(seiteMit(false, false), 'Punkte')).not.toContain('freigegebenen Übungen');
+  });
+});
+
+describe('Datenschutzerklärung: Einladung zur Nutzerumfrage (§ 25 TDDDG)', () => {
+  function seiteMit(link: string | null): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: UmfrageService, useValue: { link: signal(link) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('ohne Link kein Absatz', () => {
+    const seite = seiteMit(null);
+    expect(seite.querySelector('[data-testid="dse-umfrage"]')).toBeNull();
+    expect(seite.querySelector('[data-testid="dse-umfrage-geraet"]')).toBeNull();
+  });
+
+  it('mit Link: Eintrag erst nach dem Klick, keine Angaben mit dem Link, nichts von „anonym“', () => {
+    const seite = seiteMit('https://umfrage.example.org/r');
+    const geraet = abschnittIn(seite, 'Weitere Einträge').replace(/\s+/g, ' ');
+    expect(geraet).toContain('„gutgesagt-umfrage-weggeklickt“');
+    expect(geraet).toContain('Vorher speichern wir dafür nichts.');
+    const link = seite.querySelector('[data-testid="dse-umfrage"]')!.textContent!.replace(/\s+/g, ' ');
+    expect(link).toContain('Die App gibt dabei keine Angaben über dich mit');
+    expect(link + geraet.slice(geraet.indexOf('Schließt du die Zeile'), geraet.indexOf('Dein Profilbild'))).not.toContain('anonym');
   });
 });

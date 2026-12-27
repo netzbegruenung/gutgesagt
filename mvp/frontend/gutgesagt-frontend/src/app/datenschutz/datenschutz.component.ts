@@ -35,6 +35,7 @@ import {
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, NAV_HINWEISE_MERKER, RUNDGANG_ANGEBOT_MERKER, RICHTUNG_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FunktionenService } from '../services/funktionen.service';
+import { UmfrageService } from '../shared/umfrage/umfrage.service';
 import { SORTIERRUNDE_NAME } from '../sortierrunde/sortierrunde-texte';
 import { AuthService } from '../auth/auth.service';
 import { WiderrufbarComponent } from '../einwilligung/widerrufbar.component';
@@ -56,6 +57,8 @@ import { KURZFASSUNG, KURZFASSUNG_SCHLUSS, KurzfassungSatz, kurzfassungFertig } 
 export class DatenschutzComponent {
   readonly VEREIN = LEGAL_ENTITY;
   private readonly funktionen = inject(FunktionenService);
+  /** Die Absätze zur Einladung zur Nutzerumfrage stehen nur mit Link in der Konfiguration. */
+  readonly umfrageLink = inject(UmfrageService).link;
   /**
    * Angemeldet? null, solange die App es noch nicht weiß: dann steht im Kasten
    * „Einwilligung widerrufen“ weder Knopf noch Anmeldehinweis. Folgt dem Stand, ohne Neuladen.

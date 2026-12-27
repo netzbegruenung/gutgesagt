@@ -826,6 +826,12 @@ bewerten** (8.7).
 - **Daten:** Text, freiwillige Kontaktangabe, Tag; keine Kennung (`LK:239-243`).
 - **Frist:** 180 Tage (`LK:245-248`).
 - **Risiko:** gering; Freitext ungefiltert (`DSE:789-790`).
+- **Einladung zur Nutzerumfrage (Entwurf; nur mit hinterlegtem Link):** Die App verlinkt eine
+  Umfrage außerhalb der App, unverändert und mit `rel="noopener noreferrer"`: keine Kennung, kein
+  Team, keine Rolle, kein Referrer, keine Zählung der Klicks. Im Browser entsteht erst nach „✕“
+  oder Klick auf den Link `gutgesagt-umfrage-weggeklickt` mit dem ersten Tag der Runde (§ 25 Abs. 2
+  Nr. 2 TDDDG, Prüfung offen). Was die Umfrage selbst verarbeitet, ist vor dem Einschalten eigens zu
+  klären (Verantwortliche, Werkzeug, Angaben wie die IP-Adresse).
 
 #### V15 Einladungen
 

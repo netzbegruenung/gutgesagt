@@ -207,6 +207,19 @@ Check after setting the variables: switch on `update_mail` on the test system, t
 per Mail“ in the privacy settings, send a test from `/admin/update-mail` and click its
 unsubscribe link.
 
+### 📋 Invitation to the user survey
+
+A link to a survey outside the app; the app only knows the link (GLOSSARY.md,
+„Umfrage-Einladung“). No switch and nothing in the database. Without a link nothing is visible.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SEMANTIC_SEARCH_UMFRAGE_LINK` | unset | `https://` address of the survey, passed on unchanged (put no identifiers into it). Anything else counts as unset and logs a warning |
+| `SEMANTIC_SEARCH_UMFRAGE_ZEILE_VON` / `_BIS` | unset | First and last day (`YYYY-MM-DD`, German time) of the narrow line after „Ja, gepostet“. Both are needed, at most 35 days, otherwise the line stays off (warning in the log). The first day names the round a browser remembers: a new round needs a new first day. Not a date: the service does not start |
+
+Before setting the link: the survey exists and states its own privacy notice, and the privacy
+policy paragraphs have been legally reviewed (they appear with the link).
+
 ### 🎚 Schalter: upper bound and admin value (#708)
 
 **Since the switch-over of 27.11.2026** there are only 4 packages (`teams`,

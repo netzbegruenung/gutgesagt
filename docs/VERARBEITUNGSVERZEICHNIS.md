@@ -314,6 +314,10 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Empfänger:** Admins.
 - **Fristen:** LK „Feedback“.
 - **TOM:** DSFA V14.
+- **Einladung zur Nutzerumfrage (Entwurf; nur mit hinterlegtem Link):** Link zu einer Umfrage
+  außerhalb der App, ohne Angaben zur Person und ohne Referrer; die Umfrage selbst gehört nicht
+  zu dieser Tätigkeit. Im Browser nach „✕“ oder Klick auf den Link nur der erste Tag der
+  Umfragerunde (LK „Fristen“, § 25 Abs. 2 Nr. 2 TDDDG, Prüfung offen); nichts geht an den Server.
 
 ### T9a Suchrückmeldung (Entwurf 30.11.2026)
 
