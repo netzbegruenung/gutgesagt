@@ -446,6 +446,25 @@ var app = builder.Build();
 // without the Secure flag, browsers reject them, and the Keycloak callback fails correlation.
 app.UseForwardedHeaders();
 
+// Schutz-Header an jeder Antwort des BFF, auch an 401, 403, Umleitungen und dem, was YARP vom
+// Suchdienst durchreicht: nicht einrahmbar (Klicks unterschieben), kein Raten des Inhaltstyps,
+// nach aussen nur die Herkunft als Referrer. Dieselben vier setzt der nginx des Frontends
+// (nginx.conf). OnStarting, damit sie auch gelten, wenn eine spaetere Stufe die Antwort schreibt.
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        var kopf = context.Response.Headers;
+        kopf["X-Frame-Options"] = "DENY";
+        kopf["Content-Security-Policy"] = "frame-ancestors 'none'";
+        kopf["X-Content-Type-Options"] = "nosniff";
+        kopf["Referrer-Policy"] = "strict-origin";
+        return Task.CompletedTask;
+    });
+
+    await next();
+});
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -474,7 +493,9 @@ app.Use(async (context, next) =>
         logger.LogError(ex, "UriFormatException caught for {Method}", context.Request.Method);
 
         context.Response.StatusCode = 502;
-        await context.Response.WriteAsync($"Proxy configuration error: {ex.Message}");
+        // Fester Text: Der Ausnahmetext nennt die Adresse, die nicht zu lesen war, und gehoert
+        // ins Protokoll, nicht in die Antwort.
+        await context.Response.WriteAsync("Proxy configuration error");
     }
     catch (Exception ex)
     {
@@ -587,11 +608,31 @@ app.MapGet("/api/check-session", (HttpContext context, ILogger<Program> logger) 
 // einer Betriebsart-Variablen statt an der Endpunkt-Definition. Er gilt jetzt in beiden
 // Modi -- die Anmeldung selbst kommt entweder von Keycloak oder von der
 // Direktanmeldung, aber ob sie noetig ist, entscheidet allein EndpointPolicy.
+//
+// Davor steht die Herkunftspruefung: Was etwas aendert (alles ausser GET, HEAD, OPTIONS), geht
+// nur weiter, wenn es aus der eigenen App kommt (EigeneHerkunft). Das Anmelde-Cookie reist im
+// Keycloak-Betrieb mit SameSite=None auch mit Anfragen fremder Seiten, und der Suchdienst
+// liest einen Koerper ohne Content-Type als JSON; ohne diese Pruefung konnte eine fremde Seite
+// im Namen eines angemeldeten Besuchers schreiben. 403 statt 401: Anmelden hilft hier nicht.
 app.MapReverseProxy(proxyPipeline =>
 {
     proxyPipeline.UseAuthorization();
     proxyPipeline.Use(async (context, next) =>
     {
+        if (!context.RequestServices.GetRequiredService<EigeneHerkunft>().ErlaubtOderNurLesend(context.Request))
+        {
+            // Ohne Pfad (Eingabe, #422). Origin und Host, damit eine Fehlkonfiguration
+            // (FRONTEND_URL, Proxy schreibt den Host um) im Log erkennbar ist.
+            context.RequestServices.GetRequiredService<ILogger<Program>>().LogWarning(
+                "Proxied {Method} rejected: foreign origin {Origin} for host {Host}",
+                AuthController.FuerLog(context.Request.Method),
+                AuthController.FuerLog(context.Request.Headers.Origin.ToString()),
+                AuthController.FuerLog(context.Request.Host.Value));
+            context.Response.StatusCode = 403;
+            await context.Response.WriteAsync("Foreign origin");
+            return;
+        }
+
         // Request.Path ist der Pfad ohne Query-String, und EndpointPolicy matcht auf
         // Praefix an einer Segmentgrenze. Das bisherige Contains haette bei einem
         // angehaengten "?next=/api/v1/search/" den Gate geoeffnet.

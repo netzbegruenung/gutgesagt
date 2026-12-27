@@ -8,17 +8,20 @@ import { expect, test } from './fixtures';
  * (E2E_BASE_URL). Legt nichts an.
  *
  * Geprüft wird, was die Seite schickt und zeigt:
- * - neu einlösen mit „Ja“: Kasten mit Nummer, „Ja“ geht beim Anlegen mit, nach Mail und
- *   Anmeldung zurück auf /einladung mit „Neu in deiner Sammlung … Nr. N“, Team unter „Meine Teams“;
- * - neu einlösen mit „Nein“: `team_einwilligung` false, keine Mitgliedschaft, kein Merker;
- * - ohne Wahl kein Anlegen (nichts vorausgewählt);
+ * - neu einlösen: ohne Konto keine Frage, nur der Hinweis auf später, keine Teamfelder in der
+ *   Anfrage, der Merker trägt nur den Code; nach Mail und Anmeldung zurück auf
+ *   /einladung mit der Frage, erst „Ja“ macht Mitglied („Neu in deiner Sammlung … Nr. N“,
+ *   Team unter „Meine Teams“);
+ * - in einem anderen Browser (ohne Merker) fragt die App nach der Anmeldung selbst: Am neuen
+ *   Konto liegt die offene Team-Einladung;
+ * - dasselbe mit „Nein“ nach der Anmeldung: keine Mitgliedschaft, Merker weg;
  * - angemeldet beitreten, zweimal = „Du bist schon dabei“ ohne zweiten Beitritt;
  * - „Team verlassen“ mit Rückfrage löscht sofort, die Karte lädt selbst nach;
  * - Schalter teams aus: die Seite wie vor den Teams, ohne Teamfelder in der Anfrage;
  *   vorhandene Mitgliedschaften stehen weiter unter „Meine Teams“ und lassen sich verlassen;
  * - Schalter teams_oeffentlich aus: keine zweite Frage, kein Umschalter in „Meine Teams“;
- * - Team nach Gruppe: der Satz zur Zustimmung der Gruppe direkt über der Frage, neu und
- *   angemeldet; bei einem Team nach Anlass, Ort oder Saison nicht.
+ * - Team nach Gruppe: der Satz zur Zustimmung der Gruppe direkt über der Frage (angemeldet);
+ *   bei einem Team nach Anlass, Ort oder Saison nicht.
  */
 const CODE = 'E2eTeamCode_42';
 const TEAM = { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026' };
@@ -26,6 +29,7 @@ const KENNUNG = 'team-2026-11-28';
 const KNOPF_JA = `Ja, speichert, dass ich im Team ${TEAM.name} bin`;
 const KNOPF_NEIN = 'Nein, ohne Team weiter';
 const MERKER = 'gutgesagt-einladung-team';
+const OFFENE = '/api/v1/teams/offene-einladungen';
 /** Schon im Team, bevor der Test beginnt (andere Konten): die nächste Nummer ist 4. */
 const ANDERE = 3;
 /** Team nach Gruppe (Teamart „gruppe“): Name der Gruppe und der Satz über der Frage. */
@@ -52,6 +56,8 @@ interface Stand {
   einloesen: Array<Record<string, unknown>>;
   beitreten: Array<Record<string, unknown>>;
   verlassen: string[];
+  /** Am Konto "neu-konto" liegt die offene Team-Einladung. */
+  offen: boolean;
 }
 
 function eigene(stand: Stand): Mitgliedschaft | undefined {
@@ -99,6 +105,7 @@ async function ohneStack(page: Page, start: Partial<Stand> = {}): Promise<Stand>
     einloesen: [],
     beitreten: [],
     verlassen: [],
+    offen: false,
     ...start,
   };
   await page.route('**/api/**', (anfrage: Route) => {
@@ -148,10 +155,8 @@ async function ohneStack(page: Page, start: Partial<Stand> = {}): Promise<Stand>
     if (pfad === '/api/v1/einladungen/einloesen') {
       const body = anfrage.request().postDataJSON();
       stand.einloesen.push(body);
-      // Neues Konto "neu-konto"; Mitglied nur nach "Ja" und bei wirksamem Schalter
-      if (stand.teamsAn && body.team_einwilligung === true) {
-        mitgliedWerden(stand, 'neu-konto');
-      }
+      // Neues Konto "neu-konto"; hier entsteht nie eine Mitgliedschaft, nur die offene Einladung
+      stand.offen = stand.teamsAn;
       return anfrage.fulfill({ status: 202, json: { success: true } });
     }
     if (pfad === '/api/v1/einladungen/beitreten') {
@@ -160,9 +165,20 @@ async function ohneStack(page: Page, start: Partial<Stand> = {}): Promise<Stand>
       if (!angemeldet) return anfrage.fulfill({ status: 401, json: {} });
       if (!stand.teamsAn) return anfrage.fulfill({ status: 404, json: {} });
       if (body.einwilligung !== true) return anfrage.fulfill({ status: 422, json: {} });
+      if (stand.konto === 'neu-konto') stand.offen = false;
       const vorhanden = eigene(stand);
       const m = vorhanden ?? mitgliedWerden(stand, stand.konto!);
       return anfrage.fulfill({ json: { team: TEAM, nummer: m.nummer, neu: !vorhanden } });
+    }
+    if (pfad === OFFENE && methode === 'GET') {
+      if (!angemeldet) return anfrage.fulfill({ status: 401, json: {} });
+      const offen = stand.offen && stand.konto === 'neu-konto';
+      return anfrage.fulfill({ json: { einladungen: offen ? [{ code: CODE, team: teamBeimPruefen(stand) }] : [] } });
+    }
+    if (pfad === `${OFFENE}/ablehnen` && methode === 'POST') {
+      if (!angemeldet) return anfrage.fulfill({ status: 401, json: {} });
+      stand.offen = false;
+      return anfrage.fulfill({ status: 204, body: '' });
     }
     if (pfad === '/api/v1/teams/meine' && methode === 'GET') {
       if (!angemeldet) return anfrage.fulfill({ status: 401, json: {} });
@@ -228,78 +244,56 @@ async function keinQuerscrollen(page: Page): Promise<void> {
 }
 
 test.describe('Teams über Einladungslinks', () => {
-  test('neu einlösen mit „Ja“: Nummer sichtbar, danach unter „Meine Teams“', async ({ page, bild }) => {
+  test('neu einlösen, nach der Anmeldung „Ja“: Nummer sichtbar, danach unter „Meine Teams“', async ({ page, bild }) => {
     const stand = await ohneStack(page);
     await page.goto(`/einladung#${CODE}`);
 
-    // Ohne Konto: Kopf des Teams oben, die Frage im Formular unter den Feldern (07.12.2026)
+    // Ohne Konto: Kopf des Teams oben, keine Frage, nur der Hinweis auf später
     const kasten = page.locator('app-einladung');
-    await expect(page.getByTestId('team-frage')).toHaveText('Ins Team?');
+    await expect(page.getByTestId('team-spaeter')).toContainText(`Ob du ins Team ${TEAM.name} willst`);
+    // Der Code steht nicht mehr in der Adresszeile
+    await expect(page).toHaveURL(/\/einladung$/);
     // Keine Navigation, nur das Logo
     await expect(page.locator('app-hauptnavigation')).toHaveCount(0);
     await expect(page.getByTestId('logo-startseite')).toBeVisible();
     // Ohne Leiste kein leerer Streifen in Leistenhöhe unter dem Inhalt
     expect(await page.locator('main').evaluate((m) => getComputedStyle(m).paddingBottom)).toBe('0px');
-    const vornameOben = (await page.getByLabel('Vorname').boundingBox())!.y;
-    const frageOben = (await page.getByTestId('team-frage').boundingBox())!.y;
-    expect(vornameOben).toBeLessThan(frageOben);
     await expect(kasten.getByTestId('team-name')).toHaveText(TEAM.name);
     await expect(kasten.getByTestId('team-nummer')).toHaveText(`Du wärst Nr. ${ANDERE + 1}`);
     // Motiv groß, Name als Alt-Text
     await expect(kasten.getByTestId('team-motiv').locator('img')).toHaveAttribute('alt', 'Motiv Vogel');
-    // Vor der Frage sichtbar: der Kurzwortlaut mit Widerruf; im Aufklapper, wer es sieht
-    await expect(kasten.locator('#team-erklaerung')).toContainText('„Meine Teams“ → „Team verlassen“');
-    await expect(kasten.getByTestId('team-datenschutz')).toBeVisible();
-    await expect(kasten.getByTestId('team-aufklapper')).toContainText('Das siehst nur du, auf der Seite „Fortschritt“ im Reiter „Teams“.');
-    // teams_oeffentlich aus: keine zweite Frage
-    await expect(page.getByTestId('team-oeffentlich')).toHaveCount(0);
-    // Team nach Anlass, Ort oder Saison: kein Satz zur Zustimmung einer Gruppe
-    await expect(page.getByTestId('team-gruppe')).toHaveCount(0);
-
-    // Gleichwertig, nichts vorausgewählt
-    const ja = kasten.getByRole('button', { name: KNOPF_JA });
-    const nein = kasten.getByRole('button', { name: KNOPF_NEIN });
-    await expect(ja).toHaveAttribute('aria-pressed', 'false');
-    await expect(nein).toHaveAttribute('aria-pressed', 'false');
+    for (const testid of ['team-frage', 'team-ja', 'team-nein', 'team-oeffentlich', 'team-aufklapper']) {
+      await expect(page.getByTestId(testid)).toHaveCount(0);
+    }
     await bild('teams-einladung-kasten', true);
 
-    // Ohne Wahl kein Anlegen
     await formularAusfuellen(page);
-    await page.getByRole('button', { name: 'Konto anlegen' }).click();
-    await expect(page.getByTestId('team-wahl-fehlt')).toBeVisible();
-    expect(stand.einloesen).toEqual([]);
-
-    await ja.click();
-    await expect(ja).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('team-gewaehlt')).toContainText('sobald dein Konto angelegt ist');
     await page.getByRole('button', { name: 'Konto anlegen' }).click();
     await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
     await expect(page.getByTestId('team-nach-mail')).toBeVisible();
-    expect(stand.einloesen).toEqual([
-      {
-        code: CODE,
-        email: 'neu@example.org',
-        vorname: 'Erika',
-        nachname: 'Muster',
-        team_einwilligung: true,
-        team_oeffentlich: false,
-        team_einwilligung_kennung: KENNUNG,
-      },
-    ]);
-    // Merker für den Rücksprung: Code und Kennung des Wortlauts, kein Teamname
+    expect(stand.einloesen).toEqual([{ code: CODE, email: 'neu@example.org', vorname: 'Erika', nachname: 'Muster' }]);
+    expect(stand.mitgliedschaften).toHaveLength(ANDERE);
+    // Merker für den Rücksprung: Code und Ablauf, kein Teamname
     const merker = await page.evaluate((s) => localStorage.getItem(s), MERKER);
-    expect(JSON.parse(merker!)).toMatchObject({ code: CODE, kennung: KENNUNG, oeffentlich: false });
+    expect(Object.keys(JSON.parse(merker!)).sort()).toEqual(['bis', 'code']);
     expect(merker).not.toContain(TEAM.name);
 
     await nachMailAngemeldet(page, stand);
     await expect(page).toHaveURL(/\/einladung$/);
-    const ergebnis = page.getByTestId('team-ergebnis');
-    // Ein Seitenaufruf, keine Handlung: der Fokus bleibt, wo der Browser ihn setzt
-    await expect(ergebnis).toHaveText(`Neu in deiner Sammlung: Team ${TEAM.name}, Nr. ${ANDERE + 1}`);
-    // Der Merker gilt einmal
-    expect(await page.evaluate((s) => localStorage.getItem(s), MERKER)).toBeNull();
-    // Beim Anlegen entstanden, kein zweiter Beitritt
+    await expect(page.getByTestId('team-kasten').getByRole('button', { name: KNOPF_JA })).toBeVisible();
+    // Vor der Antwort neu laden: die Frage bleibt, nichts ist beigetreten
+    await page.reload();
+    const ja = page.getByTestId('team-kasten').getByRole('button', { name: KNOPF_JA });
+    await expect(ja).toBeVisible();
     expect(stand.beitreten).toEqual([]);
+    await ja.click();
+    const ergebnis = page.getByTestId('team-ergebnis');
+    await expect(ergebnis).toHaveText(`Neu in deiner Sammlung: Team ${TEAM.name}, Nr. ${ANDERE + 1}`);
+    expect(stand.beitreten).toEqual([
+      { code: CODE, einwilligung: true, einwilligung_kennung: KENNUNG, oeffentlich: false },
+    ]);
+    // Der Merker ist nach dem Beitritt weg
+    expect(await page.evaluate((s) => localStorage.getItem(s), MERKER)).toBeNull();
     await keinQuerscrollen(page);
     await bild('teams-neu-in-der-sammlung');
 
@@ -318,38 +312,46 @@ test.describe('Teams über Einladungslinks', () => {
     await bild('teams-meine-teams', true);
   });
 
-  test('neu einlösen mit „Nein“: keine Mitgliedschaft', async ({ page, bild }) => {
+  test('neu einlösen, nach der Anmeldung „Nein“: keine Mitgliedschaft', async ({ page, bild }) => {
     const stand = await ohneStack(page);
     await page.goto(`/einladung#${CODE}`);
-    const kasten = page.locator('app-einladung');
-    await kasten.getByRole('button', { name: KNOPF_NEIN }).click();
-    await expect(page.getByTestId('team-gewaehlt')).toContainText('ohne Team. Wir speichern nichts dazu.');
     await formularAusfuellen(page);
     await page.getByRole('button', { name: 'Konto anlegen' }).click();
     await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
-    await expect(page.getByTestId('team-nach-mail')).toHaveCount(0);
-    expect(stand.einloesen).toEqual([
-      {
-        code: CODE,
-        email: 'neu@example.org',
-        vorname: 'Erika',
-        nachname: 'Muster',
-        team_einwilligung: false,
-        team_oeffentlich: false,
-      },
-    ]);
+
+    await nachMailAngemeldet(page, stand);
+    await page.getByTestId('team-kasten').getByRole('button', { name: KNOPF_NEIN }).click();
+    // Offene Einladung am Konto: „Nein“ löscht sie und es geht gleich weiter
+    await expect(page).toHaveURL(/\/search$/);
+    expect(stand.offen).toBe(false);
     expect(await page.evaluate((s) => localStorage.getItem(s), MERKER)).toBeNull();
     expect(stand.mitgliedschaften).toHaveLength(ANDERE);
 
-    // Nach der Mail: kein Rücksprung auf die Einladung, keine Teams
-    await nachMailAngemeldet(page, stand);
-    await expect(page).not.toHaveURL(/\/einladung/);
     await page.goto('/fortschritt?tab=teams');
     const meine = page.getByTestId('meine-teams');
     await expect(meine.getByTestId('leer')).toBeVisible();
     await expect(meine.getByTestId('team')).toHaveCount(0);
     expect(stand.beitreten).toEqual([]);
     await bild('teams-ohne-team-meine-teams', true);
+  });
+
+  test('anderer Browser: nach der Anmeldung fragt die App selbst', async ({ page, bild }) => {
+    const stand = await ohneStack(page);
+    await page.goto(`/einladung#${CODE}`);
+    await formularAusfuellen(page);
+    await page.getByRole('button', { name: 'Konto anlegen' }).click();
+    await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
+    // Wie in einem anderen Browser: kein Merker, kein Verlaufseintrag
+    await page.evaluate(() => localStorage.clear());
+
+    stand.konto = 'neu-konto';
+    await page.goto('/search');
+    await expect(page).toHaveURL(/\/einladung$/);
+    await page.getByTestId('team-kasten').getByRole('button', { name: KNOPF_JA }).click();
+    await expect(page.getByTestId('team-ergebnis')).toContainText(`Team ${TEAM.name}`);
+    await bild('teams-anderer-browser');
+    await page.getByTestId('weiter').click();
+    await expect(page).toHaveURL(/\/search$/);
   });
 
   test('angemeldet beitreten, beim zweiten Mal „schon dabei“, dann Team verlassen', async ({ page, bild }) => {
@@ -362,6 +364,12 @@ test.describe('Teams über Einladungslinks', () => {
     await expect(kasten.getByTestId('team-nummer')).toHaveText(`Du wärst Nr. ${ANDERE + 1}`);
     await expect(page.getByLabel('Mail-Adresse')).toHaveCount(0);
     await expect(page.getByTestId('team-oeffentlich')).toHaveCount(0);
+    // Vor der Frage sichtbar: der Kurzwortlaut mit Widerruf; im Aufklapper, wer es sieht
+    await expect(kasten.locator('#team-erklaerung')).toContainText('„Meine Teams“ → „Team verlassen“');
+    await expect(kasten.getByTestId('team-datenschutz')).toBeVisible();
+    await expect(kasten.getByTestId('team-aufklapper')).toContainText('Das siehst nur du, auf der Seite „Fortschritt“ im Reiter „Teams“.');
+    // Team nach Anlass, Ort oder Saison: kein Satz zur Zustimmung einer Gruppe
+    await expect(page.getByTestId('team-gruppe')).toHaveCount(0);
     await bild('teams-angemeldet-frage', true);
     expect(stand.beitreten).toEqual([]);
 
@@ -422,25 +430,26 @@ test.describe('Teams über Einladungslinks', () => {
     expect(stand.mitgliedschaften).toHaveLength(ANDERE);
   });
 
-  test('Team nach Gruppe: der Satz direkt über der Frage, neu und angemeldet', async ({ page, bild }) => {
+  test('Team nach Gruppe: der Satz direkt über der Frage, erst angemeldet', async ({ page, bild }) => {
     const stand = await ohneStack(page, { art: 'gruppe' });
     await page.goto(`/einladung#${CODE}`);
 
-    // Ohne Konto steht die Frage im Formular, nicht im Team-Kopf
-    const kasten = page.locator('app-einladung');
+    // Ohne Konto keine Frage und damit kein Satz
+    await expect(page.getByTestId('team-spaeter')).toBeVisible();
+    await expect(page.getByTestId('team-gruppe')).toHaveCount(0);
+
+    stand.konto = 'e2e-konto';
+    await page.goto('/');
+    await page.goto(`/einladung#${CODE}`);
+    const kasten = page.getByTestId('team-kasten');
     const satz = kasten.getByTestId('team-gruppe');
     await expect(satz).toHaveText(GRUPPE_SATZ);
     // direkt über der Frage: danach die Sätze vor den Knöpfen
     await expect(satz.locator('xpath=following-sibling::*[1]')).toHaveAttribute('id', 'team-erklaerung');
     await expect(kasten.locator('.team-knoepfe[role="group"]')).toHaveAttribute('aria-describedby', 'team-gruppe team-erklaerung');
+    await expect(kasten.getByRole('button', { name: `Ja, speichert, dass ich im Team ${GRUPPE} bin` })).toBeVisible();
     await keinQuerscrollen(page);
     await bild('teams-nach-gruppe-kasten', true);
-
-    stand.konto = 'e2e-konto';
-    await page.goto('/');
-    await page.goto(`/einladung#${CODE}`);
-    await expect(page.getByTestId('team-kasten').getByTestId('team-gruppe')).toHaveText(GRUPPE_SATZ);
-    await expect(page.getByTestId('team-kasten').getByRole('button', { name: `Ja, speichert, dass ich im Team ${GRUPPE} bin` })).toBeVisible();
   });
 
   test('Schalter teams aus: die Seite wie vor den Teams', async ({ page, bild }) => {

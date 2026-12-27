@@ -523,8 +523,9 @@ class EinladungZeile(Base):
     """Eine Einladung (#429): Wer den Code hat, legt damit ein Konto an.
 
     Haelt nur den Zaehler der Einloesungen, keine Mail-Adresse und keine
-    Kennung: Am Konto steht nicht, ueber welche Einladung es entstand, und hier
-    nicht, wer sie genutzt hat (services/einladung_service.py).
+    Kennung: Am Konto steht nicht dauerhaft, ueber welche Einladung es entstand
+    (befristet: OffeneTeamEinladungZeile, ADR 0008), und hier nicht, wer sie genutzt
+    hat (services/einladung_service.py).
     """
 
     __tablename__ = "einladungen"
@@ -555,6 +556,26 @@ class EinladungZeile(Base):
     # postgres-app/migrations/2026-11-26-teams-nach-gruppe.sql.
     team_art = Column(String(16), nullable=True)
     team_zustimmung_am = Column(Date, nullable=True)
+
+
+class OffeneTeamEinladungZeile(Base):
+    """
+    Offene Team-Einladung (GLOSSARY.md, ADR 0008): Beim Einloesen eines Teamlinks wurde
+    ein Konto neu angelegt, und die Person hat noch nicht gesagt, ob sie ins Team will.
+
+    Gespeichert sind nur die Kennung des Kontos, der Code der Einladung und der letzte Tag
+    der Frage: kein Teamname, kein Motiv, keine Mail-Adresse, kein Zeitpunkt. Das Team
+    wird bei jeder Frage frisch von der Einladung gelesen. Geloescht bei Ja oder Nein, mit
+    dem Konto, abgelaufene vom taeglichen Lauf der Loeschfristen.
+    Schema: postgres-app/migrations/2026-12-26-offene-team-einladungen.sql.
+    """
+
+    __tablename__ = "offene_team_einladungen"
+
+    konto_kennung = Column(String(255), primary_key=True)
+    code = Column(String(64), primary_key=True)
+    # Letzter Tag (UTC), an dem gefragt wird.
+    gueltig_bis = Column(Date, nullable=False)
 
 
 class TeamMitgliedschaftZeile(Base):

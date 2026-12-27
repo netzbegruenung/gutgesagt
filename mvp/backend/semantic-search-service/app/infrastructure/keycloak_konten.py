@@ -20,6 +20,7 @@ import httpx
 from core.logging import get_logger
 from domain.interfaces.konten_im_realm import (
     MAIL_GUELTIG_SEKUNDEN,
+    AngelegtesKonto,
     BetaZugang,
     KontenMitPasswort,
     KontoErgebnis,
@@ -116,13 +117,7 @@ class KeycloakKonten:
         email: str,
         vorname: Optional[str] = None,
         nachname: Optional[str] = None,
-        bei_angelegt: Optional[Callable[[str], None]] = None,
-    ) -> KontoErgebnis:
-        """
-        ``bei_angelegt`` bekommt die Kennung des neuen Kontos, nachdem die Mail
-        hinausging (Teams: services/team_service.py). Fuer ein vorhandenes Konto wird
-        es nicht aufgerufen.
-        """
+    ) -> AngelegtesKonto:
         admin = self._admin
         konto = _konto(
             email, email_bestaetigt=False, pflichtaktionen=EINLADUNG_PFLICHTAKTIONEN
@@ -136,7 +131,7 @@ class KeycloakKonten:
             kopf = {"Authorization": f"Bearer {self._token(http)}"}
             antwort = http.post(admin, headers=kopf, json=konto)
             if antwort.status_code == 409:
-                return KontoErgebnis.VORHANDEN
+                return AngelegtesKonto(KontoErgebnis.VORHANDEN)
             antwort.raise_for_status()
             konto_id = self._konto_id(antwort)
 
@@ -159,9 +154,7 @@ class KeycloakKonten:
                         f"Removing account after failed mail failed: {type(e).__name__}"
                     )
                 raise
-        if bei_angelegt is not None:
-            bei_angelegt(konto_id)
-        return KontoErgebnis.ANGELEGT
+        return AngelegtesKonto(KontoErgebnis.ANGELEGT, konto_id)
 
     # --- Kennungen umstellen (#487) ---------------------------------------
     # Viele Anfragen hintereinander: Laeuft das Token ab (Standard 5 Minuten), holt

@@ -8,6 +8,8 @@ Gut gesagt bekommt einen eigenen Keycloak-Realm „gutgesagt“ (#429, Entscheid
 
 Gespeichert wird je Einladung nur, wie oft sie eingelöst wurde. Am Konto steht nicht, über welche Einladung es entstand, an der Einladung keine Mail-Adresse, und Keycloak erfährt den Code nicht. Eine Einladung für eine bestimmte Gruppe, etwa die Netzfeuerwehr, verriete sonst die Zugehörigkeit ihrer Mitglieder, und daraus lässt sich die politische Meinung ableiten (Art. 9 DSGVO). Gibt es zur Adresse schon ein Konto, antwortet die Seite wie bei einem neuen und zählt genauso mit; Keycloak schickt dann keine Mail. So verraten weder Antwort noch Zähler, ob eine Adresse ein Konto hat.
 
+Ergänzt durch [ADR 0008](0008-offene-team-einladung-am-neuen-konto.md): Bei einem Teamlink hängt am neu angelegten Konto befristet eine offene Team-Einladung.
+
 Gründe: Ein Realm nur für Gut gesagt lässt sich einrichten, ohne den Realm der Netzbegrünung zu ändern, und eine Pflichtaktion wie die Zustimmung zu den Nutzungsbedingungen trifft nur Konten von Gut gesagt. Weitere Identity Provider kommen ohne Änderung an der App dazu, und Keycloak verknüpft ein vorhandenes Konto mit ihnen, sodass die Kennung bleibt. Und Gut gesagt muss keine Passwörter halten.
 
 ## Considered Options

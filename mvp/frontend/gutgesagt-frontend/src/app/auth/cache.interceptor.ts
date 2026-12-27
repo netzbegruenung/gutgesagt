@@ -75,6 +75,8 @@ export function nurLesend(): { context: HttpContext } {
 const NIE_CACHEN = [
   '/api/v1/rawinput/',
   '/api/check-session',
+  // Nach Ja oder Nein darf keine alte Liste wiederkommen.
+  '/api/v1/teams/offene-einladungen',
   '/api/user-info',
   '/api/v1/statement/unbeantwortet',
   '/api/v1/moderation/suchanfragen',
@@ -128,7 +130,13 @@ function istAenderung(req: HttpRequest<unknown>): boolean {
   return req.method === 'PUT' || req.method === 'PATCH' || req.method === 'DELETE';
 }
 
-function cacheVerwerfen(): void {
+/**
+ * Leert den Cache und verhindert, dass eine noch laufende Abfrage ihre Antwort danach
+ * hineinlegt. Auch von aussen gerufen: Meldet sich in diesem Browser ein anderes Konto an
+ * oder die Person ab, duerfen die "meine"-Antworten des vorigen Kontos nicht bis zu fuenf
+ * Minuten weiter aus dem Cache kommen (AuthService.lokalesEntfernen).
+ */
+export function cacheVerwerfen(): void {
   aenderungen++;
   cacheService.clear();
 }

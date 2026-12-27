@@ -19,7 +19,7 @@ from sqlalchemy import inspect, text
 
 from infrastructure.database.models import Base, EinladungZeile, SaisonZeile
 from repositories.einladung_repository import EinladungRepository
-from domain.interfaces.konten_im_realm import KontoErgebnis
+from domain.interfaces.konten_im_realm import AngelegtesKonto, KontoErgebnis
 from services.einladung_service import (
     EinladungSchonEingeloest,
     AenderungUngueltig,
@@ -55,7 +55,10 @@ class KontenAttrappe:
             raise RuntimeError("Keycloak nicht erreichbar")
         self.adressen.append(email)
         self.namen.append((vorname, nachname))
-        return self.ergebnis
+        neu = self.ergebnis is KontoErgebnis.ANGELEGT
+        return AngelegtesKonto(
+            self.ergebnis, f"konto-{len(self.adressen)}" if neu else None
+        )
 
 
 @pytest.fixture

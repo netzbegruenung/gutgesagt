@@ -127,6 +127,8 @@ SPALTEN = {
     # gehen mit der Person mit.
     "team_mitgliedschaften": ("konto_kennung",),
     "team_oeffentlich": ("konto_kennung",),
+    # Offene Team-Einladungen: Die Frage geht mit der Person mit.
+    "offene_team_einladungen": ("konto_kennung",),
     "sperren": ("autor", "gesperrt_von", "geprueft_von"),
 }
 
@@ -218,6 +220,8 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     # Mitgliedschaft; die Zeile der neuen Kennung bleibt.
     ("team_oeffentlich", "konto_kennung"): (),
     ("team_mitgliedschaften", "konto_kennung"): ("team_name", "saison"),
+    # Offene Team-Einladungen: je Konto und Code eine; die Zeile der neuen Kennung bleibt.
+    ("offene_team_einladungen", "konto_kennung"): ("code",),
     # Anteils-Schalter: je Person ein Eintrag in der intern-Liste und in der Widerspruchsliste
     # (Primaerschluessel); stehen beide Kennungen drin, bleibt der der neuen.
     ("schalter_intern", "kennung"): (),

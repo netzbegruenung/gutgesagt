@@ -85,6 +85,23 @@ describe('BeitragAendernDialogComponent', () => {
     });
   });
 
+  it('behält eine Herkunft ohne Webadresse im Formular: Speichern ersetzt die ganze Liste', () => {
+    erstellen({
+      ...daten,
+      quellen: [
+        { id: 'r-1', url: 'https://example.org/studie', notiz: 'Feldtest' },
+        { id: 'r-2', url: 'Broschüre der Ortsgruppe, Mai 2026' },
+        { id: 'r-3', url: 'www.example.org/ohne-schema' },
+      ],
+    });
+
+    expect(komponente.formular.value.references).toEqual([
+      { reference_string: 'https://example.org/studie', description: 'Feldtest' },
+      { reference_string: 'Broschüre der Ortsgruppe, Mai 2026', description: undefined },
+      { reference_string: 'www.example.org/ohne-schema', description: undefined },
+    ]);
+  });
+
   describe('Themen der Aussage', () => {
     it('zeigt ohne bekannte Aussage keine Themen', () => {
       erstellen();

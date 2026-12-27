@@ -127,6 +127,8 @@ DELETE FROM nutzungsbedingungen_zustimmungen WHERE user_id = :'uid';
 -- traegt keine Kennung).
 DELETE FROM team_mitgliedschaften WHERE konto_kennung = :'uid';
 DELETE FROM team_oeffentlich WHERE konto_kennung      = :'uid';
+-- Offene Team-Einladungen: noch unbeantwortete Fragen "Ins Team?"
+DELETE FROM offene_team_einladungen WHERE konto_kennung = :'uid';
 -- Admin-Einstellungen: der Wert bleibt, die Kennung des Admins geht.
 UPDATE einstellungen SET geaendert_von = NULL WHERE geaendert_von = :'uid';
 -- Loeschablauf: Vermerk ohne Person (Tag, Anlass, bestaetigt oder von Hand, Zahl der

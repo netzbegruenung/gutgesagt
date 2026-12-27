@@ -107,7 +107,8 @@ describe('SonnenlaufService', () => {
     expect(html.classList).not.toContain('gg-vorher');
     const kante = (html.animate as jasmine.Spy).calls.mostRecent().args[1] as KeyframeAnimationOptions;
     expect(kante.pseudoElement).toBe('::view-transition');
-    expect(kante.duration).toBe(ABEND_MS);
+    // Die Kante steht am Ende schon still; samt Haltezeit dauert sie den ganzen Lauf
+    expect(Number(kante.delay) + Number(kante.duration) + Number(kante.endDelay)).toBeCloseTo(ABEND_MS, 6);
     const bewegt = (HTMLElement.prototype.animate as jasmine.Spy).calls.all().map((c) => (c.object as HTMLElement).className);
     expect(bewegt).toContain('grund grund--tag');
     expect(bewegt).toContain('ball');

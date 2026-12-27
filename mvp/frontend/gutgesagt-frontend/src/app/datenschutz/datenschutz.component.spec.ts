@@ -622,8 +622,8 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('und eine E-Mail-Adresse ein');
       expect(text).toContain('über seinen Mailserver');
       expect(text).toContain('Die Plattform selbst speichert und protokolliert deine E-Mail-Adresse nicht');
-      expect(text).toContain('An der Einladung speichern wir nur, wie oft sie eingelöst wurde');
-      expect(text).toContain('Am Konto steht nicht, über welche Einladung es entstand');
+      expect(text).toContain('An der Einladung selbst speichern wir nur, wie oft sie eingelöst wurde');
+      expect(text.replace(/\s+/g, ' ')).toContain('Am Konto steht nicht, über welche Einladung es entstand, mit einer Ausnahme:');
       expect(text).toContain('Artikel 6 Absatz 1 Buchstabe b DSGVO');
     });
 
@@ -725,7 +725,23 @@ describe('DatenschutzComponent', () => {
 
       expect(text).toContain('Am Konto steht nicht, über welche Einladung es entstand');
       expect(text).toContain(
-        'Nur wenn eine Einladung zu einem Team gehört und du ausdrücklich zustimmst, speichern wir dein Team (siehe „Teams“), nicht aber die Einladung.'
+        'Nur wenn eine Einladung zu einem Team gehört und du angemeldet ausdrücklich zustimmst, speichern wir dein Team (siehe „Teams“), nicht aber die Einladung.'
+      );
+    });
+
+    it('offene Team-Einladung: nur neu angelegtes Konto, befristet, mit Rechtsgrundlage, ohne Zufallszeichen', () => {
+      expect(abschnitt('Konto aus einer Einladung').replace(/\s+/g, ' ')).toContain(
+        'Gehört die Einladung zu einem Team und wird dabei dein Konto neu angelegt, merken wir uns an deinem ' +
+          'Konto den Code der Einladung und bis wann, damit wir dich nach der Anmeldung fragen können, ob du ins ' +
+          'Team willst. Andere sehen den Eintrag nicht, und im Admin-Bereich wird er nicht angezeigt; wer die ' +
+          'Datenbank betreibt, könnte ihn technisch lesen. Wir löschen ihn, sobald du geantwortet hast, oder ' +
+          'beim nächsten Anmelden, wenn sich die Frage erübrigt hat, sonst spätestens am 15. Tag nach dem ' +
+          'Einlösen oder mit deinem Konto (in Sicherungskopien bleibt er bis zu deren Ablauf). ' +
+          'Rechtsgrundlage ist Artikel 6 Absatz 1 Buchstabe b DSGVO.',
+      );
+      expect(ganzerText()).not.toContain('Zufallszeichen');
+      expect(ganzerText().replace(/\s+/g, ' ')).toContain(
+        'Eine Antwort zum Team, den Namen des Teams oder deine Nummer enthält er nicht.',
       );
     });
 
@@ -735,8 +751,11 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain(
         'deine Kennung, den Namen des Teams, deine laufende Nummer im Team und den Tag, an dem du beigetreten bist'
       );
-      expect(text).toContain('Welche Einladung du genutzt hast, speichern wir nicht.');
-      expect(text).toContain('Sagst du nein, speichern wir nichts davon');
+      expect(text.replace(/\s+/g, ' ')).toContain('Welche Einladung du genutzt hast, speichern wir dabei nicht.');
+      expect(text.replace(/\s+/g, ' ')).toContain(
+        'Sagst du nein, speichern wir nichts davon und löschen den Vermerk an deinem Konto (siehe „Konto aus einer ' +
+          'Einladung“). An der Einladung zählen wir wie sonst nur, wie oft sie eingelöst wurde.',
+      );
       expect(text).toContain('Deine Teams siehst nur du, auf der Seite „Fortschritt“ im Reiter „Teams“.');
       expect(text).toContain('sehen je Team nur, wie viele dabei sind, keine Namen und keine Liste');
     });
@@ -1118,24 +1137,31 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('Ohne eigene Wahl speichern wir nichts');
     });
 
-    it('Gerätespeicher: der Merker einer Einladung mit Team, höchstens drei Tage, nach dem Lesen gelöscht (team-merker.ts)', () => {
+    it('Gerätespeicher: der Merker einer Einladung mit Team, höchstens drei Tage, ohne Antwort (team-merker.ts)', () => {
       const text = abschnitt('Weitere Einträge').replace(/\s+/g, ' ');
 
       expect(text).toContain(
-        'Sagst du ohne Konto bei einer Einladung zu einem Team „Ja, speichert …“, merkt sich dein Browser, auch über ' +
-          'das Schließen des Tabs hinaus, den Code der Einladung, die Kennung des Wortlauts, dem du zugestimmt hast, ' +
-          'ob du der zweiten Frage zugestimmt hast, ob deine Teams an deinem Namen erscheinen dürfen (ohne diese ' +
-          'Frage: nein), und bis wann der Eintrag gilt.'
+        'Schickst du das Formular einer Einladung zu einem Team ab, merkt sich dein Browser, auch über das Schließen ' +
+          'des Tabs hinaus, den Code der Einladung und bis wann der Eintrag gilt. ' +
+          'So können wir dich nach der Anmeldung auch dann fragen, wenn es zu deiner Adresse schon ein Konto gab.'
       );
-      expect(text).toContain('Damit trägt er deine Antwort bis zur Anmeldung nach dem Anlegen deines Kontos.');
-      expect(text).toContain(
-        'Hast du schon ein Konto und willst dich zum Beitreten erst anmelden, merkt er sich nur den Code, bis du angemeldet zurückkommst.'
-      );
-      expect(text).toContain('Den Namen des Teams und deine Nummer enthält der Eintrag nie.');
+      expect(text).toContain('Eine Antwort zum Team, den Namen des Teams oder deine Nummer enthält er nicht.');
+      expect(text).toContain('Ebenso merkt er sich den Code, wenn du dich zum Beitreten erst anmelden willst.');
       expect(text).toContain('Er gilt höchstens drei Tage, so lange wie der Link in der Mail.');
       expect(text).toContain(
-        'Wir löschen ihn, sobald die Seite der Einladung ihn nach deiner Anmeldung gelesen hat, und einen abgelaufenen ' +
-          'Eintrag beim nächsten Aufruf der Einladung.'
+        'Wir löschen ihn, sobald du zum Team nein gesagt hast oder dein Beitritt gespeichert ist, ' +
+          'wir dich aus dem Vermerk an deinem Konto fragen, wir sehen, dass du schon im Team bist, oder wir dir angemeldet sagen, dass die Einladung nicht mehr gilt, ' +
+          'und einen abgelaufenen Eintrag beim nächsten Aufruf der Einladung (§ 25 Abs. 2 Nr. 2 TDDDG).'
+      );
+      expect(text).toContain(
+        'Wir löschen ihn auch, wenn du dich abmeldest oder sich in diesem Browser ein anderes Konto anmeldet.'
+      );
+      expect(text).toContain(
+        'Öffnest du eine Einladung, steht ihr Code außerdem im Verlaufseintrag dieses Tabs, damit er beim Neuladen ' +
+          'und bei „Zurück“ nicht verloren geht. Sagst du zum Team nein oder fügst du einen anderen Link ein, ' +
+          'nehmen wir ihn aus dem gerade geöffneten Verlaufseintrag; sonst, auch in früheren Einträgen dieses Tabs, ' +
+          'bleibt er, solange dein Browser den Verlauf dieses Tabs behält, ' +
+          'also auch, wenn du den Tab wiederherstellst (§ 25 Abs. 2 Nr. 2 TDDDG).'
       );
     });
 
@@ -2650,8 +2676,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 24. Dezember 2026', () => {
-    expect(stand(seite())).toBe('24. Dezember 2026');
+  it('Stand: 26. Dezember 2026', () => {
+    expect(stand(seite())).toBe('26. Dezember 2026');
   });
 
   it('Löschablauf: Wortlaut der juristischen Kurzprüfung (24.12.2026)', () => {

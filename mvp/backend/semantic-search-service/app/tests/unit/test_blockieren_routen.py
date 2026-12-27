@@ -92,6 +92,7 @@ AUSNAHMEN = {
         "GET /api/v1/sperren/meine",
         "GET /api/v1/teams/meine",
         "GET /api/v1/teams/meine/{mitgliedschaft_id}/teamlink",
+        "GET /api/v1/teams/offene-einladungen",
         "GET /api/v1/blockieren",
         "POST /api/v1/blockieren",
         "GET /api/v1/uebung-einreichen",

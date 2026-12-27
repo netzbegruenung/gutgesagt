@@ -90,7 +90,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Zweck:** Anmelden, Mitwirkung einem Konto zuordnen, Anzeigename an Beiträgen; Konten auf
   Einladung einrichten; Bedienung im Browser.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b (Konto, Einladung, Beta-Zugang), lit. f
-  (Anzeigename, Missbrauchsabwehr bei Einladungen); § 25 Abs. 2 TDDDG für Einträge im Browser.
+  (Anzeigename, Missbrauchsabwehr bei Einladungen); § 25 Abs. 2 TDDDG für
+  Einträge im Browser.
 - **Betroffene:** Mitglieder der Netzbegrünung mit Netzbegrünung-Login, Personen mit Konto aus
   einer Einladung, Personen mit Beta-Zugang.
 - **Daten:** Kennung, Anzeigename (Vorname und Initial); Kennung, E-Mail-Adresse und Name im
@@ -101,6 +102,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Passworts in einer Konfigurationsdatei; Anmelde-Cookie; an Einladungen nur Zähler und Notiz, bei
   einem Teamlink dazu Teamname, Motiv, Saison und Teamart, bei einem Team nach Gruppe der Tag
   der schriftlichen Zustimmung der Gruppenleitung ohne Namen (Mitgliedschaften unter T13).
+  Wird beim Einlösen eines Teamlinks ein Konto neu angelegt, an diesem Konto eine offene
+  Team-Einladung (Kennung, Code der Einladung, Ablauftag; bis zur Antwort, höchstens 14 Tage, spätestens am 15. Tag gelöscht,
+  LK „Fristen“; lit. b; ADR 0008); im Browser der Code, drei Tage gültig, abgelaufen beim
+  nächsten Aufruf der Einladung gelöscht.
   Im Browser bis zum Tabschluss, höchstens eine Stunde, ein angefangener Kommentar mit Prüfwert
   des Kontos (DSE „Weitere Einträge“, E1). Nach „Konto löschen“ in der App der Löschantrag
   (Kennung, beantragt am, Frist; LK „Konto löschen in der App“) bis zur Kontolöschung, danach
@@ -391,8 +396,9 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   und von „Punkte und Meilensteine“; für die Anzeige am Namen eine zweite, eigene Einwilligung
   (`team-oeffentlich-2026-12-09`, vorher `-2026-11-25`; Jura
   09.12.2026). DSE „Teams“.
-- **Betroffene:** angemeldete Personen, die über einen Teamlink beitreten oder ein Konto
-  anlegen und einwilligen.
+- **Betroffene:** angemeldete Personen, die über einen Teamlink beitreten und einwilligen, auch
+  nach dem Anlegen eines Kontos über den Link. Vor dem Ja steht an einem neu angelegten Konto
+  nur die offene Team-Einladung (T1, ADR 0008), ohne Teamname und in keiner Zahl.
 - **Daten:** je Mitgliedschaft Kennung, Teamname, Motiv (aus einer festen Liste ohne Symbole
   zu Religion, Gesundheit, Sexualität oder Herkunft), Saison, laufende Nummer, Tag des
   Beitritts, Kennung des Wortlauts und Zeitpunkt der Einwilligung (`team_mitgliedschaften`),

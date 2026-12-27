@@ -1,19 +1,19 @@
 """
 Teams ueber Einladungen: TeamService und die Teamwege im EinladungService, mit
 gemocktem Repository. Geprueft wird, dass nichts ohne Schalter und ohne Einwilligung
-gespeichert wird, dass ein vorhandenes Konto beim Einloesen kein Team bekommt und
-dass Teams am Namen nur mit eigenem Schalter und eigener Einwilligung erscheinen.
+gespeichert wird, dass beim Einloesen keine Mitgliedschaft entsteht (nur an einem neuen
+Konto die offene Team-Einladung) und dass Teams am Namen nur mit eigenem Schalter und eigener Einwilligung erscheinen.
 """
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
 from core.config import Settings
-from domain.interfaces.konten_im_realm import KontoErgebnis
+from domain.interfaces.konten_im_realm import AngelegtesKonto, KontoErgebnis
 from domain.teams import (
     EINWILLIGUNG_KENNUNG,
     EINWILLIGUNG_WORTLAUTE,
@@ -24,6 +24,7 @@ from repositories.team_repository import Mitgliedschaft, NichtEinloesbar
 from services.einladung_service import (
     EinladungOhneTeam,
     EinladungService,
+    OFFENE_EINLADUNG_TAGE,
     EinladungUngueltig,
 )
 from services.einstellungen_service import (
@@ -49,6 +50,8 @@ TEAM = Team("BDK 26 Berlin", "vogel", "2026")
 AN = Settings()
 NUR_TEAMS = Settings()
 AUS = Settings()
+NEU = AngelegtesKonto(KontoErgebnis.ANGELEGT, "konto-neu")
+VORHANDEN = AngelegtesKonto(KontoErgebnis.VORHANDEN)
 
 
 def _mitgliedschaft(nummer=37):
@@ -107,7 +110,7 @@ def einladung_repo():
 @pytest.fixture
 def konten():
     konten = Mock()
-    konten.konto_anlegen.return_value = KontoErgebnis.ANGELEGT
+    konten.konto_anlegen.return_value = NEU
     return konten
 
 
@@ -147,15 +150,7 @@ class TestBeitreten:
             zeitpunkt=JETZT,
             heute=HEUTE,
             code=CODE,
-            nur_mit_link=False,
         )
-
-    def test_nach_kontoanlage_nur_solange_der_teamlink_den_namen_traegt(
-        self, team_repo
-    ):
-        _teams(team_repo).nach_kontoanlage("konto-1", TEAM)
-
-        assert team_repo.beitreten.call_args.kwargs["nur_mit_link"] is True
 
     def test_speichert_die_gezeigte_kennung(self, team_repo):
         _teams(team_repo).beitreten(
@@ -196,21 +191,8 @@ class TestBeitreten:
 
         assert _teams(team_repo).info(TEAM, "konto-1").eigene_nummer == 12
 
-    def test_nach_kontoanlage_scheitert_still(self, team_repo):
-        team_repo.beitreten.side_effect = RuntimeError("Datenbank weg")
-
-        _teams(team_repo).nach_kontoanlage("konto-1", TEAM)  # kein Fehler
-
-    def test_nach_kontoanlage_mit_oeffentlich(self, team_repo):
-        _teams(team_repo).nach_kontoanlage("konto-1", TEAM, oeffentlich=True)
-
-        team_repo.oeffentlich_setzen.assert_called_once_with(
-            "konto-1", True, OEFFENTLICH_KENNUNG, JETZT
-        )
-
 
 class TestOeffentlich:
-
     def test_nein_geht_immer(self, team_repo):
         _teams(team_repo, AUS).oeffentlich_antworten(
             "konto-1", False, OEFFENTLICH_KENNUNG
@@ -239,7 +221,6 @@ class TestOeffentlich:
 
 
 class TestEinladungMitTeam:
-
     def test_anlegen_mit_schalter_speichert_das_team(self, einladung_repo, team_repo):
         service = EinladungService(einladung_repo, None, _teams(team_repo))
 
@@ -249,46 +230,51 @@ class TestEinladungMitTeam:
 
         assert einladung.team == TEAM
 
-    def test_einloesen_ohne_einwilligung_keine_mitgliedschaft(
+    def test_einloesen_neues_konto_bekommt_die_offene_einladung(
         self, einladung_repo, team_repo, konten
     ):
+        service = EinladungService(einladung_repo, konten, _teams(team_repo))
+
+        assert service.einloesen(CODE, "neu@example.org", heute=HEUTE) is None
+
+        konten.konto_anlegen.assert_called_once_with("neu@example.org", None, None)
+        assert team_repo.method_calls == []
+        assert OFFENE_EINLADUNG_TAGE == 14
+        einladung_repo.offene_einladung_anlegen.assert_called_once_with(
+            "konto-neu", CODE, HEUTE + timedelta(days=14)
+        )
+
+    def test_einloesen_vorhandenes_konto_bekommt_nichts(
+        self, einladung_repo, team_repo, konten
+    ):
+        konten.konto_anlegen.return_value = VORHANDEN
+        service = EinladungService(einladung_repo, konten, _teams(team_repo))
+
+        assert service.einloesen(CODE, "neu@example.org", heute=HEUTE) is None
+
+        einladung_repo.offene_einladung_anlegen.assert_not_called()
+        einladung_repo.einloesung_zuruecknehmen.assert_not_called()
+
+    def test_einloesen_ohne_team_nichts_offen(self, einladung_repo, team_repo, konten):
+        einladung_repo.nach_code.return_value = _zeile(
+            team_name=None, team_motiv=None, team_saison=None
+        )
         service = EinladungService(einladung_repo, konten, _teams(team_repo))
 
         service.einloesen(CODE, "neu@example.org", heute=HEUTE)
 
-        konten.konto_anlegen.assert_called_once_with("neu@example.org", None, None)
-        team_repo.beitreten.assert_not_called()
+        einladung_repo.offene_einladung_anlegen.assert_not_called()
 
-    def test_einloesen_mit_einwilligung_tritt_beim_anlegen_bei(
+    def test_einloesen_zeile_nicht_speicherbar_bleibt_gelungen(
         self, einladung_repo, team_repo, konten
     ):
-        def anlegen(email, vorname, nachname, bei_angelegt=None):
-            bei_angelegt("neues-konto")
-            return KontoErgebnis.ANGELEGT
-
-        konten.konto_anlegen.side_effect = anlegen
+        einladung_repo.offene_einladung_anlegen.side_effect = RuntimeError("weg")
         service = EinladungService(einladung_repo, konten, _teams(team_repo))
 
-        service.einloesen(CODE, "neu@example.org", heute=HEUTE, team_einwilligung=True)
+        assert service.einloesen(CODE, "neu@example.org", heute=HEUTE) is None
 
-        kw = team_repo.beitreten.call_args.kwargs
-        assert kw["konto"] == "neues-konto"
-        assert kw["team_name"] == TEAM.name and kw["saison"] == TEAM.saison
-        # Gezaehlt ist schon beim Einloesen, nicht noch einmal
-        assert kw["code"] is None
-        assert kw["einwilligung_kennung"] == EINWILLIGUNG_KENNUNG
-
-    def test_einloesen_vorhandenes_konto_bekommt_kein_team(
-        self, einladung_repo, team_repo, konten
-    ):
-        # Keycloak ruft bei_angelegt fuer ein vorhandenes Konto nicht auf.
-        konten.konto_anlegen.return_value = KontoErgebnis.VORHANDEN
-        service = EinladungService(einladung_repo, konten, _teams(team_repo))
-
-        service.einloesen(CODE, "alt@example.org", heute=HEUTE, team_einwilligung=True)
-
-        assert "bei_angelegt" in konten.konto_anlegen.call_args.kwargs
-        team_repo.beitreten.assert_not_called()
+        # Konto und Mail sind draussen: Die Einloesung bleibt gezaehlt.
+        einladung_repo.einloesung_zuruecknehmen.assert_not_called()
 
     def test_beitreten(self, einladung_repo, team_repo):
         service = EinladungService(einladung_repo, None, _teams(team_repo))
@@ -335,6 +321,71 @@ class TestEinladungMitTeam:
         service = EinladungService(einladung_repo, None, _teams(team_repo))
 
         assert service.team_info(CODE, "konto-1", heute=HEUTE).eigene_nummer == 12
+
+    def test_offene_einladungen_mit_team_auch_nach_ablauf(
+        self, einladung_repo, team_repo
+    ):
+        einladung_repo.offene_codes.return_value = [CODE]
+        einladung_repo.nach_code.return_value = _zeile(
+            gueltig_bis=date(2026, 1, 1), einloesungen=50
+        )
+        service = EinladungService(einladung_repo, None, _teams(team_repo))
+
+        [offen] = service.offene_einladungen("konto-1", heute=HEUTE)
+
+        assert offen.code == CODE and offen.info.team.name == TEAM.name
+        einladung_repo.offene_codes.assert_called_once_with("konto-1", HEUTE)
+        einladung_repo.offene_einladung_loeschen.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "zeile",
+        [
+            None,
+            _zeile(abgeschaltet=True),
+            _zeile(team_name=None, team_motiv=None, team_saison=None),
+            _zeile(team_art="gruppe", team_zustimmung_am=None),
+        ],
+    )
+    def test_erledigte_werden_geloescht(self, einladung_repo, team_repo, zeile):
+        einladung_repo.offene_codes.return_value = [CODE]
+        einladung_repo.nach_code.return_value = zeile
+        service = EinladungService(einladung_repo, None, _teams(team_repo))
+
+        assert service.offene_einladungen("konto-1", heute=HEUTE) == []
+        einladung_repo.offene_einladung_loeschen.assert_called_once_with(
+            "konto-1", CODE
+        )
+
+    def test_schon_mitglied_wird_geloescht(self, einladung_repo, team_repo):
+        einladung_repo.offene_codes.return_value = [CODE]
+        team_repo.mitgliedschaft.return_value = _mitgliedschaft(12)
+        service = EinladungService(einladung_repo, None, _teams(team_repo))
+
+        assert service.offene_einladungen("konto-1", heute=HEUTE) == []
+        einladung_repo.offene_einladung_loeschen.assert_called_once_with(
+            "konto-1", CODE
+        )
+
+    def test_schalter_aus_loescht(self, einladung_repo, team_repo):
+        einladung_repo.offene_codes.return_value = [CODE]
+        teams = _teams(team_repo)
+        teams.wirksam = lambda: False
+        service = EinladungService(einladung_repo, None, teams)
+
+        assert service.offene_einladungen("konto-1", heute=HEUTE) == []
+        einladung_repo.offene_einladung_loeschen.assert_called_once_with(
+            "konto-1", CODE
+        )
+
+    def test_nein_loescht_nur_die_zeile(self, einladung_repo, team_repo):
+        service = EinladungService(einladung_repo, None, _teams(team_repo))
+
+        service.offene_einladung_ablehnen("konto-1", CODE)
+
+        einladung_repo.offene_einladung_loeschen.assert_called_once_with(
+            "konto-1", CODE
+        )
+        assert team_repo.method_calls == []
 
 
 class TestEinstellungen:

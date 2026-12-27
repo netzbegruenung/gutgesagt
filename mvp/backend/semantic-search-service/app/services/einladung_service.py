@@ -14,16 +14,20 @@ verriete /pruefen danach, dass die Adresse ein Konto hat (etwa bei einem persoen
 Link mit einer fremden Adresse). Auch eine Adresse mit Tippfehler zaehlt; das Konto
 entsteht dann fuer sie, und die Mail geht dorthin.
 
-Datenschutz: Am Konto steht nicht, ueber welche Einladung es entstand, und an der
-Einladung keine Mail-Adresse, nur der Zaehler. Sonst liesse sich aus einer Einladung
+Datenschutz: Am Konto steht dauerhaft nicht, ueber welche Einladung es entstand, und an
+der Einladung keine Mail-Adresse, nur der Zaehler. Sonst liesse sich aus einer Einladung
 etwa fuer eine bestimmte Gruppe die Zugehoerigkeit einer Person ableiten (Art. 9
 DSGVO). Keycloak bekommt deshalb nie den Code, die Datenbank weder Mail-Adresse noch
 Namen, und keine Logzeile nennt eines davon.
 
-Teams (services/team_service.py): Eine Einladung kann zu einem Team gehoeren. Die
-Mitgliedschaft entsteht nur mit ausdruecklicher Einwilligung und traegt nicht, ueber
-welche Einladung sie entstand. Ohne wirksamen Schalter ``teams`` werden Teamfelder
-ignoriert.
+Teams (services/team_service.py): Eine Einladung kann zu einem Team gehoeren. Beim
+Einloesen entsteht weder Mitgliedschaft noch Einwilligung; gefragt wird erst im
+angemeldeten Konto. Damit die Frage auf jedem Geraet kommt, haengt an einem dabei neu
+angelegten Konto befristet die offene Team-Einladung (GLOSSARY.md, ADR 0008): Kennung,
+Code und letzter Tag. An ein Konto, das es schon gab, wird nichts geschrieben, sonst
+haengte eine fremde Person ihm einen Gruppenbezug an. Die Mitgliedschaft traegt nicht,
+ueber welche Einladung sie entstand. Ohne wirksamen Schalter ``teams`` werden
+Teamfelder ignoriert.
 """
 
 import enum
@@ -36,7 +40,10 @@ from typing import List, Optional, Tuple
 from core.fehler import Validierungsfehler
 from core.logging import get_logger
 from domain.teams import TEAM_ART_ANLASS, TEAM_ART_GRUPPE
-from domain.interfaces.konten_im_realm import IKontenImRealm, KontoErgebnis
+from domain.interfaces.konten_im_realm import (
+    IKontenImRealm,
+    KontoErgebnis,
+)
 from repositories.einladung_repository import EinladungRepository
 from services.team_service import (
     Mitgliedschaft,
@@ -56,6 +63,10 @@ EINLOESUNGEN_MAX = 1000
 GUELTIG_TAGE_MAX = 366
 # 16 Bytes Zufall, URL-sicher kodiert: 22 Zeichen, nicht zu erraten.
 CODE_BYTES = 16
+# So viele Tage nach dem Einloesen wird noch gefragt (ADR 0008); heute plus diese Zahl ist
+# der letzte Tag. Nach Tagen, damit an der Zeile kein Zeitpunkt steht. Die Texte sagen
+# "hoechstens 14 Tage".
+OFFENE_EINLADUNG_TAGE = 14
 
 
 class EinladungUngueltig(Exception):
@@ -241,6 +252,14 @@ class Einladung:
         if self.einloesungen >= self.erlaubte_einloesungen:
             return EinladungZustand.AUFGEBRAUCHT
         return EinladungZustand.AKTIV
+
+
+@dataclass(frozen=True)
+class OffeneEinladung:
+    """Eine offene Team-Einladung mit dem, was die Frage "Ins Team?" braucht."""
+
+    code: str
+    info: TeamInfo
 
 
 class EinladungService:
@@ -472,6 +491,38 @@ class EinladungService:
             return info
         return info if konto and info.eigene_nummer is not None else None
 
+    def offene_einladungen(
+        self, konto: str, heute: Optional[date] = None
+    ) -> List[OffeneEinladung]:
+        """
+        Die offenen Team-Einladungen des Kontos mit dem Team, wie es jetzt an der
+        Einladung steht. Eine beendete, abgelaufene oder aufgebrauchte Einladung bleibt;
+        geloescht und nicht geliefert wird, was sich erledigt hat: Schalter teams aus,
+        Einladung weg, abgeschaltet oder ohne Team, oder schon Mitglied.
+        """
+        offen: List[OffeneEinladung] = []
+        for code in self._repository.offene_codes(konto, heute or heute_utc()):
+            einladung = self.nach_code(code) if self.teams_wirksam else None
+            info = None
+            if (
+                einladung is not None
+                and not einladung.abgeschaltet
+                and einladung.team is not None
+                and not _ohne_zustimmung_eingeschaltet(
+                    False, einladung.team_art, einladung.team_zustimmung_am
+                )
+            ):
+                info = self._teams.info(einladung.team, konto)
+            if info is None or info.eigene_nummer is not None:
+                self._repository.offene_einladung_loeschen(konto, code)
+            else:
+                offen.append(OffeneEinladung(code=code, info=info))
+        return offen
+
+    def offene_einladung_ablehnen(self, konto: str, code: str) -> None:
+        """ "Nein, ohne Team weiter": Die Zeile geht, sonst wird nichts gespeichert."""
+        self._repository.offene_einladung_loeschen(konto, code)
+
     def teamlink_fuer_mitglied(
         self, konto: str, mitgliedschaft_id: uuid.UUID, heute: Optional[date] = None
     ) -> Optional[OffenerTeamlink]:
@@ -518,55 +569,55 @@ class EinladungService:
         heute: Optional[date] = None,
         vorname: Optional[str] = None,
         nachname: Optional[str] = None,
-        team_einwilligung: bool = False,
-        team_oeffentlich: bool = False,
-        team_einwilligung_kennung: Optional[str] = None,
-        team_oeffentlich_kennung: Optional[str] = None,
     ) -> None:
         """
         Legt ueber die Einladung ein Konto an. Gibt es zur Adresse schon eines, endet
         der Aufruf genauso und zaehlt genauso: Ob eine Adresse ein Konto hat, erfaehrt
         hier niemand.
 
-        Mit ``team_einwilligung`` (Knopf "Ja, speichert ...") und einem Team an der
-        Einladung entsteht die Mitgliedschaft, sobald Keycloak das Konto neu angelegt
-        hat; ``team_oeffentlich`` gibt dazu die Einwilligung "Team öffentlich am Namen
-        zeigen", wenn deren Schalter wirkt. Gespeichert werden die Kennungen der
-        gezeigten Wortlaute. Ohne Einwilligung: keine Mitgliedschaft.
+        Traegt die Einladung bei wirksamem Schalter teams ein Team und ist das Konto in
+        diesem Aufruf neu entstanden, bekommt es die offene Team-Einladung; an ein
+        vorhandenes Konto wird nichts geschrieben.
         """
         if self._konten is None:
             raise EinloesenNichtEingerichtet()
-        team = None
-        if team_einwilligung:
-            einladung = self.nach_code(code)
-            team = self.team(einladung) if einladung is not None else None
-        if not self._repository.einloesung_zaehlen(code, heute or heute_utc()):
+        heute = heute or heute_utc()
+        if not self._repository.einloesung_zaehlen(code, heute):
             raise EinladungUngueltig()
-        weitere = {}
-        if team is not None:
-            teams = self._teams
-
-            def bei_angelegt(konto_id: str) -> None:
-                teams.nach_kontoanlage(
-                    konto_id,
-                    team,
-                    einwilligung_kennung=team_einwilligung_kennung,
-                    oeffentlich=team_oeffentlich,
-                    oeffentlich_kennung=team_oeffentlich_kennung,
-                )
-
-            weitere["bei_angelegt"] = bei_angelegt
         try:
-            ergebnis = self._konten.konto_anlegen(email, vorname, nachname, **weitere)
+            konto = self._konten.konto_anlegen(email, vorname, nachname)
         except Exception as e:
             self._repository.einloesung_zuruecknehmen(code)
             # Ohne Adresse und Code, nur die Art des Fehlers.
             logger.error(f"Creating account via invitation failed: {type(e).__name__}")
             raise KontoAnlegenFehlgeschlagen() from e
-        if ergebnis is KontoErgebnis.VORHANDEN:
+        if konto.ergebnis is KontoErgebnis.VORHANDEN:
             logger.info("Invitation redeemed for an existing account")
         else:
             logger.info("Account created via invitation")
+            self._offene_einladung_merken(konto.kennung, code, heute)
+
+    def _offene_einladung_merken(
+        self, konto: Optional[str], code: str, heute: date
+    ) -> None:
+        """
+        Die offene Team-Einladung am neuen Konto. Scheitert das Speichern, bleibt das
+        Einloesen gelungen: Konto und Mail sind schon draussen, und eine andere Antwort
+        nur beim neuen Konto verriete, ob es die Adresse schon gab. Gefragt wird dann
+        ueber den Eintrag im Browser.
+        """
+        try:
+            if not konto or not self.teams_wirksam:
+                return
+            einladung = self.nach_code(code)
+            if einladung is None or einladung.team is None:
+                return
+            self._repository.offene_einladung_anlegen(
+                konto, code, heute + timedelta(days=OFFENE_EINLADUNG_TAGE)
+            )
+        except Exception as e:
+            # Ohne Kennung und Code, nur die Art des Fehlers.
+            logger.error(f"Storing open team invitation failed: {type(e).__name__}")
 
     def beitreten(
         self,
@@ -577,8 +628,9 @@ class EinladungService:
     ) -> Tuple[Team, Mitgliedschaft, bool]:
         """
         Angemeldet einem Team beitreten (nach dem Knopf "Ja, speichert ..."). Neu:
-        zaehlt gegen die erlaubten Einloesungen. Schon dabei: nichts wird gezaehlt,
-        ``neu`` ist False, die Nummer die vorhandene.
+        zaehlt gegen die erlaubten Einloesungen, ausser es gibt zu diesem Code eine
+        offene Team-Einladung des Kontos (dann ist schon beim Einloesen gezaehlt). Schon
+        dabei: nichts wird gezaehlt, ``neu`` ist False, die Nummer die vorhandene.
         """
         if not self.teams_wirksam:
             raise TeamsAus()

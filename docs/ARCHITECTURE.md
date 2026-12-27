@@ -548,6 +548,11 @@ Container names are the same in dev, test and production: `gutgesagt-app-postgre
   `Development`; startup fails if it is missing.
 - `CORS_ALLOWED_ORIGINS` - Optional, comma-separated extra CORS origins for cases where more
   than one hostname serves the SPA. Unset in all current environments.
+  Both lists also decide which pages may send requests that change something: the BFF forwards
+  anything but GET, HEAD and OPTIONS only when its `Origin` is in the list or has the request's
+  own hostname, and answers 403 otherwise (`EigeneHerkunft`; a request without `Origin` passes
+  unless the browser marks it `Sec-Fetch-Site: cross-site`). A second hostname that serves the
+  SPA must therefore be listed here, or its users can read but not write.
 - `ADMIN_USER_IDS` - Optional, comma-separated user ids that get admin rights in addition to
   anyone carrying an admin claim (`AdminPolicy`). Values are compared to the same string the
   BFF forwards as `X-User`, i.e. the Keycloak `sub` claim or the `userId` field from
@@ -810,9 +815,9 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     name; `gruppe` → `gruppe` with another name only as a spelling fix (normalised Levenshtein
     ≤ 2) with `nur_schreibweise: true`, and without a new member notice. Otherwise 422 with
     text (another group needs new consent of the members, GLOSSARY "Team"). Both renames lock both names of the Saison
-    (advisory lock), so two renames onto the same name give one 409. A membership after
-    account creation (`nach_kontoanlage`) is only written while a link still carries the team
-    name (`FOR SHARE`), so nobody lands under a name that was just renamed. The admin page
+    (advisory lock), so two renames onto the same name give one 409. A join for an
+    open team invitation is only written while that link is on and still carries the team name and
+    Saison (`FOR SHARE`), so nobody lands under a name that was just renamed. The admin page
     shows teams, and so the rename, only while the switch `teams` is on; the endpoint itself
     also works with it off.
   - Duell der Woche per team (Jura 10.12.2026): `PUT /api/v1/einladungen/teams/duell` (admin,
@@ -839,15 +844,33 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `team-2026-11-28` (short wording, shown in full above the buttons) plus both button texts. For a logged-in
     member it returns `team` with `eigene_nummer` even when the invitation is no longer
     redeemable ("schon dabei"); everyone else gets no team then.
-    `POST /api/v1/einladungen/einloesen` stores a Mitgliedschaft only with
-    `team_einwilligung: true` plus `team_einwilligung_kennung` (the wording id shown; unknown, earlier
-    or missing: 422) and only when Keycloak creates a new account. New consents accept only the
-    ids in `EINWILLIGUNG_GELTEND` (the current one and `team-2026-11-26`, which covers the same); earlier ids stay in `EINWILLIGUNG_WORTLAUTE`
+    `POST /api/v1/einladungen/einloesen` never stores a Mitgliedschaft or a consent: the person
+    at the form has not shown that the account is theirs. The former `team_*` fields are still
+    accepted and ignored (cached frontends send them). For an invitation with a team and the
+    switch on, and only if Keycloak newly created the account in this call, table
+    `offene_team_einladungen` gets the account id, the invitation code and the last day
+    (redemption day + 14, `OFFENE_EINLADUNG_TAGE`), ADR 0008. An existing account gets nothing;
+    the response is the same in both cases. If writing the row fails, the redemption still
+    succeeds (only the error type is logged). Expired rows are deleted by the daily retention
+    run.
+    New consents accept only the ids in `EINWILLIGUNG_GELTEND` (the current one and
+    `team-2026-11-26`, which covers the same); earlier ids stay in `EINWILLIGUNG_WORTLAUTE`
     for existing memberships, which keep them.
   - Joining while logged in: `POST /api/v1/einladungen/beitreten` `{code, einwilligung: true,
     einwilligung_kennung, oeffentlich?, oeffentlich_kennung?}` counts against the invitation's
-    limit once; a second join returns the existing number (`neu: false`). Own rate limit per
-    person (see above).
+    limit once; a second join returns the existing number (`neu: false`). An open team
+    invitation of this account for this code is used up in the same transaction and replaces
+    the counting, also when the invitation is used up or past its last day; it does not help
+    when the invitation is off or carries no team (after a rename the join takes the new name).
+  - Open team invitations: `GET /api/v1/teams/offene-einladungen` answers `{einladungen:
+    [{code, team}]}` (`team` as in `/pruefen`) for the logged-in account and deletes rows whose
+    question is moot (invitation off or without team, switch `teams` off, already a member);
+    `POST /api/v1/teams/offene-einladungen/ablehnen` with `{code}` ("Nein", 204, also without a
+    row). The code is never a path parameter, because paths are written to the access log. The
+    frontend leads to `/einladung` once per page load
+    (`shared/einladung/offene-einladungen.service.ts`) and fetches the list again before every
+    question.
+    Own rate limit per person (see above).
   - Own teams only: `GET /api/v1/teams/meine` (all Saisons, newest first),
     `DELETE /api/v1/teams/meine/{id}` ("Team verlassen", deletes at once, also with the switch
     off; the number is never reassigned) and `PUT /api/v1/teams/oeffentlich` (second consent
