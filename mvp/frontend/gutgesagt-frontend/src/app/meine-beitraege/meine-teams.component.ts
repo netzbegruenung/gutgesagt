@@ -170,7 +170,7 @@ export class MeineTeamsComponent implements OnInit {
   readonly liveStundeLaeuftNoch = TEAM_LIVE_STUNDE_LAEUFT_NOCH;
   readonly liveMitglieder = teamLiveMitglieder;
   readonly questStufe = teamQuestStufe;
-  /** Team-Stand (Schalter team_stand): Satz für kleine Teams. */
+  /** Team-Stand: Satz für kleine Teams. */
   readonly alleUnterZehn = TEAM_ALLE_UNTER_ZEHN;
   readonly umbenennungHinweis = teamUmbenennungHinweis;
   /**

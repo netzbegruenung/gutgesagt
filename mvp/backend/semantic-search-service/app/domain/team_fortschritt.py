@@ -78,7 +78,7 @@ def anzeige(anzahl: int) -> str:
 def alle_unter_rundung(*anzahlen: int) -> bool:
     """
     Ob jede Zahl unter RUNDUNG_AB liegt, also jede als "weniger als 10" erscheint
-    (Schalter team_stand: ein Satz statt gleicher Zeilen). Keine neue Auskunft: Das
+    (dann ein Satz statt gleicher Zeilen). Keine neue Auskunft: Das
     Ergebnis folgt aus den gerundeten Texten allein.
     """
     return all(gerundet(a) is None for a in anzahlen)

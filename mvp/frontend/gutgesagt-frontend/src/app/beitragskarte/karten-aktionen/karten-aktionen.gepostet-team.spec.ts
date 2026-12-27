@@ -19,7 +19,7 @@ import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-
 import { GEPOSTET_NICHT_GEZAEHLT, gepostetDank, gepostetTeamSatz } from './gepostet-texte';
 
 /**
- * „Zählt auch für dein Team“ nach „Ja, gepostet“ (Schalter team_stand, R26 Idee 1): nur
+ * „Zählt auch für dein Team“ nach „Ja, gepostet“ (R26 Idee 1): nur
  * die eigene Mitgliedschaft, ohne Zahl und ohne Namen, und nur, wenn der Server die Meldung
  * gerade für ein eigenes Team gezählt hat (``teams_gezaehlt`` der Antwort, Entscheidung
  * Meister Gut gesagt mit Jura 08.12.2026).

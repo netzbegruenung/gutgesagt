@@ -370,7 +370,7 @@ class Settings(BaseSettings):
     # Kampagnenwort ?k= (GLOSSARY.md "Kampagnenwort"): Gezaehlt werden nur Woerter aus
     # k_woerter (kommagetrennt, klein); andere zaehlen nicht.
     k_woerter: str = "vorhut,g1,g2,g3,g4,bdk,sticker,karte,technik"
-    # Woerter des Grusses zur Sticker-Aktion (Paket k_begruessung, frueher Schalter k_gruss),
+    # Woerter des Grusses zur Sticker-Aktion (Paket k_begruessung),
     # kommagetrennt, klein; ein Eintrag mit "*" am Ende gilt als Praefix ("m1-*"). Nur
     # Konfiguration, kein Wort im Code. Oeffentlich (GET /api/v1/funktionen), solange das
     # Paket wirkt.

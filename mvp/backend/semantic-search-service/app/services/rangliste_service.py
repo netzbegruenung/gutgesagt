@@ -19,7 +19,7 @@ warten auf sein Ergebnis. Gespeichert werden weder Punkte noch Plaetze.
 Den zufaelligen Ranglistennamen wuerfelt das erste Ja (domain/rangliste.py,
 ``neuer_ranglistenname``); er steht in rangliste_einwilligung und bleibt der Person.
 
-Solange weniger als zehn mitspielen, zeigt der Schalter ``rangliste_fortschritt`` allen
+Solange weniger als zehn mitspielen, sehen alle
 Angemeldeten den Fortschritt dorthin (domain/rangliste.py, ``fortschritt``): die Zahl
 erst ab fuenf, keine Namen. Gezaehlt wird wie fuer die Liste: wer mitspielt, die
 Voraussetzungen erfuellt und Saisonpunkte sammelt (derselbe Cache); die Zahl liegt
@@ -215,7 +215,7 @@ class RanglisteService:
         self, user_id: str, mit_fortschritt: bool = False
     ) -> RanglisteStand:
         """
-        ``mit_fortschritt`` (Schalter ``rangliste_fortschritt``): unter
+        ``mit_fortschritt``: unter
         MIN_TEILNEHMENDE dazu der Fortschritt bis zur Rangliste, fuer alle.
         """
         heute = self._heute()

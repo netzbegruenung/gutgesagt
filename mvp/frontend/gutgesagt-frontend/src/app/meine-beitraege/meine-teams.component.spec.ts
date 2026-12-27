@@ -515,7 +515,7 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('[data-testid="team-fortschritt"]')).toBeNull();
     });
 
-    describe('Team-Stand (Schalter team_stand, Jura-Linie 08.12.2026)', () => {
+    describe('Team-Stand (Jura-Linie 08.12.2026)', () => {
       const SATZ =
         'Bei Beiträgen, Bewertungen und „Ja, gepostet“ seid ihr letzte Woche noch unter 10. Jeder Beitrag, jede Bewertung und jedes „Ja, gepostet“ bringt euch der ersten Zahl näher.';
       const klein = { ...wirkung, beitraege: 'weniger als 10', gepostet: 'weniger als 10', alle_unter_zehn: true };

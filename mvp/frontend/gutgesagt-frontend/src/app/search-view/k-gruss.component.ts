@@ -25,7 +25,7 @@ export function kGrussPasst(wort: string | null, woerter: readonly string[]): bo
 }
 
 /**
- * Gruß zur Sticker-Aktion (Paket `k_begruessung`, bis 14.12.2026 Schalter `k_gruss`, GLOSSARY.md „Kampagnenwort“): Wer mit einem
+ * Gruß zur Sticker-Aktion (Paket `k_begruessung`, GLOSSARY.md „Kampagnenwort“): Wer mit einem
  * Wort der Aktion kommt, liest auf der Startseite unter dem Suchfeld einmal eine Zeile. Nur
  * Anzeige: Die Wörter kommen mit dem Schalterstand (`/api/v1/funktionen`, `listen.k_gruss`),
  * verglichen wird im Browser; das Wort geht dafür nicht an den Server, nichts kommt in den

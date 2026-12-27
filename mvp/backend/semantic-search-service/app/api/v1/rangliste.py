@@ -9,8 +9,8 @@ nicht (409).
 
 - ``GET ""``: Antwort der Person, ihr Ranglistenname und, wenn sie selbst
   teilnimmt, die Rangliste der laufenden Saison (Top 10 und eigener Platz, erst ab
-  zehn Teilnehmenden) und vergangene Saisons als Summe. Mit Schalter
-  ``rangliste_fortschritt`` unter zehn fuer alle Angemeldeten ``fortschritt``: wie viele
+  zehn Teilnehmenden) und vergangene Saisons als Summe. Unter
+  zehn fuer alle Angemeldeten ``fortschritt``: wie viele
   schon mitspielen, erst ab fuenf (``FORTSCHRITT_AB``), ohne Namen.
 - ``PUT /einwilligung``: Ja oder Nein und die Wahl des Anzeigenamens, jederzeit; ein
   Ja nur mit wirksamem Schalter und nicht im Spielgefuehl-Modell.
@@ -109,7 +109,7 @@ class StandResponse(BaseModel):
     # Spielgefuehl-Modell (Schalter spielgefuehl_buehne): Teilnahme und Name waehlt
     # die Person dort (/api/v1/usage/users/me/spielgefuehl), nicht hier
     buehne: bool = False
-    # Schalter rangliste_fortschritt: unter min_teilnehmende fuer alle Angemeldeten
+    # Unter min_teilnehmende fuer alle Angemeldeten
     fortschritt: Optional[FortschrittResponse] = None
 
 

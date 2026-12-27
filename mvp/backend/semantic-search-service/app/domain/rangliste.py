@@ -49,7 +49,7 @@ WORTLAUTE["rangliste-2026-12-09"] = WORTLAUTE["rangliste-2026-11-25"].replace(
 
 # Erst ab so vielen Teilnehmenden zeigt die Rangliste Plaetze (#793).
 MIN_TEILNEHMENDE = 10
-# Darunter zeigt der Fortschritt (Schalter rangliste_fortschritt) die Zahl erst ab so
+# Darunter zeigt der Fortschritt bis zur Rangliste die Zahl erst ab so
 # vielen, ohne Namen (bis 22.12.2026 ab sechs; Jura-Kurzpruefung 22.12.2026: ab fuenf).
 FORTSCHRITT_AB = 5
 # So viele Plaetze stehen oben; der eigene kommt dazu, wenn er darunter liegt.
@@ -197,8 +197,8 @@ def rangliste_bilden(
 @dataclass(frozen=True)
 class Fortschritt:
     """
-    Der Weg bis zur Rangliste, solange weniger als MIN_TEILNEHMENDE mitspielen (Schalter
-    ``rangliste_fortschritt``, 08.12.2026): Alle Angemeldeten sehen ihn, auch wer selbst
+    Der Weg bis zur Rangliste, solange weniger als MIN_TEILNEHMENDE mitspielen
+    (08.12.2026): Alle Angemeldeten sehen ihn, auch wer selbst
     nicht mitspielt, als Einladung. Nur eine Anzahl, keine Namen.
     """
 

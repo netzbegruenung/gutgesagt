@@ -332,7 +332,7 @@ class GepostetResponse(BaseModel):
     # Nur GET: false ohne Schalter gepostet und fuer Startkonten (statt 404); dann
     # bietet das Frontend "Ja, gepostet" nicht an
     angeboten: bool = True
-    # Nur POST und nur mit Schalter team_stand (sonst None): fuer wie viele eigene Teams
+    # Nur POST (sonst None): fuer wie viele eigene Teams
     # diese Meldung gerade gezaehlt wurde, je Person, Team und Woche einmal (0 auch beim
     # zweiten Melden der Woche). Ohne Teamnamen; ab 1 sagt das Frontend "zaehlt diese
     # Woche auch fuer dein Team".

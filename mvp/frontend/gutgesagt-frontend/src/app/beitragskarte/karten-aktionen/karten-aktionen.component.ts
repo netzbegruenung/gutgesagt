@@ -181,7 +181,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   readonly dankeOhneKontoAn = inject(FunktionenService).an('danke_ohne_konto');
   /** „Ja, gepostet“ auch ohne Konto (#799), nur als Wochenzähler „Meldungen ohne Konto“. */
   readonly gepostetOhneKontoAn = inject(FunktionenService).an('gepostet_ohne_konto');
-  /** Nach „Ja, gepostet“ „zählt auch für dein Team“ (Paket teams, bis 14.12.2026 Schalter team_stand, Jura 09.12.2026 frei). */
+  /** Nach „Ja, gepostet“ „zählt auch für dein Team“ (Paket teams, Jura 09.12.2026 frei). */
   readonly teamStandAn = inject(FunktionenService).an('teams');
   /**
    * Schon „Ja, gepostet“ getippt, mit oder ohne Konto (#643, #799): Danach fragt diese
@@ -645,7 +645,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
-   * Mit Schalter team_stand hängt an einen echten Dank „zählt auch für dein Team“, wenn der
+   * An einen echten Dank hängt „zählt auch für dein Team“, wenn der
    * Server diese Meldung gerade für ein eigenes Team gezählt hat (`teams_gezaehlt` der
    * Antwort; Entscheidung Meister Gut gesagt mit Jura 08.12.2026). Kein eigener Abruf.
    */

@@ -45,7 +45,7 @@ export const GEPOSTET_EINLADUNG = 'Mit Konto schreibst du eigene Antworten und s
 export const GEPOSTET_EINLADUNG_LINK = 'So kommst du zu einem Konto';
 
 /**
- * Nach dem Dank, nur mit Schalter `team_stand` (R26 Idee 1, ux-offen „Kein Bezug zum eigenen
+ * Nach dem Dank (R26 Idee 1, ux-offen „Kein Bezug zum eigenen
  * Team“): ob die Meldung diese Woche auch fürs eigene Team zählt. ``teams``: wie viele eigene
  * Teams sie zählen (aktuelle Saison, Einwilligung deckt die Summe, ab 5 Mitgliedern). Ohne
  * Teamnamen und ohne Zahl; der Server zählt je Person, Team und Woche einmal.

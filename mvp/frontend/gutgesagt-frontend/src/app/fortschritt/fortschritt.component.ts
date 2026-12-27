@@ -114,7 +114,7 @@ export class FortschrittComponent implements OnInit {
 
   readonly einstellungenPfad = EINWILLIGUNG_PFAD;
   readonly fortschrittPfad = ROUTES.FORTSCHRITT;
-  /** Die Rangliste zeigt ihre Einladung (Schalter rangliste_fortschritt): kein eigener Hinweis. */
+  /** Die Rangliste zeigt ihre Einladung: kein eigener Hinweis. */
   ranglisteLaedtEin = false;
   /** Punkte gesamt für den Kopf der Seite; null, wenn sie mit dem Spielgefühl nicht zählen. */
   readonly punkte$ = this.fortschritt.punkte$;

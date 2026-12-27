@@ -539,8 +539,7 @@ SCHALTER: Dict[str, Schalterart] = {
 # Basisfunktionen seit der Schalter-Diaet (14.12.2026): auf Prod an, kein eigener
 # Jura-Vorbehalt. Kein Admin-Wert, keine Obergrenze; ``schalter_wirksam`` sagt immer ja.
 # GET /api/v1/funktionen meldet sie weiter als an (App und Datenschutzerklaerung fragen
-# sie), bis die Abfragen im Code in eigenen Schritten wegfallen. Die frueheren Teile
-# team_stand, rangliste_fortschritt, k_gruss und detail_netz_gesucht fragt niemand mehr.
+# sie), bis die Abfragen im Code in eigenen Schritten wegfallen.
 BASIS = frozenset(
     {
         "teams",

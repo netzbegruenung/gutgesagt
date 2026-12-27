@@ -309,7 +309,7 @@ class TeamWirkung:
     beitraege: Optional[str] = None
     bewertungen: Optional[str] = None
     gepostet: Optional[str] = None
-    # Nur mit Schalter team_stand (sonst None): ob alle Texte "weniger als 10"
+    # Ob alle Texte "weniger als 10"
     # sind (mit wirksamem haeppchen_punkte auch die Haeppchen); dann zeigt "Meine Teams" den Satz der Jura-Fassung vom 08.12.2026 statt
     # dreier gleicher Zeilen. Verraet nichts, was die drei Texte nicht schon sagen.
     alle_unter_zehn: Optional[bool] = None

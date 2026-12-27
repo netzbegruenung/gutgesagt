@@ -52,9 +52,9 @@ export interface RanglisteStand {
    */
   buehne?: boolean;
   /**
-   * Schalter `rangliste_fortschritt`: unter `min_teilnehmende` für alle Angemeldeten, auch wer
+   * Unter `min_teilnehmende` für alle Angemeldeten, auch wer
    * nicht mitspielt. `teilnehmende` erst ab `ab` (5), sonst null; nie Namen. Fehlt oder null:
-   * Schalter aus, keine Saison oder ab zehn.
+   * keine Saison oder ab zehn.
    */
   fortschritt?: RanglisteFortschritt | null;
 }

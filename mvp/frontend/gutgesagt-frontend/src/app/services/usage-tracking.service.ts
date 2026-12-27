@@ -145,8 +145,8 @@ export interface GepostetAntwort {
   /** Nur GET: false ohne Schalter oder für Startkonten (statt 404, Gateway-fail2ban). */
   angeboten?: boolean;
   /**
-   * Nur POST mit Schalter team_stand: für wie viele eigene Teams der Server diese Meldung
-   * gerade gezählt hat (je Person, Team und Woche einmal); fehlt oder null ohne Schalter.
+   * Nur POST: für wie viele eigene Teams der Server diese Meldung
+   * gerade gezählt hat (je Person, Team und Woche einmal); sonst fehlt das Feld oder ist null.
    */
   teams_gezaehlt?: number | null;
 }
@@ -238,7 +238,7 @@ export class UsageTrackingService {
    */
   private beitragNennen = new Map<string, boolean>();
 
-  /** Je Kennung, für wie viele Teams die letzte Meldung „Ja, gepostet“ zählte (team_stand). */
+  /** Je Kennung, für wie viele Teams die letzte Meldung „Ja, gepostet“ zählte. */
   private teamsGezaehlt = new Map<string, number | null>();
 
   /**
@@ -575,7 +575,7 @@ export class UsageTrackingService {
 
   /**
    * Für wie viele eigene Teams der Server die letzte Meldung „Ja, gepostet“ dieser Kennung
-   * gerade gezählt hat (Schalter team_stand); null, solange er es nicht gesagt hat.
+   * gerade gezählt hat; null, solange er es nicht gesagt hat.
    */
   gepostetTeamsGezaehlt(kennung: string): number | null {
     return this.teamsGezaehlt.get(kennung) ?? null;

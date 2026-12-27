@@ -293,7 +293,7 @@ describe('RanglisteComponent', () => {
     expect(el().querySelector('[data-testid="frage"]')).not.toBeNull();
   });
 
-  describe('Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt, 08.12.2026)', () => {
+  describe('Fortschritt bis zur Rangliste (08.12.2026)', () => {
     function balken(): HTMLElement | null {
       return el().querySelector('[role="progressbar"]');
     }

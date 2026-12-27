@@ -165,7 +165,7 @@
   color: var(--text-leise);
 }
 
-/* Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt): wie der Balken der Meilensteine */
+/* Fortschritt bis zur Rangliste: wie der Balken der Meilensteine */
 .rangliste-karte {
   margin: 0 0 12px;
   padding: 14px 16px;

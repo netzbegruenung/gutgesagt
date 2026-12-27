@@ -93,7 +93,7 @@
                 <p *ngIf="!wirkung.waechst_noch && vorBeitritt(wirkung.woche, team)" class="team-waechst" data-testid="team-erste-woche">{{ ersteWoche }}</p>
                 <ng-container *ngIf="!wirkung.waechst_noch && !vorBeitritt(wirkung.woche, team)">
                     <h3 class="team-fortschritt-titel" [id]="'wirkung-' + team.id">{{ wocheTitel(wirkung.woche) }}</h3>
-                    <!-- Team-Stand (team_stand): alle drei unter 10, dann ein Satz statt dreier gleicher Zeilen (Jura-Fassung 08.12.2026) -->
+                    <!-- Team-Stand: alle drei unter 10, dann ein Satz statt dreier gleicher Zeilen (Jura-Fassung 08.12.2026) -->
                     <ng-container *ngIf="wirkung.alle_unter_zehn; else zahlen">
                     <p class="team-unter-zehn" data-testid="team-unter-zehn">{{ alleUnterZehn }}</p>
                     <!-- Häppchen (haeppchen_punkte) bleiben als eigene Zeile neben dem Satz; der Server prüft sie in alle_unter_zehn mit -->

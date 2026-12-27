@@ -18,7 +18,7 @@ export interface TeamWirkung {
   bewertungen: string | null;
   gepostet: string | null;
   /**
-   * Nur mit Schalter team_stand (fehlt oder null: wie bisher drei Zeilen): alle Texte
+   * Fehlt oder null: drei Zeilen. True: alle Texte
    * sind „weniger als 10“ (mit haeppchen_punkte auch die Häppchen); dann steht ein Satz statt dreier gleicher Zeilen.
    */
   alle_unter_zehn?: boolean | null;

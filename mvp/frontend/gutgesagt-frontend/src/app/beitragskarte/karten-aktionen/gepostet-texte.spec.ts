@@ -18,7 +18,7 @@ describe('gepostetDank (#643)', () => {
   });
 });
 
-describe('gepostetTeamSatz (Schalter team_stand)', () => {
+describe('gepostetTeamSatz (Team-Stand)', () => {
   it('nennt das eigene Team ohne Namen und ohne Zahl', () => {
     expect(gepostetTeamSatz(1)).toBe('Zählt auch für dein Team.');
     expect(gepostetTeamSatz(2)).toBe('Zählt auch für deine Teams.');

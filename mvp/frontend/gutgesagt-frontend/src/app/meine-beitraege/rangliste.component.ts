@@ -116,7 +116,7 @@ export class RanglisteComponent implements OnInit {
     return this.stand?.buehne === true;
   }
 
-  /** Wie weit es bis zur Rangliste ist (Schalter rangliste_fortschritt, nur unter zehn). */
+  /** Wie weit es bis zur Rangliste ist (nur unter zehn). */
   get fortschritt(): RanglisteFortschritt | null {
     return this.stand?.saison ? (this.stand.fortschritt ?? null) : null;
   }

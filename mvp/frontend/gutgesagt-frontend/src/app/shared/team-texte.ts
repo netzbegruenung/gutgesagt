@@ -122,7 +122,7 @@ export function wocheVorBeitritt(montagIso: string | null | undefined, eingetret
 }
 
 /**
- * Statt dreimal „weniger als 10“ (Schalter `team_stand`, ux-offen „Kleines Team“): wortgleich
+ * Statt dreimal „weniger als 10“ (Team-Stand, ux-offen „Kleines Team“): wortgleich
  * aus der Jura-Fassung vom 08.12.2026, nur für die abgeschlossene Woche und ab 5 Mitgliedern
  * (beides prüft der Server, `alle_unter_zehn`). Ist eine Art ab 10, bleiben die drei Zeilen.
  */

@@ -6,7 +6,7 @@
     <!-- Spielgefuehl aus oder offen: die Wahl; ohne Schalter spielgefuehl_buehne leer -->
     <app-spielgefuehl *ngIf="wahlZeigen" modus="frage" id="spielgefuehl-wahl"></app-spielgefuehl>
     <!-- Spielgefuehl „Aus“: darunter, wie viele schon in der Rangliste mitspielen, und die Einladung
-         zur Wahl oben (Schalter rangliste_fortschritt; ohne ihn zeigt die Karte nichts) -->
+         zur Wahl oben -->
     <app-rangliste *ngIf="einladungUnterWahl" [wahlPfad]="fortschrittPfad" wahlAnker="spielgefuehl-wahl"></app-rangliste>
 
     <p *ngIf="nichtsEingeschaltet" class="fortschritt-aus" data-testid="fortschritt-aus">
@@ -68,7 +68,7 @@
                 <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker">Spielgefühl ändern</a>
             </p>
             <!-- Rangliste der Saison mit eigener Einwilligung (#793); bei „Nur für mich“ nur ihre
-                 Einladung (Schalter rangliste_fortschritt), die dann den Hinweis darüber ersetzt -->
+                 Einladung, die dann den Hinweis darüber ersetzt -->
             <app-rangliste *ngIf="offen('rangliste')" (einladungSichtbar)="einladungGemeldet($event)"></app-rangliste>
         </div>
         <div *ngIf="da('teams')" id="fortschritt-bereich-teams"

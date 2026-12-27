@@ -189,8 +189,8 @@ export class DatenschutzComponent {
   /** Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026): „Ausprobieren ohne Konto“ und der Probe-Schlüssel. */
   readonly probiermodus = this.funktionen.laeuft('probiermodus');
   /**
-   * Merkmal „rund N-mal ohne Antwort gesucht“ auf der Aussageseite (Paket detail_netz, bis
-   * 14.12.2026 Schalter detail_netz_gesucht, Jura 08.12.2026): der Halbsatz „und auf der Seite
+   * Merkmal „rund N-mal ohne Antwort gesucht“ auf der Aussageseite (Paket detail_netz,
+   * Jura 08.12.2026): der Halbsatz „und auf der Seite
    * der Aussage“ und der Satz zur gerundeten Zahl stehen nur, wenn es an ist.
    */
   readonly detailNetzGesucht = this.funktionen.laeuft('detail_netz');
@@ -281,8 +281,8 @@ export class DatenschutzComponent {
   /** Duell der Woche (Jura 10.12.2026): Absatz und Zusatz zur Team-Summe nur hinter dem Schalter. */
   readonly teamDuelle = this.funktionen.laeuft('team_duelle');
   /**
-   * Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, bis 14.12.2026 Schalter
-   * rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste.
+   * Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne,
+   * Jura 08.12.2026): ein Satz an der Stufe Rangliste.
    */
   readonly ranglisteFortschritt = this.funktionen.laeuft('spielgefuehl_buehne');
   /**

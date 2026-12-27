@@ -190,7 +190,7 @@ def _welt_mit(anzahl: int) -> _Welt:
     )
 
 
-# --- Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt, 08.12.2026) ----
+# --- Fortschritt bis zur Rangliste (08.12.2026) ----
 
 
 @pytest.mark.asyncio

@@ -39,7 +39,7 @@ export const DSE_SPIELGEFUEHL_RANGLISTE =
   'in den Datenschutz-Einstellungen jederzeit umstellen.';
 
 /**
- * Nur mit Schalter `rangliste_fortschritt`, hinter DSE_SPIELGEFUEHL_RANGLISTE: Wortlaut Jura
+ * Fortschritt bis zur Rangliste, hinter DSE_SPIELGEFUEHL_RANGLISTE: Wortlaut Jura
  * 08.12.2026 (Fortschritt bis zur Rangliste), seit 23.12.2026 ab fünf und mit den eigenen Punkten.
  */
 export const DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT =

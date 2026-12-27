@@ -308,7 +308,7 @@ class TestGepostet:
         self, app, zaehler, gepostet, gezaehlt
     ):
         """
-        Mit dem Paket teams (frueher Schalter team_stand) nennt die Antwort, fuer wie viele Teams der Server diese
+        Mit dem Paket teams nennt die Antwort, fuer wie viele Teams der Server diese
         Meldung gerade gezaehlt hat (0 auch beim zweiten Melden derselben Woche); das
         Frontend haengt nur dann "zaehlt auch fuer dein Team" an den Dank.
         """

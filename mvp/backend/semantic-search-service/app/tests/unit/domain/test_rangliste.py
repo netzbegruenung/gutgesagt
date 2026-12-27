@@ -163,7 +163,7 @@ def test_abzeichen_stehen_am_platz_nur_wo_vorhanden():
     assert all(p.abzeichen is None for p in rangliste_bilden(punkte, namen, "k0").oben)
 
 
-# --- Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt, 08.12.2026) ----
+# --- Fortschritt bis zur Rangliste (08.12.2026) ----
 
 
 def test_fortschritt_grenzen():
