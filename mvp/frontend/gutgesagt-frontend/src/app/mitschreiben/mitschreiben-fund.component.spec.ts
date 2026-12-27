@@ -106,6 +106,8 @@ describe('MitschreibenFundComponent: Schritt „Fund“', () => {
       expect(block.contains(zeile!)).toBeFalse();
       expect(block.querySelector('[data-testid="fund-commentary"]')).not.toBeNull();
       expect(block.querySelector('app-meine-einwuerfe')).not.toBeNull();
+      // „Antwort“ hat darin denselben Abstand wie ohne Aufklappzeile
+      expect(getComputedStyle(block.querySelector('#fund-verfassen-titel + ul')!).marginTop).toBe('0px');
       // Der Rundgang zeigt auf das Sichtbare
       expect(Array.from(el.querySelectorAll('[data-rundgang="kommentar-schreiben"]'))).toEqual([block]);
     });

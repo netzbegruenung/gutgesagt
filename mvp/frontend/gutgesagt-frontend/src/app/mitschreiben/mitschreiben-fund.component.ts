@@ -65,7 +65,7 @@ const BESTAND_WARTEN_MS = 4000;
 
       @if (erstesMal() === true) {
         <ng-container *ngTemplateOutlet="runde"></ng-container>
-        <details class="aufklapp weitere rest" data-testid="fund-rest" data-rundgang="kommentar-schreiben">
+        <details class="aufklapp rest" data-testid="fund-rest" data-rundgang="kommentar-schreiben">
           <summary>Direkt verfassen und deine Funde<mat-icon class="aufklapp-pfeil" aria-hidden="true">expand_more</mat-icon></summary>
           <div class="rest-inhalt">
             <ng-container *ngTemplateOutlet="verfassen"></ng-container>
@@ -159,9 +159,9 @@ const BESTAND_WARTEN_MS = 4000;
     .weitere .typ-liste { margin-top: 8px; }
     /* Abstand wie zwischen den Kacheln statt wie zwischen Abschnitten (gap der Seite) */
     .runde { margin-top: calc(var(--spacing-sm, 8px) - var(--spacing-lg, 24px)); }
-    .rest { margin-top: 0; }
+    /* Nicht .weitere: deren Abstand zur Liste gälte auch für „Antwort“ darin */
+    .rest > summary { font-weight: 600; color: var(--primaer-text); }
     .rest-inhalt { display: flex; flex-direction: column; gap: var(--spacing-lg, 24px); margin-top: var(--spacing-sm, 8px); }
-    .rest-inhalt .runde { margin-top: 0; }
     .typ-satz { color: var(--text-leise); font-size: 14px; }
   `],
 })
