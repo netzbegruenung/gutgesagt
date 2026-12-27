@@ -53,7 +53,8 @@ def test_ohne_link_nichts(warnungen):
     ],
 )
 def test_grenztage(heute, an):
-    assert stand(heute) == Umfrage(link=LINK, zeile=an, runde=VON)
+    # Vor und nach dem Fenster auch keine Runde
+    assert stand(heute) == Umfrage(link=LINK, zeile=an, runde=VON if an else None)
 
 
 @pytest.mark.parametrize(
@@ -82,12 +83,13 @@ def test_ungueltiger_link_ist_kein_link(link, warnungen):
 @pytest.mark.parametrize("tage, an", [(35, True), (36, False)])
 def test_fensterlaenge(tage, an, warnungen):
     bis = VON + timedelta(days=tage - 1)
-    assert stand(umfrage_zeile_bis=bis).zeile is an
+    ergebnis = stand(umfrage_zeile_bis=bis)
+    assert (ergebnis.zeile, ergebnis.runde) == (an, VON if an else None)
     assert warnungen.call_count == (0 if an else 1)
 
 
 def test_nur_beginn(warnungen):
-    assert stand(umfrage_zeile_bis=None) == Umfrage(LINK, False, VON)
+    assert stand(umfrage_zeile_bis=None) == Umfrage(LINK, False, None)
     warnungen.assert_called_once()
 
 
@@ -97,7 +99,8 @@ def test_nur_ende(warnungen):
 
 
 def test_ende_vor_beginn():
-    assert stand(umfrage_zeile_bis=VON - timedelta(days=1)).zeile is False
+    ergebnis = stand(umfrage_zeile_bis=VON - timedelta(days=1))
+    assert ergebnis == Umfrage(LINK, False, None)
 
 
 def test_ohne_fenster_nur_der_link(warnungen):

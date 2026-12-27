@@ -28,7 +28,8 @@ ZEILE_HOECHSTENS_TAGE = 35
 class Umfrage:
     link: str
     zeile: bool
-    # Beginn des Fensters: Daran erkennt der Browser die Runde
+    # Beginn des laufenden Fensters, daran erkennt der Browser die Runde; ohne laufende
+    # Zeile None, sonst merkte er sich vorab eine kuenftige Runde
     runde: Optional[date]
 
 
@@ -78,4 +79,5 @@ def umfrage_stand(
         _warnen("umfrage_link ist keine gueltige https-Adresse, Einladung aus")
         return None
     von, bis = settings.umfrage_zeile_von, settings.umfrage_zeile_bis
-    return Umfrage(link=link, zeile=_zeile_an(von, bis, heute()), runde=von)
+    an = _zeile_an(von, bis, heute())
+    return Umfrage(link=link, zeile=an, runde=von if an else None)

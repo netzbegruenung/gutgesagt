@@ -219,3 +219,18 @@ def test_umfrage_mit_link_genau_diese_angaben(werte):
         umfrage_zeile_von=von,
         umfrage_zeile_bis=heute + timedelta(days=2),
     )["umfrage"] == {"link": link, "zeile": True, "runde": von.isoformat()}
+
+
+@pytest.mark.parametrize(
+    "von, bis",
+    [(3, 10), (-10, -3), (-1, 40), (2, -2)],
+    ids=["vor dem Fenster", "nach dem Fenster", "zu lang", "Ende vor Beginn"],
+)
+def test_umfrage_ohne_laufende_zeile_keine_runde(werte, von, bis):
+    link = "https://umfrage.example.org/r"
+
+    assert _antwort(
+        umfrage_link=link,
+        umfrage_zeile_von=date.today() + timedelta(days=von),
+        umfrage_zeile_bis=date.today() + timedelta(days=bis),
+    )["umfrage"] == {"link": link, "zeile": False, "runde": None}
