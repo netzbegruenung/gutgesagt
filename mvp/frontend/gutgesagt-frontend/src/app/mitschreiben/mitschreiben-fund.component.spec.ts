@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { Component, signal } from '@angular/core';
@@ -24,17 +24,18 @@ describe('MitschreibenFundComponent: Schritt „Fund“', () => {
     query: Record<string, string> = {},
     schalter: boolean | null = false,
     antwort: Observable<SortierrundeResponse> = of(runde(3)),
-    nachUndNach: { an?: boolean; beitraege?: Observable<{ total_records_count: number }>; funde?: number } = {},
+    nachUndNach: { an?: boolean; geladen?: boolean; beitraege?: Observable<{ total_records_count: number }>; funde?: number } = {},
   ) {
     const meineBeitraege = jasmine.createSpy('meineBeitraege').and.returnValue(nachUndNach.beitraege ?? of({ total_records_count: 0 }));
     const eigeneLaden = jasmine.createSpy('eigeneLaden').and.returnValue(of({ total_records_count: nachUndNach.funde ?? 0 }));
     const sortierrunde = jasmine.createSpy('sortierrunde').and.returnValue(antwort);
+    const an = signal(!!nachUndNach.an);
     TestBed.configureTestingModule({
       imports: [MitschreibenFundComponent],
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(query)) } },
-        { provide: FunktionenService, useValue: { stand$: () => of(schalter), an: () => signal(!!nachUndNach.an) } },
+        { provide: FunktionenService, useValue: { stand$: () => of(schalter), an: () => an, geladen: () => nachUndNach.geladen ?? true } },
         { provide: MeineBeitraegeService, useValue: { meineBeitraege } },
         { provide: EinwurfService, useValue: { eigeneLaden } },
         { provide: ThemenService, useValue: { sortierrunde } },
@@ -47,7 +48,11 @@ describe('MitschreibenFundComponent: Schritt „Fund“', () => {
     TestBed.tick();
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
-    return { el, navigieren, sortierrunde, meineBeitraege, eigeneLaden, zeile: el.querySelector<HTMLAnchorElement>('[data-testid="fund-themen-runde"]') };
+    const neuZeichnen = () => {
+      TestBed.tick();
+      f.detectChanges();
+    };
+    return { el, an, neuZeichnen, navigieren, sortierrunde, meineBeitraege, eigeneLaden, zeile: el.querySelector<HTMLAnchorElement>('[data-testid="fund-themen-runde"]') };
   }
 
   it('oben Einwerfen, darunter die vier Formulare, darunter die eigenen Funde', () => {
@@ -123,6 +128,48 @@ describe('MitschreibenFundComponent: Schritt „Fund“', () => {
         expect(el.querySelector('app-meine-einwuerfe')).not.toBeNull();
       });
     }
+
+    it('Schalter noch nicht geladen: offen wie ohne Schalter und bleibt so, auch wenn er dann an ist', () => {
+      const { el, an, neuZeichnen, meineBeitraege, eigeneLaden } = bauen({}, true, of(runde(3)), { geladen: false });
+      const verfassen = el.querySelector('#fund-verfassen-titel');
+      const funde = el.querySelector('app-meine-einwuerfe');
+      expect(verfassen).not.toBeNull();
+      expect(funde).not.toBeNull();
+
+      an.set(true);
+      neuZeichnen();
+
+      expect(rest(el)).toBeNull();
+      expect(el.querySelector('#fund-verfassen-titel')).toBe(verfassen);
+      expect(el.querySelector('app-meine-einwuerfe')).toBe(funde);
+      expect(meineBeitraege).not.toHaveBeenCalled();
+      expect(eigeneLaden).not.toHaveBeenCalled();
+    });
+
+    it('die Entscheidung fällt einmal: Ein späteres Umschalten baut nichts um', () => {
+      const { el, an, neuZeichnen } = bauen({}, true, of(runde(3)), { an: true });
+      const block = rest(el);
+
+      an.set(false);
+      neuZeichnen();
+
+      expect(rest(el)).toBe(block);
+    });
+
+    it('bleibt die Antwort aus, steht nach vier Sekunden alles offen', fakeAsync(() => {
+      const { el, neuZeichnen } = bauen({}, false, of(runde(3)), { an: true, beitraege: new Observable(() => undefined) });
+
+      tick(3999);
+      neuZeichnen();
+      expect(el.querySelector('#fund-verfassen-titel')).toBeNull();
+
+      tick(1);
+      neuZeichnen();
+      expect(el.querySelector('#fund-verfassen-titel')).not.toBeNull();
+      expect(el.querySelector('app-meine-einwuerfe')).not.toBeNull();
+      expect(rest(el)).toBeNull();
+      discardPeriodicTasks();
+    }));
 
     it('solange die Antwort fehlt, steht nur Einwerfen da', () => {
       const { el } = bauen({}, false, of(runde(3)), { an: true, beitraege: new Observable(() => undefined) });

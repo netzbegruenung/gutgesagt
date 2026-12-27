@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, Signal, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { EMPTY, forkJoin, of } from 'rxjs';
-import { catchError, filter, map, switchMap, take, timeout } from 'rxjs/operators';
+import { catchError, map, switchMap, take, timeout } from 'rxjs/operators';
 
 import { MeineEinwuerfeComponent } from '../meine-beitraege/meine-einwuerfe.component';
 import { EinwurfService } from '../services/einwurf.service';
@@ -43,6 +43,10 @@ const BESTAND_WARTEN_MS = 4000;
  * kein Fund) nur Einwerfen und die Themen-Runde offen; „Direkt verfassen“ und „Deine Funde“
  * liegen zugeklappt darunter. Bis die Antwort da ist, steht darunter nichts, damit nichts
  * zuklappt, was schon offen war; bei Fehlern steht alles offen.
+ *
+ * Ob der Schalter gilt, entscheidet sich einmal beim Aufbau der Seite. Ist der Stand der
+ * Funktionen dann noch nicht geladen (Direktaufruf, Neuladen), bleibt bei diesem Besuch
+ * alles offen wie ohne Schalter: Gezeichnetes klappt nie nachträglich zu.
  */
 @Component({
   selector: 'app-mitschreiben-fund',
@@ -184,22 +188,27 @@ export class MitschreibenFundComponent implements OnInit {
   private rundeGefragt = false;
   private readonly beitraege = inject(MeineBeitraegeService);
   private readonly einwuerfe = inject(EinwurfService);
-  private readonly nachUndNach = this.funktionen.an(NACH_UND_NACH_SCHALTER);
-  /** Weder Beitrag noch Fund; null, solange offen. Gefragt wird nur mit Schalter. */
-  private readonly nochNichts = toSignal(
-    toObservable(this.nachUndNach).pipe(
-      filter((an) => an),
-      take(1),
-      switchMap(() =>
-        forkJoin([this.beitraege.meineBeitraege(1, 1), this.einwuerfe.eigeneLaden(1, 1)]).pipe(timeout(BESTAND_WARTEN_MS)),
-      ),
-      map(([b, e]) => !seiteHatEtwas(b) && !seiteHatEtwas(e)),
-      catchError(() => of(false)),
-    ),
-    { initialValue: null },
-  );
   /** true: erstes Mitschreiben, Rest eingeklappt; null: noch nicht bekannt. Ohne Schalter false. */
-  readonly erstesMal = computed(() => (this.nachUndNach() ? this.nochNichts() : false));
+  readonly erstesMal: Signal<boolean | null> = this.erstesMalErmitteln();
+
+  /**
+   * Fällt einmal je Besuch: Nur wenn der Stand der Funktionen schon da und der Schalter an
+   * ist, wird nach eigenen Beiträgen und Funden gefragt (weder noch: erstes Mal).
+   */
+  private erstesMalErmitteln(): Signal<boolean | null> {
+    const an = this.funktionen.an(NACH_UND_NACH_SCHALTER);
+    if (!this.funktionen.geladen() || !an()) {
+      return signal(false);
+    }
+    return toSignal(
+      forkJoin([this.beitraege.meineBeitraege(1, 1), this.einwuerfe.eigeneLaden(1, 1)]).pipe(
+        timeout(BESTAND_WARTEN_MS),
+        map(([b, e]) => !seiteHatEtwas(b) && !seiteHatEtwas(e)),
+        catchError(() => of(false)),
+      ),
+      { initialValue: null },
+    );
+  }
 
   /** Alte Adressen `?form=<typ>` und `?panel=<typ>`: gleich ins Formular, ohne Verlaufseintrag. */
   ngOnInit(): void {
