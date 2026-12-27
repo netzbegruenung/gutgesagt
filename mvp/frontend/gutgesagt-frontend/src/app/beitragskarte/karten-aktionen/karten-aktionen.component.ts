@@ -58,6 +58,7 @@ import { GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK, gepostetDank, gepost
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
+import { UmfrageService } from '../../shared/umfrage/umfrage.service';
 import { STIMM_DANK_MS, stimmDank } from './stimm-dank-texte';
 import { EigeneStimmenService } from './eigene-stimmen.service';
 import { DankeKnopfComponent, DankeZustand } from './danke-knopf.component';
@@ -638,6 +639,10 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
         // nie auf dem Weg ohne Konto (Jura 28.11.); ob sie gilt, prüft der Dienst.
         if (kennung && dank !== null) {
           this.injector.get(WegmarkenGeraetService).antwortGepostet();
+        }
+        // Erledigte Aufgabe: Ist eine Umfragerunde dran, kommt die schmale Zeile dazu.
+        if (dank !== null) {
+          this.injector.get(UmfrageService).aufgabeErledigt();
         }
       }
       this.cdr.markForCheck();

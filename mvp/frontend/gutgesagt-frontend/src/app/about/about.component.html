@@ -295,11 +295,15 @@
       Du hast eine Frage, einen Fehler gefunden oder einen Verbesserungsvorschlag?
       Schreib es uns über den Knopf „Feedback“, auch ohne Konto.
     </p>
-    <p>
+    <p class="feedback-wege">
       <button mat-stroked-button (click)="openFeedbackDialog()" class="feedback-knopf">
         <img matButtonIcon class="feedback-zeichen" src="perlen/feedback.svg" alt="" width="24" height="24">
         Feedback geben
       </button>
+      @if (umfrageLink(); as link) {
+        <a class="umfrage-link" data-testid="umfrage-link" [href]="link" target="_blank" rel="noopener noreferrer"
+           (click)="umfrageGeklickt()">Deine Meinung (2 Min.)<span class="visually-hidden"> (öffnet in neuem Tab)</span></a>
+      }
     </p>
     <p>
       Lieber per Mail? <a [href]="'mailto:' + organisation.gutgesagtMail">{{ organisation.gutgesagtMail }}</a>

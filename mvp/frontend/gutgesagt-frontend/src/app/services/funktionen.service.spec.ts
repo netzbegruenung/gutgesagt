@@ -65,6 +65,19 @@ describe('FunktionenService', () => {
     expect(service.laeuft('unbekannt')()).toBeFalse();
   });
 
+  it('umfrage(): die Einladung aus derselben Antwort, ohne Feld oder mit null aus', () => {
+    const umfrage = service.umfrage();
+    expect(umfrage()).toBeNull();
+    const angabe = { link: 'https://umfrage.example.org/r', zeile: true, runde: '2027-02-01' };
+
+    http.expectOne(URL).flush({ funktionen: {}, umfrage: angabe });
+
+    expect(umfrage()).toEqual(angabe);
+    service.frisch('beispiel').subscribe();
+    http.expectOne(URL).flush({ funktionen: {} });
+    expect(umfrage()).toBeNull();
+  });
+
   it('liste(): ein älterer Server ohne Feld „listen“ ergibt eine leere Liste', () => {
     const woerter = service.liste('k_gruss');
     http.expectOne(URL).flush({ funktionen: { k_begruessung: true } });

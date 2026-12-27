@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { UmfrageService } from '../shared/umfrage/umfrage.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -336,6 +338,36 @@ describe('AboutComponent - Mitglied werden', () => {
     expect(knopf.getAttribute('rel')).toBe('noopener');
     expect(knopf.hasAttribute('mat-raised-button')).toBeTrue();
     expect(teil.lastElementChild!.contains(knopf)).toBeTrue();
+  });
+});
+
+/** Einladung zur Nutzerumfrage: neben „Feedback geben“, nur mit Link. */
+describe('AboutComponent - Deine Meinung', () => {
+  function seite(link: string | null): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [AboutComponent],
+      providers: [
+        provideRouter([]),
+        { provide: MatDialog, useValue: { open: jasmine.createSpy('open') } },
+        { provide: UmfrageService, useValue: { link: signal(link) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AboutComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('ohne Link nichts', () => {
+    expect(seite(null).textContent).not.toContain('Deine Meinung');
+  });
+
+  it('mit Link: unverändert, im neuen Tab, ohne Referrer', () => {
+    const link = 'https://umfrage.example.org/r?tool=gutgesagt';
+    const a = seite(link).querySelector<HTMLAnchorElement>('.feedback-kontakt [data-testid="umfrage-link"]')!;
+    expect(a.getAttribute('href')).toBe(link);
+    expect(a.rel).toBe('noopener noreferrer');
+    expect(a.target).toBe('_blank');
+    expect(a.textContent).toContain('Deine Meinung (2 Min.)');
   });
 });
 

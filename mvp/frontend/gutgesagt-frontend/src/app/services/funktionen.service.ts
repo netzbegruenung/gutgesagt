@@ -22,6 +22,17 @@ export interface FunktionenAntwort {
    * Server schicken das Feld nicht; dann gilt der Wert aus `funktionen`.
    */
   laeuft?: Record<string, boolean>;
+  /** null ohne Link in der Konfiguration; ältere Server schicken das Feld nicht. */
+  umfrage?: UmfrageAngabe | null;
+}
+
+/** Die Einladung zur Nutzerumfrage (Glossar „Umfrage-Einladung“), nur mit Link in der Konfiguration. */
+export interface UmfrageAngabe {
+  link: string;
+  /** Ob heute die schmale Zeile nach einer erledigten Aufgabe stehen darf. */
+  zeile: boolean;
+  /** Beginn des Zeitfensters (JJJJ-MM-TT): Daran erkennt der Browser die Runde. */
+  runde: string | null;
 }
 
 /** So lange wartet frisch() auf den Server, dann gilt aus. */
@@ -62,6 +73,7 @@ export class FunktionenService {
   private readonly stand = signal<FunktionenAntwort['funktionen']>({});
   private readonly listen = signal<NonNullable<FunktionenAntwort['listen']>>({});
   private readonly laeuftStand = signal<NonNullable<FunktionenAntwort['laeuft']>>({});
+  private readonly umfrageStand = signal<UmfrageAngabe | null>(null);
   private gefragtUm: number | null = null;
   /** Wann der Server zuletzt geantwortet hat; null: noch nie. */
   private geladenUm: number | null = null;
@@ -103,6 +115,12 @@ export class FunktionenService {
     });
   }
 
+  /** Die Einladung zur Nutzerumfrage, null ohne Link; als Signal wie an(). */
+  umfrage(): Signal<UmfrageAngabe | null> {
+    this.auffrischen();
+    return this.umfrageStand.asReadonly();
+  }
+
   /**
    * Der Stand dieser Funktion direkt vom Server, für Entscheidungen beim Laden einer
    * Adresse (App-Abkürzungen, #757). Antwortet der Server nicht binnen
@@ -116,7 +134,7 @@ export class FunktionenService {
       timeout(FUNKTIONEN_FRISCH_WARTEN_MS),
       tap((antwort) => {
         this.gefragtUm = Date.now();
-        this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen, antwort?.laeuft);
+        this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen, antwort?.laeuft, antwort?.umfrage);
       }),
       map((antwort) => antwort?.funktionen?.[name] === true),
       catchError(() => of(false)),
@@ -185,7 +203,7 @@ export class FunktionenService {
         // unruhig (whenStable, Tests); bis zur Antwort warten Saisonbalken und Garten.
         tap((antwort) => {
           if (anmeldung === this.anmeldung) {
-            this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen, antwort?.laeuft);
+            this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen, antwort?.laeuft, antwort?.umfrage);
           }
         }),
         // Wer sich an eine Abfrage von vor dem Wechsel gehängt hat, bekommt „unbekannt“
@@ -212,12 +230,14 @@ export class FunktionenService {
     funktionen: FunktionenAntwort['funktionen'],
     listen?: FunktionenAntwort['listen'],
     laeuft?: FunktionenAntwort['laeuft'],
+    umfrage?: FunktionenAntwort['umfrage'],
   ): void {
     this.geladenUm = Date.now();
     this.fehlerUm = null;
     this.stand.set(funktionen);
     this.listen.set(listen ?? {});
     this.laeuftStand.set(laeuft ?? {});
+    this.umfrageStand.set(umfrage ?? null);
   }
 
   private auffrischen(): void {

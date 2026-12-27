@@ -1,3 +1,4 @@
+import { UmfrageService } from '../../shared/umfrage/umfrage.service';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA, SimpleChange, signal } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -1188,12 +1189,17 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     it('scheitert das Zählen, steht der Knopf wieder bereit und ein zweites Tippen meldet erneut', () => {
       usage.gepostetBekannt.and.returnValue(true);
       usage.gepostetMelden.and.returnValues(of(null), of(3));
+      const aufgabe = spyOn(TestBed.inject(UmfrageService), 'aufgabeErledigt');
       kopieren();
+      // Kopieren allein ist noch keine erledigte Aufgabe
+      expect(aufgabe).not.toHaveBeenCalled();
 
       jaKnopf()!.click();
       fixture.detectChanges();
 
       expect(dank()).toBe(GEPOSTET_NICHT_GEZAEHLT);
+      // Gescheitert: auch keine Einladung zur Umfrage
+      expect(aufgabe).not.toHaveBeenCalled();
       // Gescheitert: noch keine Wegmarke, erst nach dem Erfolg
       expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).not.toHaveBeenCalled();
       expect(jaKnopf()!.textContent!.trim()).toBe(JA_GEPOSTET);
@@ -1204,6 +1210,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       fixture.detectChanges();
 
       expect(usage.gepostetMelden).toHaveBeenCalledTimes(2);
+      expect(aufgabe).toHaveBeenCalledTimes(1);
       expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).toHaveBeenCalledTimes(1);
       expect(jaKnopf()).toBeNull();
       expect(fertig()!.textContent).toContain(GEPOSTET_GEMELDET);

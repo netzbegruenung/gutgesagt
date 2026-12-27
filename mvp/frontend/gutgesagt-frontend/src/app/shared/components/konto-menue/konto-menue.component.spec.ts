@@ -5,8 +5,9 @@ import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BehaviorSubject } from 'rxjs';
+import { UmfrageService } from '../../umfrage/umfrage.service';
 import { AuthService, UserInfo } from '../../../auth/auth.service';
 import { ANMELDEDIENST_META } from '../../../auth/konto-angaben';
 import { KontoMenueComponent, gesehenMerkerLoeschen } from './konto-menue.component';
@@ -67,6 +68,32 @@ describe('KontoMenueComponent', () => {
     f.detectChanges();
     return TestBed.inject(DOCUMENT).querySelector('.konto-menue') as HTMLElement;
   }
+
+  it('ohne Link zur Umfrage kein Eintrag „Deine Meinung“', () => {
+    const menue = oeffnen();
+    expect(menue.querySelector('[data-testid="umfrage-eintrag"]')).toBeNull();
+    expect(menue.textContent).not.toContain('Deine Meinung');
+  });
+
+  it('mit Link: „Deine Meinung“ direkt nach „Feedback“, unverändert, ohne Referrer', () => {
+    const link = 'https://umfrage.example.org/r?tool=gutgesagt';
+    const weggeklickt = spyOn(TestBed.inject(UmfrageService), 'weggeklickt');
+    TestBed.inject(HttpTestingController)
+      .match((anfrage) => anfrage.url.endsWith('/api/v1/funktionen'))
+      .forEach((anfrage) => anfrage.flush({ funktionen: {}, umfrage: { link, zeile: false, runde: null } }));
+    const menue = oeffnen();
+    const eintraege = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).map((e) => e.textContent?.trim());
+    const nachFeedback = eintraege[eintraege.findIndex((e) => e === 'Feedback') + 1];
+    expect(nachFeedback).toContain('Deine Meinung');
+    expect(nachFeedback).toContain('2 Min.');
+    const eintrag = menue.querySelector<HTMLAnchorElement>('[data-testid="umfrage-eintrag"]')!;
+    expect(eintrag.getAttribute('href')).toBe(link);
+    expect(eintrag.rel).toBe('noopener noreferrer');
+    expect(eintrag.target).toBe('_blank');
+    eintrag.addEventListener('click', (e) => e.preventDefault());
+    eintrag.click();
+    expect(weggeklickt).toHaveBeenCalledTimes(1);
+  });
 
   it('zeigt oben Name und Mail, im Abschnitt „Dein Konto“ „Konto verwalten“ vor den übrigen Einträgen', () => {
     const menue = oeffnen();

@@ -55,6 +55,11 @@ type Ebene = 'start' | 'hilfe' | 'einstellungen';
         <button type="button" class="zeile" (click)="tun(konto.feedback)">
           <img class="zeichen" src="perlen/feedback.svg" alt="" width="28" height="28"><span class="wort">Feedback</span>
         </button>
+        @if (konto.umfrageLink(); as link) {
+          <a class="zeile" data-testid="umfrage-eintrag" [href]="link" target="_blank" rel="noopener noreferrer" (click)="umfrage()">
+            <span class="wort">Deine Meinung</span><span class="dauer">2 Min.</span><span class="cdk-visually-hidden"> (öffnet in neuem Tab)</span>
+          </a>
+        }
         <a class="zeile" data-testid="ueber-eintrag" href="/about" (click)="gehe($event, '/about')"><span class="wort">Über Gut gesagt</span></a>
       }
       @case ('einstellungen') {
@@ -231,6 +236,11 @@ type Ebene = 'start' | 'hilfe' | 'einstellungen';
         color: var(--text-leise);
       }
 
+      .dauer {
+        font-size: 14px;
+        color: var(--text-leise);
+      }
+
       .konto {
         padding: 0 0 12px;
       }
@@ -276,6 +286,12 @@ export class KontoBlattComponent {
   protected tun(handlung: () => void): void {
     this.blatt.dismiss();
     handlung.call(this.konto);
+  }
+
+  /** Link im neuen Tab: merken und das Blatt zu. */
+  protected umfrage(): void {
+    this.konto.umfrageGeklickt();
+    this.blatt.dismiss();
   }
 
   protected gehe(event: MouseEvent, pfad: string): void {

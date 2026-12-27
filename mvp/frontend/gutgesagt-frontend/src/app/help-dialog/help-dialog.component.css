@@ -219,3 +219,17 @@ a.rundgang-knopf {
     gap: 8px;
     margin: 0 0 6px;
 }
+
+/* „Deine Meinung“ leise neben „Feedback geben“, 44 px Zielhöhe */
+.hilfe-feedback-wege {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 16px;
+}
+
+.hilfe-umfrage-link {
+    line-height: 44px;
+    color: var(--primaer-text);
+    text-decoration: var(--link-unterstrich);
+}

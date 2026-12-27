@@ -13,6 +13,7 @@ import { ANTWORTEN_ODER_LIEGEN_LASSEN, ERFUNDENES_MELDEN, SCHREIBREGELN, SELBST_
 import { AntwortenOderLiegenLassenComponent } from '../shared/components/antworten-oder-liegen-lassen/antworten-oder-liegen-lassen.component';
 import { KEINE_GENERATIVE_KI, SUCHE_MIT_SPRACHMODELLEN } from '../shared/ki-saetze';
 import { feedbackDialogOeffnen } from '../shared/feedback/feedback-dialog.component';
+import { UmfrageService } from '../shared/umfrage/umfrage.service';
 import { AuthService } from '../auth/auth.service';
 import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { RundgangService } from '../rundgang/rundgang.service';
@@ -190,6 +191,13 @@ export class HelpDialogComponent implements AfterViewInit {
   async installieren(): Promise<void> {
     await this.app.installieren();
     this.host.nativeElement.querySelector<HTMLElement>('#hilfe-als-app-titel')?.focus();
+  }
+
+  private readonly umfrage = inject(UmfrageService);
+  readonly umfrageLink = this.umfrage.link;
+
+  umfrageGeklickt(): void {
+    this.umfrage.weggeklickt();
   }
 
   /** Feedback über der Hilfe; nach dem Absenden oder Abbrechen ist die Hilfe wieder da. */

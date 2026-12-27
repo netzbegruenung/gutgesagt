@@ -184,11 +184,15 @@
     <p>
         Eine Frage, ein Fehler oder eine Idee? Schreib es uns, auch ohne Konto.
     </p>
-    <p>
+    <p class="hilfe-feedback-wege">
         <button mat-stroked-button type="button" class="hilfe-feedback-knopf" (click)="feedbackOeffnen()">
             <img matButtonIcon class="feedback-zeichen" src="perlen/feedback.svg" alt="" width="24" height="24">
             Feedback geben
         </button>
+        @if (umfrageLink(); as link) {
+            <a class="hilfe-umfrage-link" data-testid="umfrage-link" [href]="link" target="_blank" rel="noopener noreferrer"
+               (click)="umfrageGeklickt()">Deine Meinung (2 Min.)<span class="cdk-visually-hidden"> (öffnet in neuem Tab)</span></a>
+        }
     </p>
 
     <h3>Häufige Fragen</h3>

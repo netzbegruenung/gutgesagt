@@ -1391,3 +1391,26 @@ html.vt-weniger::view-transition-new(root) {
   bottom: var(--unterleiste-sichtbar, 0px);
   background: var(--ebene-schleier, rgba(0, 0, 0, 0.32));
 }
+
+/*
+ * Zeile zur Nutzerumfrage (shared/umfrage/umfrage-zeile.component.ts): Solange sie steht, ist
+ * unter der Seite Platz dafür, damit sie am Ende nichts verdeckt, per Tastatur Angesprungenes
+ * bleibt darüber (WCAG 2.4.11), und Meldungen, Rundgang-Angebot und Setzling rücken hoch.
+ */
+html:has(app-umfrage-zeile .umfrage-zeile) {
+    --umfrage-platz: 72px;
+    scroll-padding-bottom: calc(var(--unterleiste-hoehe, 0px) + var(--umfrage-platz) + var(--spacing-md, 16px));
+}
+
+html:has(app-umfrage-zeile .umfrage-zeile) main#hauptinhalt {
+    padding-bottom: calc(var(--unterleiste-hoehe, 0px) + var(--umfrage-platz));
+}
+
+html:has(app-umfrage-zeile .umfrage-zeile) .mat-mdc-snack-bar-container {
+    margin-bottom: calc(var(--unterleiste-sichtbar, 0px) + var(--umfrage-platz) + 8px);
+}
+
+html:has(app-umfrage-zeile .umfrage-zeile) app-rundgang-angebot .angebot,
+html:has(app-umfrage-zeile .umfrage-zeile) app-punkteflug .setzling {
+    margin-bottom: var(--umfrage-platz);
+}

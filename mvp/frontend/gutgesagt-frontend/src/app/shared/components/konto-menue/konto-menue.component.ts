@@ -28,6 +28,7 @@ import {
 import { feedbackDialogOeffnen } from '../../feedback/feedback-dialog.component';
 import { KontoBlattComponent } from './konto-blatt.component';
 import { OffeneMeldungenZahlComponent } from '../offene-meldungen-zahl/offene-meldungen-zahl.component';
+import { UmfrageService } from '../../umfrage/umfrage.service';
 import { UsageTrackingService } from '../../../services/usage-tracking.service';
 import { ROUTES } from '../../constants/app.constants';
 import {
@@ -141,6 +142,24 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
       >
         <span>Feedback</span>
       </button>
+      @if (umfrageLink(); as link) {
+        <a
+          mat-menu-item
+          class="profilmenue-eintrag"
+          data-testid="umfrage-eintrag"
+          [href]="link"
+          target="_blank"
+          rel="noopener noreferrer"
+          (click)="umfrageGeklickt()"
+        >
+          <span class="umfrage-wort"
+            >Deine Meinung<span class="umfrage-dauer">2 Min.</span
+            ><span class="cdk-visually-hidden">
+              (öffnet in neuem Tab)</span
+            ></span
+          >
+        </a>
+      }
       <a
         mat-menu-item
         class="profilmenue-eintrag"
@@ -303,6 +322,16 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
         color: var(--text-leise);
         cursor: default;
       }
+      .umfrage-wort {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .umfrage-dauer {
+        font-size: var(--schrift-meta, 13px);
+        color: var(--text-leise);
+      }
       .neues-fenster {
         width: 16px;
         height: 16px;
@@ -343,6 +372,9 @@ export class KontoMenueComponent implements OnDestroy {
   private readonly punkte = toSignal(this.fortschritt.punkte$, {
     initialValue: null,
   });
+  private readonly umfrage = inject(UmfrageService);
+  /** „Deine Meinung“: nur mit Link in der Konfiguration. */
+  readonly umfrageLink = this.umfrage.link;
   /** Ein Meilenstein, den die Person noch nicht gesehen hat: Die Level-Zeile ist hervorgehoben. */
   readonly meilensteinNeu = toSignal(this.fortschritt.neuerMeilenstein$, {
     initialValue: false,
@@ -442,6 +474,10 @@ export class KontoMenueComponent implements OnDestroy {
 
   feedback(): void {
     feedbackDialogOeffnen(this.dialog);
+  }
+
+  umfrageGeklickt(): void {
+    this.umfrage.weggeklickt();
   }
 
   profilbild(): void {

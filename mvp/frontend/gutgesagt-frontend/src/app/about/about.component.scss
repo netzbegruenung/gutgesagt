@@ -343,3 +343,15 @@ a {
     align-items: flex-start;
   }
 }
+
+// „Deine Meinung“ leise neben „Feedback geben“, 44 px Zielhöhe
+.feedback-wege {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--spacing-md);
+}
+
+.umfrage-link {
+  line-height: 44px;
+}

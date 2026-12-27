@@ -37,6 +37,7 @@ import { mitSchrittreihe } from './wegweiser/richtung';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
 import { WegmarkeMomentComponent } from './shared/wegmarken-geraet/wegmarke-moment.component';
 import { RundgangAngebotComponent } from './rundgang/rundgang-angebot.component';
+import { UmfrageZeileComponent } from './shared/umfrage/umfrage-zeile.component';
 import { PunkteflugComponent } from './shared/punkteflug/punkteflug.component';
 
 import { ZuletztGenutztService } from './shared/zuletzt-genutzt.service';
@@ -59,6 +60,7 @@ export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
     HauptnavigationComponent,
     WegmarkeMomentComponent,
     RundgangAngebotComponent,
+    UmfrageZeileComponent,
     PunkteflugComponent,
     ProbeBandComponent,
     RichtungKopfComponent,
