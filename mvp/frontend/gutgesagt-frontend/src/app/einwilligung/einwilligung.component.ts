@@ -330,8 +330,9 @@ export class EinwilligungComponent implements OnInit {
       return;
     }
     this.zustand = 'sendet';
-    // Noch nie eingewilligt, auch nicht zu einem früheren Wortlaut oder vor einem Widerruf
-    const erstmals = !this.stand.wortlaut;
+    // Noch nie eingewilligt (auch nicht zu einem früheren Wortlaut oder vor einem Widerruf)
+    // und noch nie ohne Einwilligung weitergegangen: Das Konto kennt die App noch nicht.
+    const erstmals = !this.stand.wortlaut && !this.stand.ohne_wortlaut;
     this.einwilligung.einwilligen(this.stand.aktueller_wortlaut.kennung).subscribe({
       next: () => this.weiter(false, erstmals && this.nachUndNach()),
       error: (fehler) => {

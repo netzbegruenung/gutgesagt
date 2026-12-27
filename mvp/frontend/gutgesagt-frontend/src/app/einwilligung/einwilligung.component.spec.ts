@@ -561,7 +561,7 @@ describe('EinwilligungComponent', () => {
       expect(einwilligen(null)).toBe('/search');
     });
 
-    for (const ziel of ['/einwerfen', '/einladung', '/search?hilfe=1', '/result?searchQuery=x']) {
+    for (const ziel of ['/einwerfen', '/einladung', '/search?hilfe=1', '/search#suchfeld', '/?hilfe=1', '/result?searchQuery=x']) {
       it(`behält das Ziel ${ziel}`, () => {
         nachUndNach = true;
         expect(einwilligen(ziel)).toBe(ziel);
@@ -571,6 +571,39 @@ describe('EinwilligungComponent', () => {
     it('kennt die App schon (früher eingewilligt, neuer Wortlaut oder Widerruf): wie bisher', () => {
       nachUndNach = true;
       expect(einwilligen(null, { wortlaut: '2026-01-01' })).toBe('/search');
+    });
+
+    it('früher ohne Einwilligung weitergegangen, jetzt eingewilligt (Profilmenü): keine Begrüßung', () => {
+      nachUndNach = true;
+      expect(einwilligen(null, { ohne_wortlaut: WORTLAUT.kennung })).toBe('/search');
+    });
+
+    it('erste Einwilligung zusammen mit den Nutzungsbedingungen: auch auf /willkommen', async () => {
+      nachUndNach = true;
+      starten(null);
+      standLiefern(
+        stand({
+          nutzungsbedingungen: {
+            zugestimmt: false,
+            stand: null,
+            zugestimmt_am: null,
+            aktueller_stand: { kennung: '2026-11-19', stand: '19. November 2026' },
+          },
+        }),
+      );
+      // Template-driven: ngModel meldet sich erst nach einem Takt am Formular an.
+      await fixture.whenStable();
+      for (const testid of ['nb-haekchen', 'art9-haekchen']) {
+        (el().querySelector(`[data-testid=${testid}] input[type=checkbox]`) as HTMLInputElement).click();
+        fixture.detectChanges();
+      }
+      knopf('Weiter').click();
+      http
+        .expectOne({ method: 'POST', url: `${environment.baseUrl}/api/v1/nutzungsbedingungen` })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      http.expectOne({ method: 'POST', url: URL }).flush(null, { status: 204, statusText: 'No Content' });
+
+      expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/willkommen');
     });
 
     it('ohne Einwilligung weiter: keine Begrüßung', () => {
