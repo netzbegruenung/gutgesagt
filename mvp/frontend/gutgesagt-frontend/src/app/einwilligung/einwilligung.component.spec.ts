@@ -47,6 +47,9 @@ describe('EinwilligungComponent', () => {
   let dialog: jasmine.SpyObj<MatDialog>;
   /** Was die Rueckfrage vor dem Widerruf antwortet (B3). */
   let rueckfrage: boolean | undefined;
+  /** Schalter nach_und_nach; die übrigen sind aus. */
+  let nachUndNach = false;
+  beforeEach(() => (nachUndNach = false));
 
   function starten(returnUrl: string | null = '/einwerfen') {
     rueckfrage = true;
@@ -65,7 +68,14 @@ describe('EinwilligungComponent', () => {
           useValue: { stand: () => of({ beantragt: false, beantragt_am: null, frist: null }), beantragen: () => of() },
         },
         // Alle Schalter aus: Einwilligung im Moment des Gewinns ist Basisfunktion (#788, Umbau 27.11.)
-        { provide: FunktionenService, useValue: { an: () => signal(false), frisch: () => of(false), stand$: () => of(false) } },
+        {
+          provide: FunktionenService,
+          useValue: {
+            an: (name: string) => signal(name === 'nach_und_nach' && nachUndNach),
+            frisch: () => of(false),
+            stand$: () => of(false),
+          },
+        },
         provideRouter([]),
         {
           provide: ActivatedRoute,
@@ -525,6 +535,49 @@ describe('EinwilligungComponent', () => {
 
       knopf('Ohne Einwilligung weiter').click();
 
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/search');
+    });
+  });
+
+  describe('Begrüßung nach der ersten Einwilligung (Schalter nach_und_nach)', () => {
+    function einwilligen(returnUrl: string | null, teil: Partial<Art9EinwilligungStand> = {}): string {
+      starten(returnUrl);
+      standLiefern(stand(teil));
+      fixture.componentInstance.angehakt = true;
+      fixture.detectChanges();
+      knopf('Einwilligen und weiter').click();
+      http.expectOne({ method: 'POST', url: URL }).flush(null, { status: 204, statusText: 'No Content' });
+      return (router.navigateByUrl as jasmine.Spy).calls.mostRecent().args[0] as string;
+    }
+
+    for (const ziel of [null, '/', '/search']) {
+      it(`führt ohne anderes Ziel (${ziel ?? 'keins'}) auf /willkommen`, () => {
+        nachUndNach = true;
+        expect(einwilligen(ziel)).toBe('/willkommen');
+      });
+    }
+
+    it('ohne Schalter wie bisher zum Start', () => {
+      expect(einwilligen(null)).toBe('/search');
+    });
+
+    for (const ziel of ['/einwerfen', '/einladung', '/search?hilfe=1', '/result?searchQuery=x']) {
+      it(`behält das Ziel ${ziel}`, () => {
+        nachUndNach = true;
+        expect(einwilligen(ziel)).toBe(ziel);
+      });
+    }
+
+    it('kennt die App schon (früher eingewilligt, neuer Wortlaut oder Widerruf): wie bisher', () => {
+      nachUndNach = true;
+      expect(einwilligen(null, { wortlaut: '2026-01-01' })).toBe('/search');
+    });
+
+    it('ohne Einwilligung weiter: keine Begrüßung', () => {
+      nachUndNach = true;
+      starten(null);
+      standLiefern(stand());
+      knopf('Ohne Einwilligung weiter').click();
       expect(router.navigateByUrl).toHaveBeenCalledWith('/search');
     });
   });

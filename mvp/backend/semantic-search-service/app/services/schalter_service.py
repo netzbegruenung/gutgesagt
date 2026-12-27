@@ -40,12 +40,13 @@ wege_monatsdeckel (#1148) sind es sieben, mit uebung_wunsch, uebung_einreichen (
 fortschritt_zeile und formular_reiter (23.12.2026) elf, mit themen_gemeinsam und
 mehr_auswertung dreizehn. Seit dem 23.12.2026 sind k_erster_weg und wege_monatsdeckel
 Basisfunktionen (Entscheidung Maintainer): elf Schalter; k_erster_weg mit Not-Aus (NOTAUS).
+Mit nach_und_nach (27.12.2026) zwoelf.
 
 Zweck (Entscheidung Maintainer 23.12.2026): Jeder Schalter ist entweder ein Release-Schalter
 (RELEASE: rollt eine neue Funktion ein und faellt danach weg) oder eine Instanz-Option
 (INSTANZ_OPTION: bleibt, damit jede Instanz sich einrichten kann). Obergrenze, Admin-Wert,
 Stufen und Bereiche sind fuer beide gleich; die Grenze von hoechstens zehn gilt nur noch fuer
-Release-Schalter. Derzeit fuenf Release-Schalter und sechs Instanz-Optionen.
+Release-Schalter. Derzeit sechs Release-Schalter und sechs Instanz-Optionen.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -501,6 +502,26 @@ EINZEL_SCHALTER = (
             "nennt, und dem Satz in der Datenschutzerklärung; beides ist dabei"
         ),
         # Die Übungsseite fragt ihn ueber /api/v1/funktionen
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="nach_und_nach",
+        zweck=RELEASE,
+        gruppe=BEITRAEGE,
+        titel="Nach und nach entdecken",
+        # Keine neuen Daten. Einzeln: Wann er angeht, entscheidet der Maintainer.
+        einzeln=True,
+        rechtlich_freigegeben=True,
+        feld="nach_und_nach_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_NACH_UND_NACH_AKTIV",
+        erklaerung=(
+            "Nach und nach entdecken: Nach der ersten Einwilligung steht die Begrüßung "
+            "mit einem nächsten Schritt. Wer noch nichts beigetragen und nichts abgelegt "
+            "hat, sieht bei Mitschreiben oben Fundstück und Themen-Runde, der Rest ist "
+            "eingeklappt. Punkte werden erst nach der ersten geschafften Übung angeboten "
+            "(die stille Zeile wie bei „fortschritt_zeile“). Gespeichert wird nichts."
+        ),
+        # Einwilligung, Fund, „Meine Antworten“ und Übung fragen ihn ueber /api/v1/funktionen
         oeffentlich=True,
     ),
     Schalterart(

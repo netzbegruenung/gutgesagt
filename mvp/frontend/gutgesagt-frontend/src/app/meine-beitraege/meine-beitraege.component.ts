@@ -16,6 +16,9 @@ import { SperrnachrichtenComponent } from './sperrnachrichten.component';
 import { BlockiertListeComponent } from './blockiert-liste.component';
 import { SpielgefuehlService, SpielgefuehlStand, punkteWirksam } from '../services/spielgefuehl.service';
 import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
+import { HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
+import { FunktionenService } from '../services/funktionen.service';
+import { NACH_UND_NACH_SCHALTER } from '../shared/nach-und-nach';
 import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
 import { MatIconModule } from '@angular/material/icon';
 import { MEINE_TEAMS_TITEL } from '../shared/team-texte';
@@ -76,6 +79,8 @@ export type MeineTab = 'beitraege' | 'einwuerfe' | 'aussagen' | 'gemerkt' | 'spi
 export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   private readonly spielgefuehl = inject(SpielgefuehlService);
   private readonly fortschritt = inject(FortschrittStandService);
+  private readonly uebungen = inject(HaeppchenGeraet);
+  private readonly nachUndNach = inject(FunktionenService).an(NACH_UND_NACH_SCHALTER);
   /** Der Weg zu „Meine Teams“ auf „Fortschritt“; immer da (Jura 01.12.2026, Team-Aufklapper). */
   readonly meineTeamsTitel = MEINE_TEAMS_TITEL;
   readonly teamsReiter = { tab: 'teams' };
@@ -116,10 +121,17 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
     private snackBar: MatSnackBar,
   ) { }
 
-  /** Spielgefühl aus oder noch nicht beantwortet: die kleine Einladung zur Seite „Fortschritt“. */
+  /**
+   * Spielgefühl aus oder noch nicht beantwortet: die kleine Einladung zur Seite „Fortschritt“. Mit
+   * dem Schalter nach_und_nach nicht, solange es weder eine eigene Antwort noch eine geschaffte
+   * Übung in diesem Browser gibt.
+   */
   get spielgefuehlEinladen(): boolean {
     const stand = this.spielgefuehlStand;
-    return !!stand && !punkteWirksam(stand.stufe);
+    if (!stand || punkteWirksam(stand.stufe)) {
+      return false;
+    }
+    return !this.nachUndNach() || this.eintraege.length > 0 || this.uebungen.geuebt() > 0;
   }
 
   /** Summe der Nutzung aller eigenen Antworten, die Zeile „N-mal genutzt“ oben. */

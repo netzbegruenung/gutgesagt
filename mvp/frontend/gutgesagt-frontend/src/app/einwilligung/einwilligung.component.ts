@@ -17,6 +17,8 @@ import {
   wortlautErsterSatz,
 } from '../services/art9-einwilligung.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { NACH_UND_NACH_SCHALTER } from '../shared/nach-und-nach';
+import { FunktionenService } from '../services/funktionen.service';
 import { EINE_SEITE_TEXTE } from './einwilligung-texte';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { PunkteEinwilligungComponent } from '../shared/punkte-einwilligung/punkte-einwilligung.component';
@@ -129,6 +131,7 @@ export class EinwilligungComponent implements OnInit {
   /** Ein Ja zur Update-Mail ist gespeichert: Das Häkchen steht dann immer, zum Abbestellen. */
   private updateMailEingewilligt = false;
   private readonly updateMailDienst = inject(UpdateMailEinwilligungService);
+  private readonly nachUndNach = inject(FunktionenService).an(NACH_UND_NACH_SCHALTER);
 
   constructor(
     private einwilligung: Art9EinwilligungService,
@@ -327,8 +330,10 @@ export class EinwilligungComponent implements OnInit {
       return;
     }
     this.zustand = 'sendet';
+    // Noch nie eingewilligt, auch nicht zu einem früheren Wortlaut oder vor einem Widerruf
+    const erstmals = !this.stand.wortlaut;
     this.einwilligung.einwilligen(this.stand.aktueller_wortlaut.kennung).subscribe({
-      next: () => this.weiter(),
+      next: () => this.weiter(false, erstmals && this.nachUndNach()),
       error: (fehler) => {
         if (fehler?.status === 400) {
           // Der gezeigte Wortlaut gilt nicht mehr (etwa ein Tab von gestern): den aktuellen
@@ -399,9 +404,16 @@ export class EinwilligungComponent implements OnInit {
     this.laden();
   }
 
-  /** Zurueck, woher die Person kam; nur Pfade innerhalb der App. */
-  private weiter(ohneHilfe = false): void {
+  /**
+   * Zurueck, woher die Person kam; nur Pfade innerhalb der App. Mit `willkommen` (erste
+   * Einwilligung, Schalter nach_und_nach) geht es statt zum Start auf die Begrüßung mit dem
+   * einen nächsten Schritt; ein anderes Ziel (Teamlink, Seite zum Mitmachen) bleibt.
+   */
+  private weiter(ohneHilfe = false, willkommen = false): void {
     let url = this.sicheresZiel() ?? ROUTES.SEARCH;
+    if (willkommen && (url === '/' || url === ROUTES.SEARCH)) {
+      url = ROUTES.WILLKOMMEN;
+    }
     const baum = this.router.parseUrl(url);
     if (ohneHilfe && HILFE_PARAM in baum.queryParams) {
       const { [HILFE_PARAM]: _weg, ...rest } = baum.queryParams;

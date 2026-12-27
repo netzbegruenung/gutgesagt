@@ -1,13 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { EMPTY } from 'rxjs';
-import { catchError, switchMap, take } from 'rxjs/operators';
+import { MatIconModule } from '@angular/material/icon';
+import { EMPTY, forkJoin, of } from 'rxjs';
+import { catchError, filter, map, switchMap, take, timeout } from 'rxjs/operators';
 
 import { MeineEinwuerfeComponent } from '../meine-beitraege/meine-einwuerfe.component';
+import { EinwurfService } from '../services/einwurf.service';
 import { FunktionenService } from '../services/funktionen.service';
+import { MeineBeitraegeService } from '../services/meine-beitraege.service';
 import { ThemenService } from '../services/themen.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { FORMULAR_PFAD, FormularTyp, SUCHTEXT_PARAM, aussageParameter, istFormularTyp } from '../shared/formular-adresse';
@@ -15,6 +18,8 @@ import { EINWERFEN_TITEL, FANGKORB_KURZ, KETTEN_ICONS } from '../shared/fangkorb
 import { typBeschreibung, typLabel } from '../shared/content-type-registry';
 import { SORTIERRUNDE_AUSSAGEN, SORTIERRUNDE_TEXTE } from '../sortierrunde/sortierrunde-texte';
 import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
+import { NACH_UND_NACH_SCHALTER } from '../shared/nach-und-nach';
+import { seiteHatEtwas } from '../wegweiser/richtung-bestand';
 
 /** Die vier Wege zum direkten Verfassen, mit Zeichen (wie bisher auf der Beitragen-Seite). */
 const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
@@ -24,17 +29,25 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
   { typ: 'post', icon: 'typ:post' },
 ];
 
+/** Länger wartet die Seite nicht auf die eigenen Beiträge und Funde: Dann steht alles offen. */
+const BESTAND_WARTEN_MS = 4000;
+
 /**
  * Schritt „Fund“ von Mitschreiben (`/mitschreiben/fund`, Navigationsumbau v1.9.0): oben etwas
  * einwerfen, darunter „Direkt verfassen“ mit den vier Formularen (ersetzt das „+“ im Kopf und die
  * Beitragen-Seite), darunter die eigenen Funde mit dem, was daraus wurde. Dazwischen steht eine
  * Zeile zur Themen-Runde, solange es für eine ganze Runde genug Aussagen ohne Thema gibt. Die alten Adressen
  * `?form=` und `?panel=` der Beitragen-Seite führen weiter direkt ins Formular.
+ *
+ * Mit dem Schalter nach_und_nach stehen beim ersten Mitschreiben (noch kein eigener Beitrag und
+ * kein Fund) nur Einwerfen und die Themen-Runde offen; „Direkt verfassen“ und „Deine Funde“
+ * liegen zugeklappt darunter. Bis die Antwort da ist, steht darunter nichts, damit nichts
+ * zuklappt, was schon offen war; bei Fehlern steht alles offen.
  */
 @Component({
   selector: 'app-mitschreiben-fund',
   standalone: true,
-  imports: [ZeichenComponent, NgTemplateOutlet, RouterLink, MatButtonModule, MeineEinwuerfeComponent],
+  imports: [ZeichenComponent, NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MeineEinwuerfeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="component-box fund-seite sandgrund">
@@ -46,53 +59,75 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
         </a>
       </section>
 
-      <section aria-labelledby="fund-verfassen-titel" data-rundgang="kommentar-schreiben">
-        <h2 id="fund-verfassen-titel" class="fund-titel">Direkt verfassen</h2>
-        <ul class="typ-liste">
-          @for (t of haupt; track t.typ) {
-            <ng-container *ngTemplateOutlet="zeile; context: { t: t }"></ng-container>
-          }
-        </ul>
-        <!-- Zustand wird bewusst nicht gemerkt: Jeder Besuch beginnt zugeklappt -->
-        <details class="weitere" data-testid="fund-weitere">
-          <summary>Weitere Formen</summary>
+      @if (erstesMal() === true) {
+        <ng-container *ngTemplateOutlet="runde"></ng-container>
+        <details class="aufklapp weitere rest" data-testid="fund-rest" data-rundgang="kommentar-schreiben">
+          <summary>Direkt verfassen und deine Funde<mat-icon class="aufklapp-pfeil" aria-hidden="true">expand_more</mat-icon></summary>
+          <div class="rest-inhalt">
+            <ng-container *ngTemplateOutlet="verfassen"></ng-container>
+            <ng-container *ngTemplateOutlet="funde"></ng-container>
+          </div>
+        </details>
+      } @else if (erstesMal() === false) {
+        <ng-container *ngTemplateOutlet="verfassen"></ng-container>
+        <ng-container *ngTemplateOutlet="runde"></ng-container>
+        <ng-container *ngTemplateOutlet="funde"></ng-container>
+      }
+
+      <ng-template #verfassen>
+        <section aria-labelledby="fund-verfassen-titel" [attr.data-rundgang]="erstesMal() ? null : 'kommentar-schreiben'">
+          <h2 id="fund-verfassen-titel" class="fund-titel">Direkt verfassen</h2>
           <ul class="typ-liste">
-            @for (t of weitere; track t.typ) {
+            @for (t of haupt; track t.typ) {
               <ng-container *ngTemplateOutlet="zeile; context: { t: t }"></ng-container>
             }
           </ul>
-        </details>
-        <ng-template #zeile let-t="t">
-          <li>
-            <a class="typ-zeile" [routerLink]="pfad(t.typ)" [attr.data-testid]="'fund-' + t.typ">
-              <app-zeichen class="typ-icon" [z]="t.icon" />
+          <!-- Zustand wird bewusst nicht gemerkt: Jeder Besuch beginnt zugeklappt -->
+          <details class="weitere" data-testid="fund-weitere">
+            <summary>Weitere Formen</summary>
+            <ul class="typ-liste">
+              @for (t of weitere; track t.typ) {
+                <ng-container *ngTemplateOutlet="zeile; context: { t: t }"></ng-container>
+              }
+            </ul>
+          </details>
+          <ng-template #zeile let-t="t">
+            <li>
+              <a class="typ-zeile" [routerLink]="pfad(t.typ)" [attr.data-testid]="'fund-' + t.typ">
+                <app-zeichen class="typ-icon" [z]="t.icon" />
+                <span class="typ-text">
+                  <span class="typ-titel">{{ label(t.typ) }}</span>
+                  <span class="typ-satz">{{ beschreibung(t.typ) }}</span>
+                </span>
+              </a>
+            </li>
+          </ng-template>
+        </section>
+      </ng-template>
+
+      <ng-template #runde>
+        @if (rundeZeigen()) {
+          <div class="typ-liste runde">
+            <a class="typ-zeile" [routerLink]="rundePfad" data-testid="fund-themen-runde">
+              <app-zeichen class="typ-icon" z="etikett" />
               <span class="typ-text">
-                <span class="typ-titel">{{ label(t.typ) }}</span>
-                <span class="typ-satz">{{ beschreibung(t.typ) }}</span>
+                <span class="typ-titel">{{ rundeTexte.karteKnopf }}</span>
+                <span class="typ-satz">{{ rundeTexte.einstiegSatz }}</span>
               </span>
             </a>
-          </li>
-        </ng-template>
-      </section>
+          </div>
+        }
+      </ng-template>
 
-      @if (rundeZeigen()) {
-        <div class="typ-liste runde">
-          <a class="typ-zeile" [routerLink]="rundePfad" data-testid="fund-themen-runde">
-            <app-zeichen class="typ-icon" z="etikett" />
-            <span class="typ-text">
-              <span class="typ-titel">{{ rundeTexte.karteKnopf }}</span>
-              <span class="typ-satz">{{ rundeTexte.einstiegSatz }}</span>
-            </span>
-          </a>
-        </div>
-      }
-
-      <section aria-labelledby="fund-eigene">
-        <h2 id="fund-eigene" class="fund-titel">Deine Funde</h2>
-        <app-meine-einwuerfe></app-meine-einwuerfe>
-      </section>
+      <ng-template #funde>
+        <section aria-labelledby="fund-eigene">
+          <h2 id="fund-eigene" class="fund-titel">Deine Funde</h2>
+          <app-meine-einwuerfe></app-meine-einwuerfe>
+        </section>
+      </ng-template>
     </div>
   `,
+  styleUrls: ['../shared/aufklapp.css'],
   styles: [`
     :host { display: block; }
     /* Dunkel: nur die Schrittreihe ist gelb gefüllt, der Hauptknopf steht in Tanne mit heller Schrift */
@@ -120,6 +155,9 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
     .weitere .typ-liste { margin-top: 8px; }
     /* Abstand wie zwischen den Kacheln statt wie zwischen Abschnitten (gap der Seite) */
     .runde { margin-top: calc(var(--spacing-sm, 8px) - var(--spacing-lg, 24px)); }
+    .rest { margin-top: 0; }
+    .rest-inhalt { display: flex; flex-direction: column; gap: var(--spacing-lg, 24px); margin-top: var(--spacing-sm, 8px); }
+    .rest-inhalt .runde { margin-top: 0; }
     .typ-satz { color: var(--text-leise); font-size: 14px; }
   `],
 })
@@ -133,7 +171,6 @@ export class MitschreibenFundComponent implements OnInit {
   readonly icons = KETTEN_ICONS;
   readonly einwerfenTitel = EINWERFEN_TITEL;
   readonly fangkorbKurz = FANGKORB_KURZ;
-  readonly typen = TYPEN;
   /** Nur „Antwort“ steht offen da; Hintergrundinfo, Bild und Post stehen hinter „Weitere Formen“. */
   readonly haupt = TYPEN.filter((t) => t.typ === 'commentary');
   readonly weitere = TYPEN.filter((t) => t.typ !== 'commentary');
@@ -145,6 +182,24 @@ export class MitschreibenFundComponent implements OnInit {
   /** Ob die Zeile zur Themen-Runde steht; bis der Server geantwortet hat und bei Fehlern nicht. */
   readonly rundeZeigen = signal(false);
   private rundeGefragt = false;
+  private readonly beitraege = inject(MeineBeitraegeService);
+  private readonly einwuerfe = inject(EinwurfService);
+  private readonly nachUndNach = this.funktionen.an(NACH_UND_NACH_SCHALTER);
+  /** Weder Beitrag noch Fund; null, solange offen. Gefragt wird nur mit Schalter. */
+  private readonly nochNichts = toSignal(
+    toObservable(this.nachUndNach).pipe(
+      filter((an) => an),
+      take(1),
+      switchMap(() =>
+        forkJoin([this.beitraege.meineBeitraege(1, 1), this.einwuerfe.eigeneLaden(1, 1)]).pipe(timeout(BESTAND_WARTEN_MS)),
+      ),
+      map(([b, e]) => !seiteHatEtwas(b) && !seiteHatEtwas(e)),
+      catchError(() => of(false)),
+    ),
+    { initialValue: null },
+  );
+  /** true: erstes Mitschreiben, Rest eingeklappt; null: noch nicht bekannt. Ohne Schalter false. */
+  readonly erstesMal = computed(() => (this.nachUndNach() ? this.nochNichts() : false));
 
   /** Alte Adressen `?form=<typ>` und `?panel=<typ>`: gleich ins Formular, ohne Verlaufseintrag. */
   ngOnInit(): void {

@@ -894,7 +894,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
     (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`,
     `uebung_wunsch`, `uebung_einreichen`,
-    `fortschritt_zeile`, `themen_gemeinsam`), one history row per changed Schalter; switching on
+    `fortschritt_zeile`, `themen_gemeinsam`, `nach_und_nach`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
@@ -1003,7 +1003,7 @@ checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function 
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
 became a basic function with v1.8.0; `wege_monatsdeckel` (#1148), `uebung_wunsch`,
 `uebung_einreichen` (22.12.2026), `fortschritt_zeile`, `formular_reiter`, `themen_gemeinsam`
-and `mehr_auswertung` (23.12.2026) make it thirteen.
+and `mehr_auswertung` (23.12.2026) make it thirteen; `nach_und_nach` (27.12.2026) is one more.
 
 Since 23.12.2026 (maintainer) each switch has a purpose (`Schalterart.zweck`, reported by the admin
 API): a **release switch** only rolls out a new function and goes away afterwards, an **instance
@@ -1016,7 +1016,7 @@ switch, no admin value, no upper bound (Jura short check 23.12.2026, AI draft). 
 no variable either and its privacy policy sentence always stands. The first step counter keeps an
 emergency off (`SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV`, default `true`), because the maintainer
 accepted the § 25 TDDDG residual risk that way (23.12.2026); switched off, the privacy policy drops
-its sentence. Today: five release switches, six options.
+its sentence. Today: six release switches, six options.
 
 | Switch | Purpose | Kind | Why it stays |
 |--------|---------|------|--------------|
@@ -1030,6 +1030,7 @@ its sentence. Today: five release switches, six options.
 | `fortschritt_zeile` | release | single | quiet line „Punkte sammeln, nur für dich?“ after the first finished Übung (maintainer 23.12.2026), a link to the Spielgefühl question; cleared by legal 23.12.2026 with the wording `spielgefuehl-2026-12-23` and a privacy policy sentence behind the switch |
 | `themen_gemeinsam` | release | single | „Themen gemeinsam zuordnen“ (maintainer 23.12.2026); off; Jura short check and second review 23.12.2026 (AI), findings built in; the operator still approves the texts |
 | `mehr_auswertung` | option | single, not staged | „Wie weit kommen Leute?“ and Häppchen per day for admins; off; Jura 23.12.2026, only with the new consent wording and the privacy sentences, which appear with the switch |
+| `nach_und_nach` | release | single | „Nach und nach entdecken“, small version (maintainer 23.12.2026): one next step after the first consent, the Fund page folded on the first visit, points offered only after the first Übung; stores nothing new; switching on is the maintainer's call |
 | `formular_reiter` | release | single | tabs Antwort · Hintergrund · Bild · Post above the contribution form instead of the step `?schritt=typwahl`, fixed rules preselect the tab from the Fund, topics collapsed (maintainer 23.12.2026); stores nothing new, only allows linking a Fund with an image; switching on is the maintainer's call |
 
 Rows below for the basic functions keep their legal state as history.
@@ -1096,6 +1097,7 @@ and 2026-12-06; `services/bdk_hinweis.py`).
 | `danke_ohne_konto` | single | – | `wirkungs_echo`; Variante B: each click +1 on the Beitrag at the neutral path `POST /api/v1/ereignis` (`art: danke`, `content_id` in the body only), no check value, no visitor marker, nothing in the browser; throttled per address in memory only, without the Beitrag. The old path `/usage/content/{id}/danke` answers 404 without an account | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `k_ankuenfte` | single | – | – | cleared (Jura file 08.12.2026, J4, decision of the maintainer 08.12.; DSE sentence behind the switch; show the word list to legal before switching on) |
 | `k_erster_weg` | basic, emergency off, since 23.12.2026 | – | – (first step per page after an arrival, see „Kampagnenwort ?k=“ below) | Jura short checks 19. and 23.12.2026: may run permanently; its privacy policy sentence stands unless the emergency off is set; § 25 TDDDG residual risk accepted by the maintainer 23.12.2026 |
+| `nach_und_nach` | single (not set by its area switch) | – | – (display only, nothing stored). First consent without another `returnUrl` leads to `/willkommen`; `/mitschreiben/fund` folds „Direkt verfassen“ and „Deine Funde“ while the account has neither a Beitrag nor a Fundstück (two existing reads, page size 1); shows the line of `fortschritt_zeile` (same conditions) and hides the Spielgefühl hint on „Meine Antworten“ while there is no own answer and no Übung in this browser | the line and its privacy policy sentence as cleared for `fortschritt_zeile`; no own legal review |
 | `fortschritt_zeile` | single (not set by the area switch „Üben“) | – | `haeppchen`, `spielgefuehl_buehne`; the line stands last on the final screen of an Übung, only signed in, only while no Spielgefühl level is stored (`stufe: null`, so also „Aus“ ends it) and only when the browser entry `gutgesagt-haeppchen` goes from 0 to 1 Übung; links to „Fortschritt“, nothing is preselected or stored. Without browser storage it never shows; after a logout or on another device the count starts anew, so the line can come once more | cleared (legal 23.12.2026: wording `spielgefuehl-2026-12-23` names the Übungen, privacy policy sentence behind the switch); showing it again after a logout is accepted (maintainer 23.12.2026) |
 | `k_gruss` | part of package `k_begruessung` since 14.12.2026 | – | – (greeting of the sticker campaign, display only) | cleared (display only, nothing stored) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
