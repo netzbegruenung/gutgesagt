@@ -2676,8 +2676,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 28. Dezember 2026', () => {
-    expect(stand(seite())).toBe('28. Dezember 2026');
+  it('Stand: 29. Dezember 2026', () => {
+    expect(stand(seite())).toBe('29. Dezember 2026');
   });
 
   it('Löschablauf: Wortlaut der juristischen Kurzprüfung (24.12.2026)', () => {
