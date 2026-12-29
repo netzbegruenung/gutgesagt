@@ -245,8 +245,9 @@
                 <a mat-flat-button color="primary" class="gross" data-testid="zum-mitschreiben" [routerLink]="mitschreiben">{{ T.ZUM_MITSCHREIBEN }}</a>
             } @else {
                 <p data-testid="leer">{{ T.LEER }}</p>
-                <!-- Nur solange das Vorschlagen nicht gebaut ist: Mit „Übungen einreichen“ ist es da,
-                     dann werden die Stimmen gelöscht und nicht mehr gesammelt (Jura 23.12.2026).
+                <!-- Nur für Leute, bei denen „Übungen einreichen“ nicht wirkt: Von den anderen kommen
+                     keine Stimmen mehr; steht der Schalter für alle auf „an“, werden sie gelöscht
+                     (Jura 23.12. und 29.12.2026).
                      Erst mit geladenem Stand: Davor sagt an() nur vorsorglich aus. -->
                 @if (funktionen.geladen()) {
                     <app-das-will-ich />

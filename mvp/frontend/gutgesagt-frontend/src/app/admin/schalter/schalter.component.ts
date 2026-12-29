@@ -357,7 +357,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
             <mat-icon aria-hidden="true">gavel</mat-icon>
             {{ s.dsfa_hinweis }}
           </p>
-          <!-- Vor „Übungen einreichen“ gehören die Stimmen aus „Das will ich“ gelöscht -->
+          <!-- Steht „Übungen einreichen“ für alle auf „an“, gehören danach die Stimmen aus „Das will ich“ gelöscht -->
           <button *ngIf="s.name === UEBUNG_EINREICHEN" mat-stroked-button type="button" data-testid="stimmen-loeschen"
                   [disabled]="setzend !== null" (click)="stimmenLoeschen()">Alle „Das will ich“-Stimmen löschen</button>
         </div>

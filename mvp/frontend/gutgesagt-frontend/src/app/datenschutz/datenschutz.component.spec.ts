@@ -3447,7 +3447,11 @@ describe('DatenschutzComponent - Das will ich', () => {
     const text = absatz()?.textContent?.replace(/\s+/g, ' ') ?? '';
     expect(text).toContain('erst ab fünf');
     expect(text).toContain('Tippst du noch einmal, löschen wir deine Stimme sofort');
-    expect(text).toContain('weil es eine Übung gibt, schreib an');
+    // Jura 29.12.2026: kein Grund genannt, der Satz stimmt bei jeder Stufe von „Übungen einreichen“
+    expect(text).toContain('Siehst du den Knopf nicht mehr, schreib an');
+    expect(text).not.toContain('weil es eine Übung gibt');
+    expect(text).toContain('Ist das Vorschlagen für alle eingeschaltet oder geben wir es auf, löschen wir alle Stimmen.');
+    expect(text).not.toContain('Vorschlagen gebaut');
     expect(text).not.toContain('die Funktion aus ist');
   });
 
@@ -3456,9 +3460,10 @@ describe('DatenschutzComponent - Das will ich', () => {
     expect(p?.id).toBe('das-will-ich');
     const text = p?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     expect(text).toContain(
-      'Rechtsgrundlage ist unser berechtigtes Interesse, vor dem Bau zu erfahren, wie groß der Bedarf ist (Art. 6 Abs. 1 lit. f DSGVO). ' +
+      'Rechtsgrundlage ist unser berechtigtes Interesse, zu erfahren, wie groß der Bedarf ist (Art. 6 Abs. 1 lit. f DSGVO). ' +
         'Du kannst widersprechen (Art. 21 DSGVO); dann löschen wir deine Stimme.',
     );
+    expect(text).not.toContain('vor dem Bau');
     expect(text).not.toContain('Einwilligung');
   });
 });

@@ -844,7 +844,7 @@ Eine freiwillige Übung in drei Schritten (Schalter `haeppchen`): 🗨️ wähle
 _Avoid_: Häppchen, Kontern-Häppchen (in der Oberfläche), Quiz, Lektion, Challenge, Streak
 
 **Das will ich**:
-Der Knopf auf der leeren Übungs-Seite (Maintainer 22.12.2026; Basisfunktion ohne Schalter seit dem Ausbau nach v1.10.0), mit dem Angemeldete sagen, dass sie selbst Übungen vorschlagen wollen: eine Stimme je Konto, erneutes Tippen nimmt sie zurück („✓ Das will ich“). Die Zahl („N wollen das.“) erscheint erst ab fünf, darunter steht keine. Ohne Konto führt der Knopf zur Anmeldung. Darunter „Bis dahin: Mitschreiben ›“. Ist das Einreichen an (Schalter `uebung_einreichen`), steht der Knopf nicht mehr da, weil das Vorschlagen dann gebaut ist; vorher löschen Admins alle Stimmen (Knopf bei diesem Schalter). Im Code `uebung_wunsch`.
+Der Knopf auf der leeren Übungs-Seite (Maintainer 22.12.2026; Basisfunktion ohne Schalter seit dem Ausbau nach v1.10.0), mit dem Angemeldete sagen, dass sie selbst Übungen vorschlagen wollen: eine Stimme je Konto, erneutes Tippen nimmt sie zurück („✓ Das will ich“). Die Zahl („N wollen das.“) erscheint erst ab fünf, darunter steht keine. Ohne Konto führt der Knopf zur Anmeldung. Darunter „Bis dahin: Mitschreiben ›“. Wirkt das Einreichen für eine Person (Schalter `uebung_einreichen`), steht der Knopf für sie nicht mehr da, und von ihr kommt keine neue Stimme mehr an. Steht der Schalter für alle auf „an“, löschen Admins danach alle Stimmen (Knopf bei diesem Schalter). Im Code `uebung_wunsch`.
 _Avoid_: Abstimmung, Umfrage, Like, Warteliste
 
 **Einreichung**:

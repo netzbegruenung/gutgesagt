@@ -536,8 +536,8 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 
 ### T16b „Das will ich“ (Basisfunktion ohne Schalter; DSFA V37)
 
-- **Zweck:** Vor dem Bau erfahren, wie viele Personen selbst Übungen vorschlagen wollen.
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f, berechtigtes Interesse, vor dem Bau zu erfahren, wie
+- **Zweck:** Erfahren, wie viele Personen selbst Übungen vorschlagen wollen.
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f, berechtigtes Interesse, zu erfahren, wie
   groß der Bedarf ist. Widerspruch (Art. 21) jederzeit; dann wird die Stimme gelöscht. Art. 9 ist
   nicht berührt.
 - **Betroffene:** angemeldete Personen, die den Knopf antippen.
@@ -545,7 +545,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Empfänger:** niemand sieht, wer gestimmt hat; alle sehen die Zahl, erst ab fünf. Admins
   nur in der Datenbank.
 - **Fristen:** LK „Fristen“: Rücknahme (Tipp, ohne Knopf per Mail) und Kontolöschung sofort; alle Stimmen, sobald das
-  Vorschlagen gebaut oder aufgegeben ist.
+  Vorschlagen für alle eingeschaltet oder aufgegeben ist.
 - **Auskunft:** von Hand (einen Export gibt es nicht).
 - **TOM:** Schreiben nur über die eigene Kennung aus der Anmeldung (`X-User`).
 
