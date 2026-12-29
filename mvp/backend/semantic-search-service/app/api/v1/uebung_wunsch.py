@@ -2,9 +2,11 @@
 "Das will ich" (GLOSSARY.md "Das will ich"): Wunsch, selbst Uebungen vorzuschlagen, auf
 der leeren Uebungs-Seite.
 
-- ``GET    /api/v1/uebung-wunsch/stand``: ohne Anmeldung, immer 200 (die App fragt ihn
-  von selbst). Die Zahl erst ab ``ZAHL_AB``, darunter null; ``meine`` nur mit Anmeldung.
-- ``PUT    /api/v1/uebung-wunsch``: die eigene Stimme setzen.
+- ``GET    /api/v1/uebung-wunsch/stand``: ohne Anmeldung (die App fragt ihn von selbst),
+  200; 500 nur, wenn die Datenbank nicht zu lesen ist. Die Zahl erst ab ``ZAHL_AB``, darunter null; ``meine`` nur mit Anmeldung.
+- ``PUT    /api/v1/uebung-wunsch``: die eigene Stimme setzen. 404, solange das
+  Einreichen (Schalter ``uebung_einreichen``) fuer die Person wirkt: Dann ist das
+  Vorschlagen gebaut und es werden keine Stimmen mehr gesammelt.
 - ``DELETE /api/v1/uebung-wunsch``: zuruecknehmen.
 - ``DELETE /api/v1/moderation/uebung-wuensche``: alle Stimmen loeschen, nur Admins.
 
@@ -17,11 +19,14 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
+from core.config import Settings
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger, log_pseudonym
-from dependencies import require_admin, require_user
+from dependencies import get_settings, require_admin, require_user
 from repositories import uebung_wunsch_repository
 from services.anzeigename_service import angemeldet
+from services.schalter_service import schalter_wirksam
+from services.uebung_einreichung_service import SCHALTER as EINREICHEN_SCHALTER
 
 logger = get_logger(__name__)
 
@@ -77,7 +82,12 @@ def _aendern(person: str, setzen: bool) -> Stand:
 
 
 @router.put("", response_model=Stand)
-def setzen(current_user: str = Depends(require_user)) -> Stand:
+def setzen(
+    current_user: str = Depends(require_user),
+    settings: Settings = Depends(get_settings),
+) -> Stand:
+    if schalter_wirksam(EINREICHEN_SCHALTER, settings):
+        raise HTTPException(status_code=404, detail="Not found")
     return _aendern(current_user, True)
 
 

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
@@ -59,7 +60,7 @@ export class DasWillIchComponent implements OnInit {
 
   readonly T = T;
   readonly mitschreiben = ROUTES.MITSCHREIBEN;
-  /** undefined: noch nicht bekannt; null: nicht zu lesen. Beides zeigt „Mitschreiben“. */
+  /** undefined: noch nicht bekannt; null: nicht zu lesen oder keine Stimmen mehr. Beides zeigt „Mitschreiben“. */
   readonly stand = signal<UebungWunschStand | null | undefined>(undefined);
   readonly laeuft = signal(false);
   readonly fehler = signal(false);
@@ -88,8 +89,13 @@ export class DasWillIchComponent implements OnInit {
         this.stand.set(neu);
         this.laeuft.set(false);
       },
-      error: () => {
-        this.fehler.set(true);
+      error: (e: HttpErrorResponse) => {
+        // 404: Inzwischen wirkt das Einreichen, der Server nimmt keine Stimme mehr an
+        if (e.status === 404) {
+          this.stand.set(null);
+        } else {
+          this.fehler.set(true);
+        }
         this.laeuft.set(false);
       },
     });

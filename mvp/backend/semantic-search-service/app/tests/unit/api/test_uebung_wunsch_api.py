@@ -9,6 +9,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from api.v1 import uebung_wunsch as api
 from api.v1.uebung_wunsch import admin_router, router
 from repositories import uebung_wunsch_repository
 
@@ -64,6 +65,24 @@ def test_eine_stimme_je_konto_und_ruecknahme(repo):
 
     antwort = client.delete(URL, headers=KIM)
     assert antwort.json()["meine"] is False
+    assert repo.stimmen == set()
+
+
+def test_mit_einreichen_keine_neue_stimme_nur_zuruecknehmen(repo, monkeypatch):
+    gefragt = []
+    monkeypatch.setattr(
+        api, "schalter_wirksam", lambda name, *a: gefragt.append(name) or True
+    )
+    repo.stimmen = {"kim-1"}
+    client = _client()
+
+    assert client.put(URL, headers={"X-User": "anna-1"}).status_code == 404
+    assert client.put(URL, headers=KIM).status_code == 404
+    assert repo.stimmen == {"kim-1"}
+    assert gefragt == ["uebung_einreichen", "uebung_einreichen"]
+
+    assert client.get(f"{URL}/stand", headers=KIM).json()["meine"] is True
+    assert client.delete(URL, headers=KIM).status_code == 200
     assert repo.stimmen == set()
 
 

@@ -98,6 +98,15 @@ describe('DasWillIchComponent', () => {
     expect(el.querySelector('[data-testid="zum-mitschreiben"]')?.textContent?.trim()).toBe('Mitschreiben');
   });
 
+  it('404 beim Speichern (inzwischen wirkt das Einreichen): „Mitschreiben“ ohne Fehler', () => {
+    starten(stand());
+    service.setzen.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+    tippen();
+    expect(knopf()).toBeNull();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(el.querySelector('[data-testid="zum-mitschreiben"]')?.textContent?.trim()).toBe('Mitschreiben');
+  });
+
   it('Fehler beim Speichern: ein Satz, der Stand bleibt', () => {
     starten(stand());
     service.setzen.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
