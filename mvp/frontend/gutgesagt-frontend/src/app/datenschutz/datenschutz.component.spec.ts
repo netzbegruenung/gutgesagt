@@ -2669,8 +2669,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 29. Dezember 2026', () => {
-    expect(stand(seite())).toBe('29. Dezember 2026');
+  it('Stand: 26. Dezember 2026', () => {
+    expect(stand(seite())).toBe('26. Dezember 2026');
   });
 
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {
