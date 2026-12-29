@@ -198,7 +198,8 @@ export class DatenschutzComponent {
   readonly detailNetzGesucht = this.funktionen.laeuft('detail_netz');
   /** Stille Zeile nach der ersten Übung (Schalter fortschritt_zeile oder nach_und_nach, Jura 23.12.2026). */
   private readonly zeileAllein = this.funktionen.laeuft('fortschritt_zeile');
-  private readonly zeileNachUndNach = this.funktionen.laeuft('nach_und_nach');
+  /** Auch für den Satz zu „Meine Antworten“, den nur dieser Schalter braucht (Jura 27.12.2026) */
+  readonly zeileNachUndNach = this.funktionen.laeuft('nach_und_nach');
   readonly fortschrittZeile = computed(() => this.zeileAllein() || this.zeileNachUndNach());
   /** Spickzettel im Konto (Schalter spickzettel_konto, Jura 10.12.2026): Häppchen und Tag je Person. */
   readonly spickzettelKonto = this.funktionen.laeuft('spickzettel_konto');
