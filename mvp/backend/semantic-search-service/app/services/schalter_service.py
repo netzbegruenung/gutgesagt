@@ -426,9 +426,12 @@ EINZEL_SCHALTER = (
         ),
         einschalt_hinweis=(
             "Rechtlich geprüft (Jura-Kurzprüfung 23.12.2026). Vor dem Einschalten: Jemand "
-            "hat die Rolle Redaktion und sagt Vertraulichkeit zu. Zuerst unten alle Stimmen aus "
-            "„Das will ich“ löschen (der Knopf dort hat keinen Schalter und bleibt zu "
-            "sehen), dann gleich auf „an“ (nicht intern oder 50/50). Meldungen kommen per Mail: von Hand bestätigen und mit Grund beantworten"
+            "hat die Rolle Redaktion und sagt Vertraulichkeit zu. Mit dem Einschalten "
+            "verschwindet „Das will ich“ für alle, bei denen das Einreichen wirkt, und "
+            "von ihnen werden keine neuen Stimmen mehr angenommen; danach unten alle "
+            "Stimmen löschen. Am besten gleich auf „an“: Bei intern oder 50/50 sehen die "
+            "übrigen den Knopf weiter, dann erst bei „an“ endgültig löschen. Meldungen "
+            "kommen per Mail: von Hand bestätigen und mit Grund beantworten"
         ),
         # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,

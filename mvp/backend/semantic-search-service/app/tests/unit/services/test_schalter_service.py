@@ -125,6 +125,7 @@ ENTFALLEN = {
     "rangliste_fortschritt",
     "k_gruss",
     "detail_netz_gesucht",
+    "uebung_wunsch",
 }
 
 

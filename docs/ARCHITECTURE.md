@@ -705,7 +705,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   function;** formerly upper bound of the Schalter `start_einfach` (default `false`): the simple start page with Wegweiser and card „Deins“ (see „Simple start page“).
 - „Das will ich“ on the empty practice page has no Schalter (removed after v1.10.0, maintainer
   23.12.2026): `GET /api/v1/uebung-wunsch/stand` (anonymous at the BFF, the count only from 5),
-  `PUT /api/v1/uebung-wunsch` (signed in), `DELETE` (withdraw). Table `uebung_wuensche`: one row
+  `PUT /api/v1/uebung-wunsch` (signed in; 404 while the Schalter `uebung_einreichen` is in effect
+  for the person, so no new votes are collected), `DELETE` (withdraw). Table `uebung_wuensche`: one row
   per account (identifier and day). `DELETE /api/v1/moderation/uebung-wuensche` (admins, button in
   the details of the Schalter `uebung_einreichen`) deletes all of them. An old
   `SEMANTIC_SEARCH_UEBUNG_WUNSCH_AKTIV` and an old admin value in the table `schalter` are ignored.
@@ -1017,7 +1018,7 @@ switch, no admin value, no upper bound (Jura short check 23.12.2026, AI draft). 
 no variable either and its privacy policy sentence always stands. The first step counter keeps an
 emergency off (`SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV`, default `true`), because the maintainer
 accepted the § 25 TDDDG residual risk that way (23.12.2026); switched off, the privacy policy drops
-its sentence. Today: five release switches, six options.
+its sentence. Today: four release switches, six options.
 
 | Switch | Purpose | Kind | Why it stays |
 |--------|---------|------|--------------|
@@ -1034,7 +1035,7 @@ its sentence. Today: five release switches, six options.
 
 Rows below for the basic functions keep their legal state as history.
 
-Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 12 single switches and no
+Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 10 single switches and no
 package (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
 upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry). A package keeps the name, field and variable of its former main switch; the
