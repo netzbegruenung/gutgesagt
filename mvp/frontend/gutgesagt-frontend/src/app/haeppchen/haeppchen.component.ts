@@ -95,7 +95,9 @@ export class HaeppchenComponent implements OnInit {
   readonly suche = ROUTES.SEARCH;
   readonly sucheFragment = SUCHFELD_FOKUS_FRAGMENT;
   readonly meldenLink = (h: Haeppchen) => T.meldenLink(LEGAL_ENTITY.KONTAKT_MAIL, h.ersatz_aus ?? h.woche, h.art);
-  readonly einreichenAn = inject(FunktionenService).an(UEBUNG_EINREICHEN_SCHALTER);
+  readonly funktionen = inject(FunktionenService);
+  readonly einreichenAn = this.funktionen.an(UEBUNG_EINREICHEN_SCHALTER);
+  readonly mitschreiben = ROUTES.MITSCHREIBEN;
 
   /** undefined: lädt; null: kein Häppchen (Schalter aus oder diese Woche keins). */
   readonly woche = signal<HaeppchenWoche | null | undefined>(undefined);

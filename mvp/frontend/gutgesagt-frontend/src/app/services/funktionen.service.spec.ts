@@ -1,3 +1,4 @@
+import { computed } from '@angular/core';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -30,6 +31,29 @@ describe('FunktionenService', () => {
     http.expectOne(URL).flush({ funktionen: { beispiel: true } });
 
     expect(an()).toBeTrue();
+  });
+
+  it('geladen(): erst nach einer Antwort, nach einem Wechsel der Anmeldung wieder nicht, ohne selbst zu fragen', () => {
+    expect(service.geladen()).toBeFalse();
+    http.expectNone(URL);
+
+    service.an('beispiel');
+    expect(service.geladen()).toBeFalse();
+    http.expectOne(URL).flush({ funktionen: {} });
+    expect(service.geladen()).toBeTrue();
+
+    service.anmeldungGewechselt();
+    expect(service.geladen()).toBeFalse();
+    http.expectOne(URL).flush({ funktionen: {} });
+    expect(service.geladen()).toBeTrue();
+  });
+
+  it('geladen() meldet die Antwort an Vorlagen und computed, auch wenn an() aus bleibt', () => {
+    const geladen = computed(() => service.geladen());
+    service.an('beispiel');
+    expect(geladen()).toBeFalse();
+    http.expectOne(URL).flush({ funktionen: {} });
+    expect(geladen()).toBeTrue();
   });
 
   it('bleibt aus, wenn der Server aus meldet oder den Schalter nicht kennt', () => {

@@ -16,6 +16,7 @@ import { WOCHE, woche } from './haeppchen-test-daten';
 import { HAEPPCHEN_ARTEN, HaeppchenArt, HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
 import { FunktionenService } from '../services/funktionen.service';
+import { ROUTES } from '../shared/constants/app.constants';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import * as T from './haeppchen-texte';
 import { FortschrittZeileComponent } from './fortschritt-zeile.component';
@@ -567,13 +568,30 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
 
   it('ohne „Übungen einreichen“ steht „Das will ich“ auf der leeren Seite', () => {
     antwort = of(null);
+    spyOn(FunktionenService.prototype, 'geladen').and.returnValue(true);
     starten();
     expect(el.querySelector('app-das-will-ich')).not.toBeNull();
+  });
+
+  it('solange der Stand der Funktionen fehlt (Laden, Fehler): kein „Das will ich“', () => {
+    antwort = of(null);
+    starten();
+    expect(el.querySelector('app-das-will-ich')).toBeNull();
+  });
+
+  it('mit „Übungen einreichen“ führt der Knopf „Mitschreiben“ weiter', () => {
+    antwort = of(null);
+    spyOn(FunktionenService.prototype, 'an').and.callFake((name) => signal(name === 'uebung_einreichen'));
+    starten();
+    const knopf = el.querySelector('[data-testid="zum-mitschreiben"]')!;
+    expect(knopf.textContent?.trim()).toBe('Mitschreiben');
+    expect(knopf.getAttribute('href')).toBe(ROUTES.MITSCHREIBEN);
   });
 
   it('mit „Übungen einreichen“: kein „Das will ich“ (das Vorschlagen ist gebaut, Jura 23.12.2026)', () => {
     antwort = of(null);
     spyOn(FunktionenService.prototype, 'an').and.callFake((name) => signal(name === 'uebung_einreichen'));
+    spyOn(FunktionenService.prototype, 'geladen').and.returnValue(true);
     starten();
     expect(el.querySelector('app-das-will-ich')).toBeNull();
   });
