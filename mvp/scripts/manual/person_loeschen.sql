@@ -3,8 +3,23 @@
 -- Die Kennung kommt als psql-Variable uid, das Skript per stdin; der Aufruf steht
 -- in docs/LOESCHKONZEPT.md unter "Kommandos".
 --
+-- Pflichtvariable pruefung, sonst bricht das Skript ab, ohne etwas zu loeschen; sie
+-- steht im Vermerk. Vor dem Aufruf in der Admin-Liste "Loeschauftraege" ablesen:
+--   -v pruefung=bestaetigt    beim Antrag steht "Keine Durchsicht noetig": Die Person
+--                             hat bestaetigt, seither ist kein Text neu oder geaendert
+--   -v pruefung=durchgesehen  sonst: alle Texte der Person wurden durchgesehen
+-- Ob seit der Bestaetigung etwas neu oder geaendert ist, sieht nur die App (die Texte
+-- stehen auch in Qdrant). Das Skript prueft bei "bestaetigt" nur, dass zum offenen
+-- Antrag eine Bestaetigung vorliegt.
+--
 -- Wiederholbar: Ein zweiter Lauf findet nichts mehr, was die Kennung traegt.
 -- Getestet in tests/integration/test_loeschkommando.py.
+
+\if :{?pruefung}
+\else
+  \echo 'Abbruch: -v pruefung=durchgesehen oder -v pruefung=bestaetigt fehlt (Kopf des Skripts). Nichts geloescht.'
+  \set pruefung 'fehlt'
+\endif
 
 -- Schritt 1: Sitzungskennungen sichern. VOR jedem DELETE.
 CREATE TEMP TABLE loeschung_sessions AS
@@ -14,6 +29,20 @@ SELECT * FROM loeschung_sessions;
 
 -- Schritt 2
 BEGIN;
+-- Zuerst die Pruefung: Scheitert sie, ist die Transaktion abgebrochen und nichts
+-- darin geschieht. Der Name der verletzten Bedingung nennt den Grund.
+CREATE TEMP TABLE loeschung_pruefung (
+    pruefung text
+        CONSTRAINT abbruch_pruefung_fehlt_oder_unbekannt
+        CHECK (pruefung IN ('durchgesehen', 'bestaetigt')),
+    belegt boolean
+        CONSTRAINT abbruch_keine_bestaetigung_zum_antrag CHECK (belegt)
+) ON COMMIT DROP;
+INSERT INTO loeschung_pruefung SELECT :'pruefung',
+    :'pruefung' <> 'bestaetigt' OR NOT EXISTS (SELECT 1 FROM loeschantraege AS a
+        WHERE a.user_id = :'uid' AND NOT EXISTS (SELECT 1 FROM loesch_bestaetigungen AS b
+            WHERE b.user_id = a.user_id AND b.anlass = 'konto'
+            AND b.bestaetigt_am >= a.beantragt_am - interval '1 day'));
 DELETE FROM usage_events WHERE session_id IN (SELECT session_id FROM loeschung_sessions);
 DELETE FROM votes            WHERE user_id             = :'uid';
 DELETE FROM content_reports  WHERE reported_by_user_id = :'uid';
@@ -102,6 +131,20 @@ DELETE FROM team_oeffentlich WHERE konto_kennung      = :'uid';
 DELETE FROM offene_team_einladungen WHERE konto_kennung = :'uid';
 -- Admin-Einstellungen: der Wert bleibt, die Kennung des Admins geht.
 UPDATE einstellungen SET geaendert_von = NULL WHERE geaendert_von = :'uid';
+-- Loeschablauf: Vermerk ohne Person (Tag, Anlass, bestaetigt oder von Hand, Zahl der
+-- ganz geloeschten Texte), dann die Bestaetigungen samt Pruefwerten und die Zaehler.
+-- Nur zu einem offenen Antrag, damit ein zweiter Lauf keinen zweiten Vermerk schreibt.
+INSERT INTO loesch_vermerke (id, tag, anlass, art, geloescht)
+SELECT gen_random_uuid(), current_date, 'konto', :'pruefung',
+    COALESCE((SELECT geloescht FROM loesch_bestaetigungen
+        WHERE user_id = :'uid' AND anlass = 'konto'), 0)
+    + COALESCE((SELECT z.geloescht FROM loesch_admin_zaehler AS z
+        JOIN loeschantraege AS a ON a.id = z.auftrag_id WHERE a.user_id = :'uid'), 0)
+FROM loeschantraege WHERE user_id = :'uid';
+DELETE FROM loesch_admin_zaehler WHERE auftrag_id IN (
+    SELECT id FROM loeschantraege WHERE user_id = :'uid'
+    UNION SELECT id FROM loeschauftraege WHERE user_id = :'uid');
+DELETE FROM loesch_bestaetigungen WHERE user_id      = :'uid';
 -- Loeschauftraege nach einem Widerruf, offene wie erledigte: Die Kontoloeschung
 -- erledigt mehr als jeder Auftrag.
 DELETE FROM loeschauftraege WHERE user_id             = :'uid';

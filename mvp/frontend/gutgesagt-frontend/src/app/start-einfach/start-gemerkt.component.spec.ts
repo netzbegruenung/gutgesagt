@@ -39,12 +39,12 @@ describe('StartGemerktComponent: Abschnitt „Gemerkt“ auf dem Finden-Start', 
 
   const eintrag = (id: string, sichtbar?: boolean): Gemerkt => ({ content_id: id, gemerkt_am: '2026-12-01T10:00:00Z', sichtbar });
 
-  it('zeigt die zuletzt gemerkten Antworten als Karten mit Aussage und „Antwort ansehen“, in der Reihenfolge der Merkliste', () => {
+  it('zeigt die zuletzt gemerkten Antworten als Karten mit der Aussage, ohne Zeile darunter, in der Reihenfolge der Merkliste', () => {
     const el = starten([eintrag('b'), eintrag('a')]);
     const karten = Array.from(el.querySelectorAll<HTMLAnchorElement>('[data-testid="gemerkt-karte"]'));
     expect(karten.map((k) => k.getAttribute('href'))).toEqual(['/beitrag/b', '/beitrag/a']);
     expect(karten[0].textContent).toContain('Aussage b');
-    expect(karten[0].textContent).toContain('Antwort ansehen');
+    expect(karten[0].textContent?.trim()).toBe('Aussage b');
     expect(el.querySelector('h2')?.textContent).toBe('Gemerkt');
   });
 

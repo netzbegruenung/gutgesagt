@@ -381,7 +381,7 @@
         <strong>Anregungen.</strong> Posts, zu denen beim Einstellen ein Kniff angegeben ist,
         erscheinen zusätzlich auf der Seite „Anregungen“ als Anregung zum Selbstposten, mit dem Kniff und dem Feld „Darum wirkt’s“, das die Person beim
         Einstellen in eigenen Worten dazu schreibt, und mit Titel, Beschreibung, Plattform, Link
-        und „Gepostet von“ wie am Post selbst. Wer einen solchen Post eingestellt hat, sehen nur Angemeldete.<span *ngIf="startEinfach()" data-testid="dse-anregungen-startseite"> Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform.</span> Steht dein Konto
+        und „Gepostet von“ wie am Post selbst. Wer einen solchen Post eingestellt hat, sehen nur Angemeldete. Steht dein Konto
         unter „Gepostet von“ und willst du nicht als Anregung gezeigt werden, kannst du
         widersprechen, indem du den Post meldest (siehe „Meldungen von Beiträgen“); der
         Widerspruch erfasst alle Posts mit demselben Link oder demselben „Gepostet von“ auf
@@ -408,13 +408,32 @@
         ohne dass dafür ein vollständiger Name oder eine technische Kennung gezeigt wird.
         <strong>Dauer:</strong> bis zur Löschung deines Kontos.
       </p>
-      <p>
-        Wenn du dein Konto aufgibst, löschen wir deine Beiträge deshalb nicht, sondern
+      <p data-testid="dse-beitraege-ende">
+        Wenn du dein Konto aufgibst, löschen wir deine Beiträge deshalb nicht, außer denen, die
+        du anhakst, und, wenn du nichts bestätigst, denen, die dich erkennbar machen, sondern
         <strong>ersetzen deine Kennung an allen genannten Stellen, auch im Änderungsverlauf,
         durch einen Platzhalter</strong>. Deinen Anzeigenamen löschen wir; deine Beiträge
-        zeigen danach „ehemalige Person". Damit ist der Personenbezug weg, der Bestand bleibt.
-        Macht der Text eines Beitrags dich selbst erkennbar, löschen wir diesen Beitrag auf
-        deinen Hinweis hin vollständig. Mehr dazu unter „Deine Rechte". Widerrufst du deine
+        zeigen danach „ehemalige Person". Meist ist damit nicht mehr erkennbar, von wem ein
+        Beitrag stammt. Manchmal verrät es aber der Text selbst. Deshalb zeigen wir dir direkt nach
+        dem Widerruf oder vor dem Antrag auf Kontolöschung die Texte, die ohne deinen Namen stehen
+        bleiben können: Beiträge, Aussagen, Herkünfte, Sätze und erschienene Übungen, und du hakst
+        an, was wir ganz löschen. Nennen auch andere dieselbe Herkunft, bleibt der Link stehen,
+        ohne deine Kennung und deine Notiz.
+        Bestätigst du, dass der Rest stehen bleiben soll, behalten wir ihn. Soweit ein Text dich
+        trotzdem erkennbar macht, ist deine ausdrückliche Einwilligung die Grundlage (Art. 6
+        Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Bestätigst du nichts, etwa weil du
+        nach dem Widerruf abbrichst, beim Konto „Ohne Auswahl weiter“ wählst oder uns schreibst,
+        liest ein Mensch aus unserem Team deine Texte und löscht
+        ganz, was dich erkennbar macht, im Zweifel auch. Die Zustimmung kannst du später
+        widerrufen; schick uns dann den Link oder den Text, denn wir können ihn dir nicht mehr
+        zuordnen. Bis wir deine Löschung ausgeführt haben, speichern wir dazu zu jedem Text, den du
+        behältst, einen Prüfwert, damit wir neue oder geänderte Texte erkennen. Bis dein Konto
+        gelöscht ist, behalten wir als Nachweis deiner letzten Bestätigung (je beim Widerruf und
+        beim Löschantrag) den Zeitpunkt, die Fassung deiner Zustimmung und wie viele Texte gelöscht
+        oder behalten wurden. Ist die Löschung ausgeführt, halten wir außerdem ein Jahr lang fest,
+        an welchem Tag das war, wie viele Texte ganz gelöscht wurden und ob deine Bestätigung
+        galt oder wir die Texte durchgesehen haben, ohne deine Kennung. Nach einem Widerruf kann dieser Tag über den Löschauftrag noch auf dich
+        hinweisen; beides löschen wir spätestens nach einem Jahr. Widerrufst du deine
         Art.-9-Einwilligung, ersetzen wir deine Kennung ebenso, innerhalb von sieben Tagen; dein
         Konto und dein Anzeigename bleiben dann, an diesen Beiträgen steht aber „ehemalige Person“,
         und du findest sie nicht mehr unter „Meine Antworten“.
@@ -932,8 +951,8 @@
         genutzt waren<ng-container *ngIf="wirkungsEcho()">, wie viele Einwürfe anderer es im
         Fangkorb gab, als du zuletzt da warst, und wie viel Echo deine Beiträge beim letzten
         Besuch hatten.</ng-container><ng-container *ngIf="!wirkungsEcho()"> und wie viele Einwürfe
-        anderer es im Fangkorb gab, als du zuletzt da warst.</ng-container> Mit der zweiten zeigt dir die
-        Startseite unter „Seit deinem letzten Besuch“, wie viele Einwürfe seitdem
+        anderer es im Fangkorb gab, als du zuletzt da warst.</ng-container> Mit der zweiten kann dir die
+        App am Ziel „Mitschreiben“ zeigen, wie viele Einwürfe seitdem
         dazugekommen sind. Wann du da warst, speichern wir nicht. Die Gesamtzahl und die Zahl seit deinem
         letzten Besuch siehst nur du selbst; wie oft ein einzelner Beitrag genutzt wurde,
         steht wie bisher auch an ihm. Wer deine Beiträge genutzt hat, wissen wir nicht und
@@ -1242,7 +1261,9 @@
         Merkliste siehst nur du, und es gibt sie nur mit deiner Einwilligung nach Artikel 9 (siehe
         „Deine Zustimmung und deine Einwilligung“). Widerrufst du sie, löschen wir die Merkliste;
         einzelne Beiträge kannst du jederzeit wieder entfernen. Sonst löschen wir einen Eintrag mit
-        deinem Konto oder wenn der Beitrag endgültig entfernt wird.<span *ngIf="!merkliste()"
+        deinem Konto oder wenn der Beitrag endgültig entfernt wird. Wird er beim Widerruf oder
+        bei der Kontolöschung der Person, die ihn geschrieben hat, ganz gelöscht, bleibt dein Eintrag
+        als „nicht mehr da“ stehen, bis du ihn entfernst.<span *ngIf="!merkliste()"
           data-testid="dse-merkliste-aus"> Die Merkliste ist gerade ausgeschaltet; gespeicherte Einträge
           bewahren wir wie hier beschrieben auf, und ist sie länger als drei Monate aus, löschen wir
           sie.</span>
@@ -1272,8 +1293,9 @@
         wir sie von Hand. Den Eintrag zu einer erschienenen Übung behalten wir, solange dein Konto
         besteht, weil deine Punkte daraus berechnet werden. Lehnen wir deine Übung ab oder nehmen sie
         zurück und hältst du das für falsch, schreib uns; dann prüfen wir es noch einmal. Abgelehnte Übungen löschen wir nach 90 Tagen. Mit deinem Konto oder
-        wenn du deine Einwilligung nach Artikel 9 widerrufst, löschen wir deine Einreichungen; eine
-        schon erschienene Übung bleibt ohne Bezug zu dir. Stimmt mit einer Übung etwas nicht,
+        wenn du deine Einwilligung nach Artikel 9 widerrufst, löschen wir deine Einreichungen, nach
+        einem Widerruf den Eintrag zu einer erschienenen Übung erst mit dem Löschauftrag; eine
+        schon erschienene Übung bleibt ohne Bezug zu dir, außer du hakst sie vorher zum Löschen an. Stimmt mit einer Übung etwas nicht,
         auch rechtlich, nutze „Melden“ bei der Übung oder schreib an
         <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>. Rechtsgrundlage sind der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO) und, soweit
         dein Text eine politische Meinung zeigt, deine Einwilligung (Art. 9 Abs. 2 lit. a DSGVO).
@@ -1674,7 +1696,9 @@
         ein Beitrag und folgt dessen Regeln. Die Zahlen der Wege je Monat tragen keinen Bezug
         zu dir und bleiben. Löschen wir dein Konto, löschen wir deine Einwürfe mit, samt der Sätze anderer daran. An Verknüpfungen, die du angelegt hast, entfernen wir deine Kennung. <strong>Deine Sätze an Einwürfen anderer
         bleiben stehen</strong>; an die Stelle deiner Kennung tritt je Satz ein eigener
-        Platzhalter, und angezeigt wird „ehemalige Person“. Wo du als Person stehst, die den
+        Platzhalter, und angezeigt wird „ehemalige Person“. Bevor wir das tun, kannst du wählen, welche Texte
+        wir ganz löschen; wählst du nicht, sehen wir sie durch (siehe „Beiträge, die du
+        einstellst“). Wo du als Person stehst, die den
         ersten Satz gespeichert hat, tritt ebenfalls ein Platzhalter an deine Stelle, und wo
         du einen Einwurf mit einem Beitrag verknüpft hast, entfernen wir deine Kennung.
         Widerrufst du deine Art.-9-Einwilligung, tun wir dasselbe innerhalb von sieben Tagen;
@@ -1908,8 +1932,9 @@
         Übst du eine Kontern-Übung (in dieser Erklärung auch „Kontern-Häppchen“), merkt sich dein Browser unter dem festen Schlüssel
         „gutgesagt-haeppchen“ die Regeln in deinem Spickzettel, welche Häppchen-Arten du in den
         letzten <strong>acht Wochen</strong> geübt hast und, wenn du „Später“ wählst, an welcher
-        Stelle du warst und was du schon getippt hast. Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast.<!-- Stille Zeile (Schalter fortschritt_zeile): Wortlaut Jura 23.12.2026 --><span
-          *ngIf="fortschrittZeile()" data-testid="dse-fortschritt-zeile"> War es deine erste Übung, bieten wir dir danach an, Punkte zu sammeln.</span> Welche
+        Stelle du warst und was du schon getippt hast. Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast.<!-- Stille Zeile (Schalter fortschritt_zeile oder nach_und_nach): Wortlaut Jura 23.12.2026, für nach_und_nach Kurzprüfung 27.12.2026 --><span
+          *ngIf="fortschrittZeile()" data-testid="dse-fortschritt-zeile"> War es deine erste Übung, bieten wir dir danach an, Punkte zu sammeln.</span><!-- „Meine Antworten“ liest den Eintrag nur bei nach_und_nach: Jura 27.12.2026 --><span
+          *ngIf="zeileNachUndNach()" data-testid="dse-nach-und-nach"> Zeigt „Meine Antworten“ keine Antwort von dir und spielst du beim Spielgefühl nicht mit, schaut auch diese Seite darin nach, ob du schon geübt hast, und lädt dich nur dann zum Spielgefühl ein.</span> Welche
         Antwort du getippt hast, wertet nur dein Browser aus. Der Eintrag enthält keine Kennung und
         keinen Prüfwert, geht nicht an uns<!-- Jura 10.12.2026 (SOLL zu #1008) --><span *ngIf="spickzettelZeigen()"
           data-testid="dse-haeppchen-geraet-konto">, außer du nutzt den Spickzettel im Konto (siehe unten),</span> und zählt nicht für Punkte, Rangliste oder Team. Hast
@@ -2083,8 +2108,8 @@
       </p>
       <p>
         Einzelne Angaben aus einer Sicherungskopie herauszulösen ist technisch nicht
-        praktikabel. Müssen wir eine Sicherung einspielen, wiederholen wir eine zuvor
-        durchgeführte Löschung.
+        praktikabel. Müssen wir eine Sicherung einspielen, wiederholen wir zuvor durchgeführte
+        Löschungen, soweit wir sie noch nachvollziehen können.
       </p>
     </section>
 
@@ -2199,7 +2224,8 @@
         von dir</strong>, wie bei der Löschung deines Kontos: Deine Beiträge bleiben stehen und
         zeigen statt deines Namens „ehemalige Person“, deine Einwürfe löschen wir, und deine Sätze
         an Einwürfen anderer bleiben ohne deinen Namen (siehe „Beiträge, die du einstellst“ und
-        „Einwürfe in den Fangkorb“). Dafür legen wir einen Löschauftrag an: deine Kennung, der
+        „Einwürfe in den Fangkorb“). Bevor wir das tun, kannst du wählen, welche Texte wir ganz löschen; wählst
+        du nicht, sehen wir sie durch (siehe „Beiträge, die du einstellst“). Dafür legen wir einen Löschauftrag an: deine Kennung, der
         Zeitpunkt deines Widerrufs und die Frist; ist er erledigt, auch wann. Dein Konto bleibt;
         was bis zum Widerruf geschehen ist, bleibt rechtmäßig. Willigst du später erneut ein, kommt eine neue Einwilligung hinzu; was du danach beiträgst, erfasst ein noch offener Löschauftrag nicht.
         Wer vor dem 18. November 2026 widerrufen hat, dessen Beiträge, Einwürfe und Sätze lösen wir innerhalb von sieben Tagen ab diesem Tag von ihm.
@@ -2254,7 +2280,8 @@
         <strong>Wie eine Löschung bei uns abläuft, und was sie nicht leistet:</strong> Dein Konto
         löschst du in den Datenschutz-Einstellungen unter „Konto löschen“ oder per Mail an die
         Adresse oben. Hast du dich über die Netzbegrünung angemeldet, bleibt dein Konto dort
-        bestehen; das löschst du dort. Wir speichern dafür nur deine Kennung, wann du es beantragt hast und bis wann wir löschen, und führen die
+        bestehen; das löschst du dort. Wir speichern dafür nur deine Kennung, wann du es beantragt hast und bis wann wir löschen, und bis zur Löschung deine
+        Bestätigung, und führen die
         Löschung unverzüglich, spätestens nach einem Monat, von Hand aus. Dabei entfernen wir
         deinen Zugang, deinen
         Anzeigenamen, deine Bewertungen, deine Meldungen, deine Einwürfe, die gespeicherte
@@ -2264,13 +2291,17 @@
         Deine <strong>Beiträge bleiben erhalten und werden anonymisiert</strong> — an die
         Stelle deiner Kennung tritt ein Platzhalter; die Gründe stehen oben unter „Beiträge,
         die du einstellst". Ebenso anonymisieren wir deine Sätze an Einwürfen anderer (siehe
-        „Einwürfe in den Fangkorb“). Macht ein Beitrag dich selbst erkennbar, löschen wir ihn
-        auf deinen Hinweis hin ganz. Das gilt auch für Beiträge, die du selbst gelöscht hast.
-        Von deinem Antrag bleibt danach nur, an welchem Tag du ihn gestellt hast und an welchem
-        wir gelöscht haben, ohne Bezug zu dir, ein Jahr lang als Nachweis. Wenn wir gelöscht haben
+        „Einwürfe in den Fangkorb“). Vorher siehst du die Texte, die ohne deinen Namen stehen
+        bleiben können: Beiträge, Aussagen, Herkünfte, Sätze und erschienene Übungen, und
+        wählst, was wir ganz löschen. Ohne deine Bestätigung sehen wir sie selbst durch. Das gilt
+        auch für Beiträge, die du selbst gelöscht hast. Fällt dir später noch einer auf, schreib
+        uns. Von deinem Antrag bleibt danach nur, ohne deine Kennung und ein Jahr lang als
+        Nachweis: an welchem Tag du ihn gestellt hast, an welchem wir gelöscht haben, wie viele
+        Texte wir ganz gelöscht haben und ob deine Bestätigung galt oder wir die Texte
+        durchgesehen haben. Wenn wir gelöscht haben
         und eine bestätigte Adresse von dir haben, schicken wir dir eine kurze Mail; sie bewahren
         wir nicht auf. Ziehst du deinen Antrag zurück, bleibt nur der Tag des Rückzugs, ohne Bezug
-        zu dir, ein Jahr lang.
+        zu dir, ein Jahr lang. Den Nachweis deiner Bestätigung zum Löschantrag löschen wir dann.
       </p>
       <p>
         Hast du dich über die Netzbegrünung oder mit einem Konto aus einer Einladung
@@ -2386,7 +2417,7 @@
     </section>
 
     <div class="update-notice">
-      <p><strong>Stand:</strong> 27. Dezember 2026</p>
+      <p><strong>Stand:</strong> 1. Januar 2027</p>
     </div>
   </div>
 </div>

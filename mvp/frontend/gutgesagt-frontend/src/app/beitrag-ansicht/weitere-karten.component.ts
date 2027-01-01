@@ -7,7 +7,7 @@ import { UebergangService } from '../netz/uebergang';
 import { ROUTES } from '../shared/constants/app.constants';
 import { HAND, SCHATTEN } from '../shared/marke/hand';
 import { BlockiertAusblenden } from '../services/blockieren.service';
-import { TEXTE } from '../start-raster/raster';
+import { BLASE_ANTWORT } from '../start-einfach/start-einfach-texte';
 import { WeitereKarte } from './weitere-karten';
 import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
@@ -17,8 +17,7 @@ export const AEHNLICHE_FRAGEN = 'Ähnliche Fragen';
 export const ZUERST = 3;
 
 /**
- * Weitere Antworten und ähnliche Fragen auf /beitrag/:id (Maintainer 22.12.2026): dieselben Karten wie
- * im Raster der Startseite, am Desktop rechts zweispaltig, am Handy unter der Auswertung. Ein Tipp
+ * Weitere Antworten und ähnliche Fragen auf /beitrag/:id (Maintainer 22.12.2026): Karten aus Frage und Antwort, am Desktop rechts zweispaltig, am Handy unter der Auswertung. Ein Tipp
  * dreht die Karte zur Beitragsseite um. Zeiger oder Fokus heben ihren Punkt im Netz der Seite hervor.
  */
 @Component({
@@ -41,7 +40,7 @@ export const ZUERST = 3;
               }
               <div class="nachricht antwort" [class.allein]="k.art === 'weitere'">
                 @if (k.art === 'aehnlich') {
-                  <p class="blase zeilen"><span class="visually-hidden">{{ T.antwort }}</span>{{ k.text }}</p>
+                  <p class="blase zeilen"><span class="visually-hidden">{{ antwortWort }}</span>{{ k.text }}</p>
                 } @else {
                   <h3 class="blase zeilen"><ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ k, text: k.text }" /></h3>
                 }
@@ -99,7 +98,7 @@ export class WeitereKartenComponent {
       .filter((g) => g.alle),
   );
 
-  readonly T = TEXTE;
+  readonly antwortWort = BLASE_ANTWORT;
   readonly HAND = HAND;
   readonly SCHATTEN = SCHATTEN;
   readonly beitragPfad = ROUTES.BEITRAG;

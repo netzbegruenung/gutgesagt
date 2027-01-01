@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ErsteBegruessung } from '../shared/nach-und-nach';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -47,6 +48,9 @@ describe('EinwilligungComponent', () => {
   let dialog: jasmine.SpyObj<MatDialog>;
   /** Was die Rueckfrage vor dem Widerruf antwortet (B3). */
   let rueckfrage: boolean | undefined;
+  /** Schalter nach_und_nach; die übrigen sind aus. */
+  let nachUndNach = false;
+  beforeEach(() => (nachUndNach = false));
 
   function starten(returnUrl: string | null = '/einwerfen') {
     rueckfrage = true;
@@ -65,7 +69,14 @@ describe('EinwilligungComponent', () => {
           useValue: { stand: () => of({ beantragt: false, beantragt_am: null, frist: null }), beantragen: () => of() },
         },
         // Alle Schalter aus: Einwilligung im Moment des Gewinns ist Basisfunktion (#788, Umbau 27.11.)
-        { provide: FunktionenService, useValue: { an: () => signal(false), frisch: () => of(false), stand$: () => of(false) } },
+        {
+          provide: FunktionenService,
+          useValue: {
+            an: (name: string) => signal(name === 'nach_und_nach' && nachUndNach),
+            frisch: () => of(false),
+            stand$: () => of(false),
+          },
+        },
         provideRouter([]),
         {
           provide: ActivatedRoute,
@@ -78,6 +89,7 @@ describe('EinwilligungComponent', () => {
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     spyOn(router, 'navigateByUrl').and.resolveTo(true);
+    spyOn(router, 'navigate').and.resolveTo(true);
     fixture.detectChanges();
   }
 
@@ -529,6 +541,99 @@ describe('EinwilligungComponent', () => {
     });
   });
 
+  describe('Begrüßung nach der ersten Einwilligung (Schalter nach_und_nach)', () => {
+    function einwilligen(returnUrl: string | null, teil: Partial<Art9EinwilligungStand> = {}): string {
+      starten(returnUrl);
+      standLiefern(stand(teil));
+      fixture.componentInstance.angehakt = true;
+      fixture.detectChanges();
+      knopf('Einwilligen und weiter').click();
+      http.expectOne({ method: 'POST', url: URL }).flush(null, { status: 204, statusText: 'No Content' });
+      return (router.navigateByUrl as jasmine.Spy).calls.mostRecent().args[0] as string;
+    }
+
+    const anstehend = () => TestBed.inject(ErsteBegruessung).anstehend();
+
+    for (const ziel of [null, '/', '/search']) {
+      it(`bleibt ohne anderes Ziel (${ziel ?? 'keins'}) auf der Startseite und merkt die Begrüßung vor`, () => {
+        nachUndNach = true;
+        expect(einwilligen(ziel)).toBe(ziel ?? '/search');
+        expect(anstehend()).toBeTrue();
+      });
+    }
+
+    it('merkt die Begrüßung nur im Arbeitsspeicher', () => {
+      nachUndNach = true;
+      const geraet = () => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, history.state]);
+      const vorher = geraet();
+      einwilligen(null);
+      expect(geraet()).toBe(vorher);
+    });
+
+    it('ohne Schalter wie bisher zum Start, ohne Begrüßung', () => {
+      expect(einwilligen(null)).toBe('/search');
+      expect(anstehend()).toBeFalse();
+    });
+
+    for (const ziel of ['/einwerfen', '/einladung', '/search?hilfe=1', '/search#suchfeld', '/?hilfe=1', '/result?searchQuery=x']) {
+      it(`behält das Ziel ${ziel}`, () => {
+        nachUndNach = true;
+        expect(einwilligen(ziel)).toBe(ziel);
+        expect(anstehend()).toBeFalse();
+      });
+    }
+
+    it('kennt die App schon (früher eingewilligt, neuer Wortlaut oder Widerruf): wie bisher', () => {
+      nachUndNach = true;
+      expect(einwilligen(null, { wortlaut: '2026-01-01' })).toBe('/search');
+      expect(anstehend()).toBeFalse();
+    });
+
+    it('früher ohne Einwilligung weitergegangen, jetzt eingewilligt (Profilmenü): keine Begrüßung', () => {
+      nachUndNach = true;
+      expect(einwilligen(null, { ohne_wortlaut: WORTLAUT.kennung })).toBe('/search');
+      expect(anstehend()).toBeFalse();
+    });
+
+    it('erste Einwilligung zusammen mit den Nutzungsbedingungen: auch mit Begrüßung', async () => {
+      nachUndNach = true;
+      starten(null);
+      standLiefern(
+        stand({
+          nutzungsbedingungen: {
+            zugestimmt: false,
+            stand: null,
+            zugestimmt_am: null,
+            aktueller_stand: { kennung: '2026-11-19', stand: '19. November 2026' },
+          },
+        }),
+      );
+      // Template-driven: ngModel meldet sich erst nach einem Takt am Formular an.
+      await fixture.whenStable();
+      for (const testid of ['nb-haekchen', 'art9-haekchen']) {
+        (el().querySelector(`[data-testid=${testid}] input[type=checkbox]`) as HTMLInputElement).click();
+        fixture.detectChanges();
+      }
+      knopf('Weiter').click();
+      http
+        .expectOne({ method: 'POST', url: `${environment.baseUrl}/api/v1/nutzungsbedingungen` })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      http.expectOne({ method: 'POST', url: URL }).flush(null, { status: 204, statusText: 'No Content' });
+
+      expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/search');
+      expect(anstehend()).toBeTrue();
+    });
+
+    it('ohne Einwilligung weiter: keine Begrüßung', () => {
+      nachUndNach = true;
+      starten(null);
+      standLiefern(stand());
+      knopf('Ohne Einwilligung weiter').click();
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/search');
+      expect(anstehend()).toBeFalse();
+    });
+  });
+
   describe('Stand und Widerruf', () => {
     it('zeigt Zeitpunkt und Wortlaut der Einwilligung', () => {
       starten(null);
@@ -580,7 +685,11 @@ describe('EinwilligungComponent', () => {
       expect(daten.nein).toBe('Abbrechen');
       expect(daten.text).toContain('Bewertungen werden sofort gelöscht');
       expect(daten.text).toContain('sieben Tagen');
+      expect(daten.text).toContain('Danach zeigen wir dir deine Texte, und du wählst, was ganz gelöscht wird.');
+      // Der Widerruf gilt sofort, die Wahl der Texte kommt danach
+      expect(router.navigate).not.toHaveBeenCalled();
       http.expectOne({ method: 'DELETE', url: URL }).flush(null, { status: 204, statusText: 'No Content' });
+      expect(router.navigate).toHaveBeenCalledWith(['/einwilligung/texte'], { queryParams: { anlass: 'widerruf' } });
       standLiefern(stand({ wortlaut: '2026-11-05', widerrufen_am: '2026-11-06T09:30:00Z' }));
     });
 

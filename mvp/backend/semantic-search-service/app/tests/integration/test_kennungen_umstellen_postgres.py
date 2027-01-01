@@ -67,6 +67,7 @@ JE_SPALTE_EINE = {
     "blockierungen.user_id": 1,
     "blockierungen.blockiert": 1,
     "loeschantraege.user_id": 1,
+    "loesch_bestaetigungen.user_id": 1,
     "votes.user_id": 1,
     "raw_inputs.submitted_by": 1,
     "raw_inputs.destilled_by": 1,

@@ -73,6 +73,8 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
    * steht sie hier nicht noch einmal. Sie bleibt dieselbe Zeile, auch fuer aria-describedby am Feld.
    */
   @Input() hinweisWoanders = false;
+  /** Id eines Texts außerhalb, der das Feld zusätzlich beschreibt (Begrüßung der Startseite). */
+  @Input() beschreibungId = '';
   /**
    * Am Handy die kurze Beschriftung auch ohne compactMode. Nur die einfache Startseite setzt es
    * (start-einfach): Die lange lief dort bei 360 px rechts aus dem Feld (16.12.2026). In der Tuer
@@ -150,7 +152,8 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
    * liest ihn ein Screenreader trotz hidden vor, so geht der Hinweis auf die Veröffentlichung nicht verloren.
    */
   get beschreibungIds(): string {
-    return !this.compactMode ? `${this.hinweisId} ${this.hinweisMehrId}` : this.hinweisId;
+    const hinweise = !this.compactMode ? `${this.hinweisId} ${this.hinweisMehrId}` : this.hinweisId;
+    return this.beschreibungId ? `${this.beschreibungId} ${hinweise}` : hinweise;
   }
   /** Kurz ueber den Treffern und am Handy auf der einfachen Startseite (kurzAmHandy), sonst lang. */
   get feldName(): string {

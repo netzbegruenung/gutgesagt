@@ -19,7 +19,7 @@ Begriffe wie in [`GLOSSARY.md`](../GLOSSARY.md).
 sind in jeder Fassung ab dieser Änderung in Betrieb; welche Fassung wo läuft, steht hier nicht.
 Was Jura an ihre früheren Schalter geknüpft hat, gilt weiter: Die Bedingungen stehen in DSFA 8.7
 und, wo hier eine Tätigkeit dazu steht, kurz unter „TOM“. Restrisiken, deren Einstufung am
-ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Elf Schalter gibt es, fünf Release-Schalter und sechs Instanz-Optionen (zweite Schalter-Diät 19.12.2026, dazu `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile`, `formular_reiter`, der nichts Neues speichert, `themen_gemeinsam` und `mehr_auswertung`; `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
+ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Zwölf Schalter gibt es, sechs Release-Schalter und sechs Instanz-Optionen (zweite Schalter-Diät 19.12.2026, dazu `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile`, `formular_reiter`, der nichts Neues speichert, `themen_gemeinsam`, `mehr_auswertung` und `nach_und_nach`, der nichts Neues speichert; `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
 ausgeschaltet“ heißt bei ihnen: von Haus aus aus, wirksam erst mit Obergrenze und Admin-Wert.
 `ss/` = `mvp/backend/semantic-search-service/app/`.
 
@@ -143,8 +143,16 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Daten:** Kennung, Zeitpunkt, Kennung des Wortlauts, Zeitpunkt des Widerrufs; je Antwort zur
   Sichtbarkeit Kennung, Ja/Nein, Wortlaut, Zeitpunkt; je Widerruf ein Löschauftrag mit Kennung,
   Zeitpunkt, Frist und Zeitpunkt der Ausführung; je Zustimmung zu den Nutzungsbedingungen
-  Kennung, Zeitpunkt und Stand (`nutzungsbedingungen_zustimmungen`).
-- **Empfänger:** wie oben, nur Admins in der Datenbank.
+  Kennung, Zeitpunkt und Stand (`nutzungsbedingungen_zustimmungen`). Beim Löschablauf mit
+  Selbstbedienung je Anlass (Widerruf, Konto) Kennung, Fassung der Zustimmung, Zeitpunkt, Zahl
+  ganz gelöschter und behaltener Texte und bis zum Ausführen je behaltenem Text ein Prüfwert
+  (`loesch_bestaetigungen`), die Zahl der von Admins gelöschten Texte je Auftrag
+  (`loesch_admin_zaehler`) und ein Vermerk ohne Kennung (`loesch_vermerke`, 365 Tage).
+  Über den Löschauftrag desselben Tages kann er zuordenbar sein; beide werden nach 365 Tagen gelöscht.
+  Rechtsgrundlage für erkennbare Texte, die stehen bleiben sollen: Art. 6 Abs. 1 lit. a und Art. 9
+  Abs. 2 lit. a (LK „Selbstbedienung“).
+- **Empfänger:** wie oben, nur Admins in der Datenbank; beim Durchsehen ohne Bestätigung lesen
+  Admins die Texte der Person in der App.
 - **Fristen:** solange das Konto besteht, auch widerrufene (LK „Ablauf“, Schritt 2; für die
   Abzeichen auch LK „Fristen“); Löschaufträge offen bis zur Ausführung, erledigte nach LK
   „Fristen“, alle mit dem Konto.
@@ -247,7 +255,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Art.-9-Einwilligung.
 - **Betroffene:** alle, die kopieren oder teilen; Mitwirkende, deren Beiträge genutzt werden.
 - **Daten:** Nutzungsereignisse ohne Kennung (Beitrag, Art, Zeitpunkt, Geräteklasse, Fassung);
-  Prüfwert der entdoppelten Nutzung; je Kennung zwei Zählerstände für „Seit deinem letzten Besuch“ (Nutzung, Einwürfe anderer; kein Zeitpunkt, aus dem Einwurf-Stand und `raw_inputs.created_at` nur grob ableitbar, für Admins mit DB-Zugriff; zwei weitere Zahlen über 7 Tage nur beim Besuch berechnet, nicht gespeichert, #741; dazu eine dritte: neue Antworten anderer auf eigene Aussagen, ebenso nur berechnet, und die Liste „Meine Aussagen“ nur für die Person selbst, #760); je Person und
+  Prüfwert der entdoppelten Nutzung; je Kennung zwei Zählerstände für die Rückmeldung (Nutzung für „Neu:“, was bei Eigenem neu ist; Einwürfe anderer; kein Zeitpunkt, aus dem Einwurf-Stand und `raw_inputs.created_at` nur grob ableitbar, für Admins mit DB-Zugriff; zwei weitere Zahlen über 7 Tage nur beim Besuch berechnet, nicht gespeichert, #741; dazu eine dritte: neue Antworten anderer auf eigene Aussagen, ebenso nur berechnet, und die Liste „Meine Aussagen“ nur für die Person selbst, #760); je Person und
   Woche ein Prüfwert „Ja, gepostet“, danach nur die Zahl der Woche.
 - **Empfänger:** Zähler an der Karte für alle; die Rückmeldung nur für die Person; Zahlen je
   Woche für Admins.
@@ -436,8 +444,10 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Daten:** Kennung, Beitrag, Zeitpunkt des letzten Merkens (Tabelle `merkliste`).
 - **Empfänger:** nur die Person selbst; keine Zähler für andere. Admins nur in der Datenbank.
 - **Fristen:** LK „Fristen“: bis die Person den Eintrag entfernt, mit dem Konto, sofort beim
-  Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag; höchstens 500
-  Einträge je Person.
+  Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag. Ausnahme: Wird der
+  Beitrag beim Widerruf oder bei der Kontolöschung der Person, die ihn geschrieben hat, ganz
+  gelöscht, bleibt der Eintrag als „nicht mehr da“ stehen, bis die merkende Person ihn entfernt;
+  höchstens 500 Einträge je Person.
 - **TOM:** nur über die eigene Kennung aus der Anmeldung erreichbar (`X-User`, #284). Gilt weiter
   (Jura 09.12.2026): nur selbst sichtbar, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht.
 

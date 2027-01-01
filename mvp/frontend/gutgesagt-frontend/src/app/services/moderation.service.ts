@@ -1,3 +1,4 @@
+import { EigeneTexte, TextSchluessel } from '../eigene-texte/eigene-texte.service';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -230,6 +231,12 @@ export interface Loeschauftrag {
   ueberfaellig: boolean;
   /** Neue Einwilligung nach dem jüngsten Widerruf; was ab da kam, bleibt. Sonst null. */
   neu_eingewilligt_am: string | null;
+  /** Die Person hat ihre Texte selbst durchgesehen und den Rest bestätigt; null: von Hand. */
+  bestaetigt_am?: string | null;
+  /** Texte, die seither neu oder geändert sind. */
+  neu_seit_bestaetigung?: number;
+  /** Ganz gelöschte Texte, von der Person und von Admins. */
+  geloescht?: number;
 }
 
 /** Konto löschen in der App (Glossar „Löschantrag“): ein Admin löscht von Hand nach dem Löschkonzept. */
@@ -240,7 +247,16 @@ export interface Loeschantrag {
   beantragt_am: string;
   frist: string;
   ueberfaellig: boolean;
+  /** Die Person hat ihre Texte selbst durchgesehen und den Rest bestätigt; null: von Hand. */
+  bestaetigt_am?: string | null;
+  /** Texte, die seither neu oder geändert sind. */
+  neu_seit_bestaetigung?: number;
+  /** Ganz gelöschte Texte, von der Person und von Admins. */
+  geloescht?: number;
 }
+
+/** Löschauftrag (nach dem Widerruf) oder Löschantrag (Konto löschen). */
+export type LoeschVorgang = 'auftrag' | 'antrag';
 
 export interface LoeschauftraegeResponse {
   frist_tage: number;
@@ -374,16 +390,29 @@ export class ModerationService {
    * Den Löschablauf für einen Auftrag ausführen: Beiträge anonymisieren, eigene Einwürfe
    * löschen, Sätze an fremden Einwürfen mit Platzhalter. Danach ist der Auftrag erledigt.
    */
-  loeschauftragAusfuehren(id: string): Observable<LoeschauftragAusgefuehrt> {
-    return this.http.post<LoeschauftragAusgefuehrt>(`${this.baseUrl}/loeschauftraege/${encodeURIComponent(id)}/ausfuehren`, {});
+  loeschauftragAusfuehren(id: string, durchgesehen = false): Observable<LoeschauftragAusgefuehrt> {
+    return this.http.post<LoeschauftragAusgefuehrt>(`${this.baseUrl}/loeschauftraege/${encodeURIComponent(id)}/ausfuehren`, { durchgesehen });
   }
 
   /** Nach der Löschung von Hand: den Löschantrag entfernen. */
-  loeschantragErledigt(id: string): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/loeschauftraege/antraege/${encodeURIComponent(id)}/erledigt`, {});
+  loeschantragErledigt(id: string, durchgesehen = false): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/loeschauftraege/antraege/${encodeURIComponent(id)}/erledigt`, { durchgesehen });
   }
 
   /** Die Person hat per Mail zurückgezogen: Es bleibt nur der Tag, ohne Kennung. */
+  loeschTexte(vorgang: LoeschVorgang, id: string): Observable<EigeneTexte> {
+    return this.http.get<EigeneTexte>(this.loeschTexteUrl(vorgang, id));
+  }
+
+  loeschTextLoeschen(vorgang: LoeschVorgang, id: string, text: TextSchluessel): Observable<void> {
+    return this.http.post<void>(`${this.loeschTexteUrl(vorgang, id)}/loeschen`, text);
+  }
+
+  private loeschTexteUrl(vorgang: LoeschVorgang, id: string): string {
+    const antrag = vorgang === 'antrag' ? '/antraege' : '';
+    return `${this.baseUrl}/loeschauftraege${antrag}/${encodeURIComponent(id)}/inhalte`;
+  }
+
   loeschantragZurueckgezogen(id: string): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/loeschauftraege/antraege/${encodeURIComponent(id)}/zurueckgezogen`, {});
   }

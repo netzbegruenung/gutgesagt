@@ -151,3 +151,5 @@ Umsetzung: Wortlaut `team-duell-2026-12-10` in `ss/domain/team_duell.py`, Häkch
 Anregungen Stufe 1: Galerie über vorhandene Beiträge, keine neuen Daten außer Kniff/‚Darum wirkt’s‘ (Teil des Beitrags); ‚Gepostet von‘ Dritter nur bei öffentlichen Konten (lit. f, Art. 14 Abs. 5 lit. b, DSE); Melden an Kachel und Detail; kein Targeting/Entgelt (TTPA); Risiko gering.
 
 Ergänzung 15.12.2026 (Jura 16.12.2026 frei): Bis zu zwei Anregungen zeigt auch die einfache Startseite (Basisfunktion `start_einfach` seit 19.12.2026), nur mit Titel, Kniff und Plattform, ohne „Gepostet von“. Melden geht dort nicht an der Kachel, sondern auf der Beitragsseite, zu der sie führt. Die Daten kommen aus derselben Schnittstelle (`GET /api/v1/anregungen`): Ein gesperrter Post fehlt auf beiden Seiten.
+
+Ergänzung 01.01.2027 (Startseite ruhiger): Die Startseite zeigt keine Anregungen mehr; das Raster mit den zwei Kacheln ist entfernt. Es bleibt ein Link „Alle Anregungen ansehen“, der nur erscheint, wenn es mindestens eine Anregung gibt (ein Abruf derselben Schnittstelle mit `limit=1`, angezeigt wird daraus nichts). Der Satz dazu in der Datenschutzerklärung ist gestrichen.

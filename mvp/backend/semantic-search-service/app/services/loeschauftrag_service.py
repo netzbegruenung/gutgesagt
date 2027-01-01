@@ -114,12 +114,22 @@ class LoeschauftragService:
             for a in auftraege
         ]
 
-    def ausfuehren(self, auftrag_id: uuid.UUID) -> Ausfuehrung:
+    def offener(self, auftrag_id: uuid.UUID) -> Loeschauftrag:
+        """
+        Der noch offene Auftrag.
+
+        Raises:
+            AuftragUnbekannt, AuftragErledigt
+        """
         auftrag: Optional[Loeschauftrag] = self._repository.laden(auftrag_id)
         if auftrag is None:
             raise AuftragUnbekannt(str(auftrag_id))
         if auftrag.erledigt_am is not None:
             raise AuftragErledigt(str(auftrag_id))
+        return auftrag
+
+    def ausfuehren(self, auftrag_id: uuid.UUID) -> Ausfuehrung:
+        auftrag = self.offener(auftrag_id)
         beitraege = self._beitraege_anonymisieren(auftrag.user_id, auftrag.obergrenze)
         bericht = self._repository.ausfuehren(
             auftrag, beitraege_behalten=[str(b) for b in beitraege.behalten]

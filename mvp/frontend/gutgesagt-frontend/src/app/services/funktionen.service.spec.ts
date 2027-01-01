@@ -32,6 +32,21 @@ describe('FunktionenService', () => {
     expect(an()).toBeTrue();
   });
 
+  it('geladen(): erst nach einer Antwort, nach einem Wechsel der Anmeldung wieder nicht, ohne selbst zu fragen', () => {
+    expect(service.geladen()).toBeFalse();
+    http.expectNone(URL);
+
+    service.an('beispiel');
+    expect(service.geladen()).toBeFalse();
+    http.expectOne(URL).flush({ funktionen: {} });
+    expect(service.geladen()).toBeTrue();
+
+    service.anmeldungGewechselt();
+    expect(service.geladen()).toBeFalse();
+    http.expectOne(URL).flush({ funktionen: {} });
+    expect(service.geladen()).toBeTrue();
+  });
+
   it('bleibt aus, wenn der Server aus meldet oder den Schalter nicht kennt', () => {
     const an = service.an('beispiel');
     http.expectOne(URL).flush({ funktionen: {} });

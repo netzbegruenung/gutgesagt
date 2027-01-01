@@ -29,6 +29,14 @@ A finding that concerns them rather than Gut gesagt goes to verdigado directly.
 
 <!-- Entschieden 30.10.2026 (#430): Hinweise zu Login und Hosting gehen direkt an verdigado. -->
 
+## Thanks
+
+Gut gesagt is a volunteer project and cannot pay rewards. Reporters who want to be named are
+listed here.
+
+- **nonbangkok**: a page on another website could send state-changing requests in the name
+  of a signed-in member (cross-site request forgery). Fixed in v1.10.1, December 2026.
+
 ## security.txt
 
 The app publishes [`/.well-known/security.txt`](https://gutgesagt.netzbegruenung.de/.well-known/security.txt)

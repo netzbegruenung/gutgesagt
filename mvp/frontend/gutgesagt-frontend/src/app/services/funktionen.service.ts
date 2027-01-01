@@ -92,6 +92,14 @@ export class FunktionenService {
   }
 
   /**
+   * Ob schon eine Antwort des Servers zur jetzigen Anmeldung da ist (ohne selbst zu fragen).
+   * Davor sagt an() nur vorsorglich aus.
+   */
+  geladen(): boolean {
+    return this.geladenUm !== null;
+  }
+
+  /**
    * Ob die Funktion für irgendwen läuft (ab Stufe intern), nicht nur für diese Person: für
    * die Absätze der Datenschutzerklärung, die beschreibt, was verarbeitet wird, auch wenn
    * die Person selbst den bisherigen Stand sieht. Ohne Angabe des Servers wie an().

@@ -1,13 +1,15 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 
 import { MitschreibenFundComponent } from './mitschreiben-fund.component';
 import { SortierrundeResponse } from '../services/dtos/themenDtos';
 import { FunktionenService } from '../services/funktionen.service';
 import { ThemenService } from '../services/themen.service';
 import { MeineEinwuerfeComponent } from '../meine-beitraege/meine-einwuerfe.component';
+import { EinwurfService } from '../services/einwurf.service';
+import { MeineBeitraegeService } from '../services/meine-beitraege.service';
 
 @Component({ selector: 'app-meine-einwuerfe', standalone: true, template: '' })
 class MeineEinwuerfeStub {}
@@ -22,14 +24,20 @@ describe('MitschreibenFundComponent: Schritt „Fund“', () => {
     query: Record<string, string> = {},
     schalter: boolean | null = false,
     antwort: Observable<SortierrundeResponse> = of(runde(3)),
+    nachUndNach: { an?: boolean; geladen?: boolean; beitraege?: Observable<{ total_records_count: number }>; funde?: number } = {},
   ) {
+    const meineBeitraege = jasmine.createSpy('meineBeitraege').and.returnValue(nachUndNach.beitraege ?? of({ total_records_count: 0 }));
+    const eigeneLaden = jasmine.createSpy('eigeneLaden').and.returnValue(of({ total_records_count: nachUndNach.funde ?? 0 }));
     const sortierrunde = jasmine.createSpy('sortierrunde').and.returnValue(antwort);
+    const an = signal(!!nachUndNach.an);
     TestBed.configureTestingModule({
       imports: [MitschreibenFundComponent],
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(query)) } },
-        { provide: FunktionenService, useValue: { stand$: () => of(schalter) } },
+        { provide: FunktionenService, useValue: { stand$: () => of(schalter), an: () => an, geladen: () => nachUndNach.geladen ?? true } },
+        { provide: MeineBeitraegeService, useValue: { meineBeitraege } },
+        { provide: EinwurfService, useValue: { eigeneLaden } },
         { provide: ThemenService, useValue: { sortierrunde } },
       ],
     });
@@ -37,8 +45,14 @@ describe('MitschreibenFundComponent: Schritt „Fund“', () => {
     const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     const f = TestBed.createComponent(MitschreibenFundComponent);
     f.detectChanges();
+    TestBed.tick();
+    f.detectChanges();
     const el = f.nativeElement as HTMLElement;
-    return { el, navigieren, sortierrunde, zeile: el.querySelector<HTMLAnchorElement>('[data-testid="fund-themen-runde"]') };
+    const neuZeichnen = () => {
+      TestBed.tick();
+      f.detectChanges();
+    };
+    return { el, an, neuZeichnen, navigieren, sortierrunde, meineBeitraege, eigeneLaden, zeile: el.querySelector<HTMLAnchorElement>('[data-testid="fund-themen-runde"]') };
   }
 
   it('oben Einwerfen, darunter die vier Formulare, darunter die eigenen Funde', () => {
@@ -68,6 +82,113 @@ describe('MitschreibenFundComponent: Schritt „Fund“', () => {
   it('bleibt ohne Formular-Parameter stehen', () => {
     const { navigieren } = bauen({});
     expect(navigieren).not.toHaveBeenCalled();
+  });
+
+  describe('erstes Mitschreiben (Schalter nach_und_nach)', () => {
+    const rest = (el: HTMLElement) => el.querySelector<HTMLDetailsElement>('[data-testid="fund-rest"]');
+    const folgt = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    it('ohne Schalter wie bisher, ohne Abfrage der eigenen Beiträge und Funde', () => {
+      const { el, meineBeitraege, eigeneLaden } = bauen({}, true);
+      expect(rest(el)).toBeNull();
+      expect(meineBeitraege).not.toHaveBeenCalled();
+      expect(eigeneLaden).not.toHaveBeenCalled();
+    });
+
+    it('oben Einwerfen und Themen-Runde, darunter „Direkt verfassen“ zugeklappt, keine Funde', () => {
+      const { el, zeile } = bauen({}, true, of(runde(3)), { an: true });
+      const block = rest(el)!;
+      expect(block.open).toBeFalse();
+      // Die Aufklappzeile ist die Überschrift selbst, wie die anderen der Seite
+      const titel = block.querySelector('summary h2')!;
+      expect(titel.textContent!.trim()).toBe('Direkt verfassen');
+      expect(titel.classList).toContain('fund-titel');
+      // Luft für den Fokusrahmen, die Überschrift bleibt in der Flucht
+      const zeilenStil = getComputedStyle(block.querySelector('summary')!);
+      expect([zeilenStil.paddingLeft, zeilenStil.marginLeft]).toEqual(['8px', '-8px']);
+      expect(getComputedStyle(titel).fontSize).toBe(getComputedStyle(el.querySelector('#fund-einwerfen-titel')!).fontSize);
+      expect(el.querySelectorAll('#fund-verfassen-titel').length).toBe(1);
+      expect(Array.from(el.querySelectorAll('h2')).filter((h) => h.textContent!.includes('Direkt verfassen')).length).toBe(1);
+      expect(el.textContent).not.toContain('Direkt verfassen und deine Funde');
+      expect(block.querySelector('summary .aufklapp-pfeil')!.getAttribute('aria-hidden')).toBe('true');
+      expect(folgt(el.querySelector('[data-testid="fund-einwerfen"]')!, zeile!)).toBeTrue();
+      expect(folgt(zeile!, block)).toBeTrue();
+      expect(block.contains(zeile!)).toBeFalse();
+      expect(block.querySelector('[data-testid="fund-commentary"]')).not.toBeNull();
+      expect(block.querySelector('[data-testid="fund-weitere"]')).not.toBeNull();
+      expect(el.querySelector('app-meine-einwuerfe')).toBeNull();
+      expect(el.querySelector('#fund-eigene')).toBeNull();
+      // Der Rundgang zeigt auf das Sichtbare
+      expect(Array.from(el.querySelectorAll('[data-rundgang="kommentar-schreiben"]'))).toEqual([block]);
+    });
+
+    it('ein Tipp auf die Überschrift öffnet die Formulare', () => {
+      const { el } = bauen({}, false, of(runde(3)), { an: true });
+      rest(el)!.querySelector<HTMLElement>('summary h2')!.click();
+      expect(rest(el)!.open).toBeTrue();
+    });
+
+    for (const [wer, stand] of [
+      ['mit eigenem Beitrag', { an: true, beitraege: of({ total_records_count: 2 }) }],
+      ['mit eigenem Fund', { an: true, funde: 1 }],
+      ['wenn der Abruf scheitert', { an: true, beitraege: throwError(() => new Error('500')) }],
+    ] as const) {
+      it(`${wer}: alles wie bisher`, () => {
+        const { el } = bauen({}, true, of(runde(3)), stand);
+        expect(rest(el)).toBeNull();
+        expect(el.querySelector('#fund-verfassen-titel')).not.toBeNull();
+        expect(el.querySelector('app-meine-einwuerfe')).not.toBeNull();
+      });
+    }
+
+    it('Schalter noch nicht geladen: offen wie ohne Schalter und bleibt so, auch wenn er dann an ist', () => {
+      const { el, an, neuZeichnen, meineBeitraege, eigeneLaden } = bauen({}, true, of(runde(3)), { geladen: false });
+      const verfassen = el.querySelector('#fund-verfassen-titel');
+      const funde = el.querySelector('app-meine-einwuerfe');
+      expect(verfassen).not.toBeNull();
+      expect(funde).not.toBeNull();
+
+      an.set(true);
+      neuZeichnen();
+
+      expect(rest(el)).toBeNull();
+      expect(el.querySelector('#fund-verfassen-titel')).toBe(verfassen);
+      expect(el.querySelector('app-meine-einwuerfe')).toBe(funde);
+      expect(meineBeitraege).not.toHaveBeenCalled();
+      expect(eigeneLaden).not.toHaveBeenCalled();
+    });
+
+    it('die Entscheidung fällt einmal: Ein späteres Umschalten baut nichts um', () => {
+      const { el, an, neuZeichnen } = bauen({}, true, of(runde(3)), { an: true });
+      const block = rest(el);
+
+      an.set(false);
+      neuZeichnen();
+
+      expect(rest(el)).toBe(block);
+    });
+
+    it('bleibt die Antwort aus, steht nach vier Sekunden alles offen', fakeAsync(() => {
+      const { el, neuZeichnen } = bauen({}, false, of(runde(3)), { an: true, beitraege: new Observable(() => undefined) });
+
+      tick(3999);
+      neuZeichnen();
+      expect(el.querySelector('#fund-verfassen-titel')).toBeNull();
+
+      tick(1);
+      neuZeichnen();
+      expect(el.querySelector('#fund-verfassen-titel')).not.toBeNull();
+      expect(el.querySelector('app-meine-einwuerfe')).not.toBeNull();
+      expect(rest(el)).toBeNull();
+      discardPeriodicTasks();
+    }));
+
+    it('solange die Antwort fehlt, steht nur Einwerfen da', () => {
+      const { el } = bauen({}, false, of(runde(3)), { an: true, beitraege: new Observable(() => undefined) });
+      expect(el.querySelector('[data-testid="fund-einwerfen"]')).not.toBeNull();
+      expect(el.querySelector('#fund-verfassen-titel')).toBeNull();
+      expect(rest(el)).toBeNull();
+    });
   });
 
   describe('Zeile zur Themen-Runde', () => {
