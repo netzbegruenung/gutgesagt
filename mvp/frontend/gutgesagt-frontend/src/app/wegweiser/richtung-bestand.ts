@@ -15,10 +15,17 @@ import { HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { RichtungService } from './richtung.service';
 
-/** Ob die erste Seite (Größe 1) etwas enthält; ein Fehler zählt als nichts. */
-function hatEtwas(quelle: Observable<{ results?: unknown[] | null; total_records_count?: number }>): Observable<boolean> {
+type Seite = { results?: unknown[] | null; total_records_count?: number };
+
+/** Ob die erste Seite (Größe 1) etwas enthält. */
+export function seiteHatEtwas(seite: Seite | null | undefined): boolean {
+  return (seite?.total_records_count ?? 0) > 0 || (seite?.results?.length ?? 0) > 0;
+}
+
+/** Wie seiteHatEtwas; ein Fehler zählt als nichts. */
+function hatEtwas(quelle: Observable<Seite>): Observable<boolean> {
   return quelle.pipe(
-    map((seite) => (seite?.total_records_count ?? 0) > 0 || (seite?.results?.length ?? 0) > 0),
+    map(seiteHatEtwas),
     catchError(() => of(false)),
   );
 }

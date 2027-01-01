@@ -31,6 +31,7 @@ import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 import { PUNKTE_EINWILLIGUNG_AUS } from '../shared/punkte-einwilligung/punkte-einwilligung.testing';
 import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
 import { FunktionenService } from '../services/funktionen.service';
+import { HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
 import { HaeppchenService } from '../services/haeppchen.service';
 
 describe('MeineBeitraegeComponent', () => {
@@ -300,6 +301,40 @@ describe('MeineBeitraegeComponent', () => {
       expect(
         fixture.nativeElement.querySelector('[data-testid="spielgefuehl-aendern"]').getAttribute('href'),
       ).toBe('/einwilligung#spielgefuehl');
+    });
+
+    describe('mit Schalter nach_und_nach', () => {
+      let geuebt: number;
+      const mitSchalter = () => [
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(name === 'nach_und_nach'), stand$: () => of(null), laeuft: () => signal(false) } },
+        { provide: HaeppchenGeraet, useValue: { geuebt: () => geuebt } },
+      ];
+
+      async function erstellenMit(results: any[]): Promise<void> {
+        spielStand = new BehaviorSubject<any>(stand(null));
+        konfigurieren(() => of({ beitraege: results, gesamt: results.length }), mitSchalter());
+        await TestBed.compileComponents();
+        fixture = TestBed.createComponent(MeineBeitraegeComponent);
+        fixture.detectChanges();
+      }
+
+      it('ohne eigene Antwort und ohne Übung noch keine Einladung', async () => {
+        geuebt = 0;
+        await erstellenMit([]);
+        expect(einladung()).toBeNull();
+      });
+
+      it('nach der ersten Übung steht sie da', async () => {
+        geuebt = 1;
+        await erstellenMit([]);
+        expect(einladung()).not.toBeNull();
+      });
+
+      it('wer schon Antworten hat, verliert nichts', async () => {
+        geuebt = 0;
+        await erstellenMit([beitrag()]);
+        expect(einladung()).not.toBeNull();
+      });
     });
 
     // Gefüllt = tun (Sebastian 16.12.2026): Punkte und Platz stehen nur noch auf „Fortschritt“

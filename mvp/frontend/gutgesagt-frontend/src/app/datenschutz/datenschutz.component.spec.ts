@@ -2933,6 +2933,40 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     );
   });
 
+  it('stille Zeile: der Satz steht auch mit dem Schalter nach_und_nach', () => {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(name === 'haeppchen' || name === 'nach_und_nach') }) },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-fortschritt-zeile"]')).not.toBeNull();
+  });
+
+  it('nach_und_nach: Satz zu „Meine Antworten“ nur mit diesem Schalter (Jura 27.12.2026)', () => {
+    const mit = (schalter: string): HTMLElement => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(name === 'haeppchen' || name === schalter) }) },
+        ],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+    expect(mit('fortschritt_zeile').querySelector('[data-testid="dse-nach-und-nach"]')).toBeNull();
+    const absatz = mit('nach_und_nach').querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain(
+      'Punkte zu sammeln. Zeigt „Meine Antworten“ keine Antwort von dir und spielst du beim Spielgefühl nicht mit, schaut auch diese Seite darin nach, ob du schon geübt hast, und lädt dich nur dann zum Spielgefühl ein. Welche Antwort',
+    );
+  });
+
   it('ohne Spickzettel im Konto: kein Zusatz', () => {
     const seite = seiteMit(true);
     expect(seite.querySelector('[data-testid="dse-haeppchen-geraet-konto"]')).toBeNull();

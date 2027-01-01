@@ -5,10 +5,10 @@
     <div class="oeffnung" [class.neben]="angemeldet()">
         <!-- Das Logo in groß; am Handy ohne Konto, wo der Slogan steht, und mit Konto, wenn „Deins“ das Ziel ist:
              dann trägt die Blase „Deins“ (Entscheidung Maintainer 16.12.2026) -->
-        <app-start-blase [titel]="gruss().titel" [saetze]="gruss().saetze" [angemeldet]="angemeldet()"
+        <app-start-blase [titel]="gruss().titel" [saetze]="begruessung() ? keineSaetze : gruss().saetze" [angemeldet]="angemeldet()"
                          [class.nur-breit]="angemeldet() && !deinsInBlase() && !uebenInBlase()" [class.wartet]="obenWartet()" [wartet]="obenWartet()"
                          [class.flach]="angemeldet()" [class.lang]="angemeldet() && gruss().titel.length > 15"
-                         [class.knapp]="ziel() === 'aktion'" [class.mit-deins]="deinsInBlase() || !!uebenInBlase()">
+                         [class.knapp]="zielSichtbar() === 'aktion'" [class.mit-deins]="deinsInBlase() || !!uebenInBlase()">
             @if (deinsInBlase() && deins(); as d) {
                 <!-- Der Lohn als Text mit fetter Zahl (Auskunft, kein Rand: sähe antippbar aus), der ganze Satz für
                      Screenreader; Gelb trägt nur der Knopf, die Knopffarbe auf Tanne (Gefüllt = tun, 16.12.2026).
@@ -70,47 +70,53 @@
     <div class="inhalt">
         <!-- Am Aktionstag ist die Aussage des Tages das Ziel, mit Konto bei der Richtung Finden auch sonst
              („Heute im Netz“, Finden 2 des Wegweisers); alles Eigene steht dann unter der Suche -->
-        @if ((ziel() === 'aktion' || ziel() === 'heute') && heute(); as h) {
+        @if ((zielSichtbar() === 'aktion' || zielSichtbar() === 'heute') && heute(); as h) {
             <section class="karte ziel" aria-labelledby="aktion-titel" data-testid="aktion-karte">
                 <h2 id="aktion-titel" class="titel">{{ h.titel }}</h2>
                 <p appAussageBlase class="aussage-text"><span>„{{ h.spruch }}“</span></p>
-                @if (ziel() === 'heute') {
+                @if (zielSichtbar() === 'heute') {
                     <p class="klein">{{ T.HEUTE_SATZ }}</p>
                 }
                 <a class="knopf voll hover-knopf" [routerLink]="ergebnisse" [queryParams]="h.suche"
-                   data-testid="aktion-knopf">{{ ziel() === 'heute' ? T.ANTWORT_HOLEN : T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></a>
+                   data-testid="aktion-knopf">{{ zielSichtbar() === 'heute' ? T.ANTWORT_HOLEN : T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></a>
             </section>
         }
 
-        @if (ziel() === 'deins') {
+        @if (zielSichtbar() === 'deins') {
             <ng-container [ngTemplateOutlet]="deinsKarte"></ng-container>
         }
 
         <!-- „Seit deinem letzten Besuch“: als Ziel oben; sonst am Handy hier (steht „Deins“ in der Blase, dort als
              Zeile), ab 900 px (und am Aktionstag) unter der Suche -->
         @if (zielBereit() && neues() && !eigenesUnten() && !deinsInBlase()) {
-            <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: ziel() === 'neues' ? '' : 'nur-schmal' }"></ng-container>
+            <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: zielSichtbar() === 'neues' ? '' : 'nur-schmal' }"></ng-container>
         }
 
         <!-- Das Suchfeld bleibt die Tür „Antwort finden“: gleiche Kennung (Sprunglink, #suchen) -->
-        <section class="karte suche" [class.ziel]="ziel() === 'suche'" [class.such-band]="ziel() === 'suche'" [class.wartet-noch]="sucheWartet()"
+        <section class="karte suche" [class.ziel]="zielSichtbar() === 'suche'" [class.such-band]="zielSichtbar() === 'suche'" [class.wartet-noch]="sucheWartet()"
                  aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche"
                  (pointerdown)="sucheBeruehrt()" (input)="sucheBeruehrt()">
             <h2 id="suche-titel" class="titel">{{ T.SUCHE }}</h2>
-            <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true" [kurzAmHandy]="true"></app-search>
+            @if (begruessung()) {
+                <p id="erste-begruessung" data-testid="erste-begruessung">{{ T.ERSTE_BEGRUESSUNG }}</p>
+            }
+            <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true" [kurzAmHandy]="true"
+                        [beschreibungId]="begruessung() ? 'erste-begruessung' : ''"></app-search>
         </section>
 
         @if (eigenesUnten()) {
             <ng-container [ngTemplateOutlet]="deinsKarte"></ng-container>
         }
 
-        @if (zielBereit() && neues() && ziel() !== 'neues') {
+        @if (zielBereit() && neues() && zielSichtbar() !== 'neues') {
             <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: eigenesUnten() && !deinsInBlase() ? '' : 'nur-breit' }"></ng-container>
         }
 
         <!-- Das eigene Team als stille Zeile unter der Suche, ohne Zahl (Reise-Review 14.12.2026,
              Befund 6): „Du wärst Nr. 13“ verschwand sonst nach dem Beitritt von der Startseite -->
-        <app-team-zeile class="im-raster"></app-team-zeile>
+        @if (!begruessung()) {
+            <app-team-zeile class="im-raster"></app-team-zeile>
+        }
 
         <!-- Ab „Worum geht's?“ liegen weiße Karten auf Sand -->
         <div class="sandgrund">
@@ -140,6 +146,8 @@
             </ul>
         </section>
 
+            <!-- Beim Besuch gleich nach der ersten Einwilligung endet die Seite mit den Themen -->
+            @if (!begruessung()) {
             <!-- Ohne Karte darum: Die Sprechblasen sind die eine Ebene. Am Handy nur das erste Gespräch -->
             @if (untenBereit() && (heuteGespraech() || community().length)) {
                 <section id="recent-content" class="community" aria-labelledby="community-titel" data-testid="community">
@@ -216,18 +224,20 @@
                     </section>
                 }
             </app-start-raster>
+            }
         </div>
     </div>
 </div>
 
 <!-- Abschluss: das Netz der Aussage von oben, erst geladen, wenn es fast in Sicht ist -->
+<!-- Beim Begrüßungs-Besuch leer: Ohne Raster gibt es keine Aussage für das Netz -->
 @if (netz(); as aussage) {
     <app-start-netz [aussage]="aussage"/>
 }
 
 <ng-template #neuesZeile let-nur="nur">
     @if (neues(); as n) {
-        <a class="karte zeile neues hover-karte {{ nur }}" [class.ziel]="ziel() === 'neues'" [routerLink]="n.ziel"
+        <a class="karte zeile neues hover-karte {{ nur }}" [class.ziel]="zielSichtbar() === 'neues'" [routerLink]="n.ziel"
            [queryParams]="n.queryParams" [fragment]="n.fragment"
            (click)="neuesGesehen(n.arten)" data-testid="neues-zeile">
             <app-zeichen class="ico" z="fund" />
@@ -240,7 +250,7 @@
 <ng-template #deinsKarte>
     @if (deins(); as d) {
         <!-- Am Handy steht „Deins“ als Ziel in der Sprechblase -->
-        <section class="karte" [class.ziel]="ziel() === 'deins'" [class.nur-breit]="deinsInBlase()" aria-labelledby="deins-titel" data-testid="deins">
+        <section class="karte" [class.ziel]="zielSichtbar() === 'deins'" [class.nur-breit]="deinsInBlase()" aria-labelledby="deins-titel" data-testid="deins">
             <h2 id="deins-titel" class="titel">{{ T.DEINS }}</h2>
             <div class="saetze">
                 @for (zeile of d.lohn; track zeile) {
@@ -251,12 +261,12 @@
                 }
             </div>
             @if (d.einwurf; as e) {
-                <a class="knopf hover-knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
+                <a class="knopf hover-knopf" [class.voll]="zielSichtbar() === 'deins'" [class.leer]="zielSichtbar() !== 'deins'"
                    [routerLink]="['/destillieren', e.id]" data-testid="deins-knopf">
                     <app-zeichen z="mitschreiben" /> {{ T.AUSFORMULIEREN }}
                 </a>
             } @else {
-                <a class="knopf hover-knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
+                <a class="knopf hover-knopf" [class.voll]="zielSichtbar() === 'deins'" [class.leer]="zielSichtbar() !== 'deins'"
                    [routerLink]="meineBeitraege" (click)="deinsAngesehen()" data-testid="deins-knopf">{{ T.ANSEHEN }}</a>
             }
         </section>

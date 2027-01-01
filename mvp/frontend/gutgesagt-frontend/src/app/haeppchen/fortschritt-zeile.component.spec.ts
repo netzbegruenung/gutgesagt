@@ -11,6 +11,7 @@ import { FORTSCHRITT_ZEILE_SCHALTER, FortschrittZeileComponent } from './fortsch
 describe('FortschrittZeileComponent: „Punkte sammeln, nur für dich?“', () => {
   const stand = (stufe: SpielgefuehlStufe | null): SpielgefuehlStand => ({ stufe }) as SpielgefuehlStand;
   let schalter: ReturnType<typeof signal<boolean>>;
+  let nachUndNach: ReturnType<typeof signal<boolean>>;
   let angemeldet: boolean;
   let bekannt: SpielgefuehlStand | null | undefined;
   let laden: jasmine.Spy<(still?: boolean) => Observable<SpielgefuehlStand | null>>;
@@ -28,7 +29,7 @@ describe('FortschrittZeileComponent: „Punkte sammeln, nur für dich?“', () =
 
   function zeile(): HTMLElement | null {
     sitzung ??= new BehaviorSubject<UserInfo | null>(person(angemeldet));
-    const an = jasmine.createSpy('an').and.returnValue(schalter);
+    const an = jasmine.createSpy('an').and.callFake((name: string) => (name === FORTSCHRITT_ZEILE_SCHALTER ? schalter : nachUndNach));
     TestBed.configureTestingModule({
       imports: [FortschrittZeileComponent],
       providers: [
@@ -42,12 +43,13 @@ describe('FortschrittZeileComponent: „Punkte sammeln, nur für dich?“', () =
       ],
     });
     fixture = TestBed.createComponent(FortschrittZeileComponent);
-    expect(an).toHaveBeenCalledOnceWith(FORTSCHRITT_ZEILE_SCHALTER);
+    expect(an.calls.allArgs()).toEqual([[FORTSCHRITT_ZEILE_SCHALTER], ['nach_und_nach']]);
     return finden();
   }
 
   beforeEach(() => {
     schalter = signal(true);
+    nachUndNach = signal(false);
     angemeldet = true;
     sitzung = undefined!;
     bekannt = undefined;
@@ -72,6 +74,15 @@ describe('FortschrittZeileComponent: „Punkte sammeln, nur für dich?“', () =
     expect(laden).not.toHaveBeenCalled();
     schalter.set(true);
     expect(finden()).not.toBeNull();
+  });
+
+  it('Schalter nach_und_nach allein zeigt die Zeile auch; wer schon gewählt hat, bekommt keine', () => {
+    schalter.set(false);
+    nachUndNach.set(true);
+    expect(zeile()).not.toBeNull();
+    TestBed.resetTestingModule();
+    laden.and.returnValue(of(stand('fuer_mich')));
+    expect(zeile()).toBeNull();
   });
 
   it('kommt die Sitzung erst später, erscheint die Zeile dann', () => {

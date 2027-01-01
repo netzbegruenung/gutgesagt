@@ -8,13 +8,14 @@ import { AuthService } from '../auth/auth.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { NACH_UND_NACH_SCHALTER } from '../shared/nach-und-nach';
 import * as T from './haeppchen-texte';
 
 export const FORTSCHRITT_ZEILE_SCHALTER = 'fortschritt_zeile';
 
 /**
- * Stille Zeile nach der ersten geschafften Übung (Schalter `fortschritt_zeile`, Maintainer
- * 23.12.2026): „Punkte sammeln, nur für dich?“. Nur ein Link zur Spielgefühl-Frage auf
+ * Stille Zeile nach der ersten geschafften Übung (Schalter `fortschritt_zeile` oder
+ * `nach_und_nach`, Maintainer 23.12.2026): „Punkte sammeln, nur für dich?“. Nur ein Link zur Spielgefühl-Frage auf
  * „Fortschritt“; eingewilligt wird erst dort, mit dem vorhandenen Wortlaut und ohne Vorauswahl.
  *
  * Nur für Angemeldete, die noch keine Stufe gewählt haben: Auch „Aus“ ist eine Antwort, danach
@@ -65,11 +66,13 @@ export class FortschrittZeileComponent {
   readonly fortschritt = ROUTES.FORTSCHRITT;
 
   private readonly spielgefuehl = inject(SpielgefuehlService);
-  private readonly an = inject(FunktionenService).an(FORTSCHRITT_ZEILE_SCHALTER);
+  private readonly funktionen = inject(FunktionenService);
+  private readonly zeileAn = this.funktionen.an(FORTSCHRITT_ZEILE_SCHALTER);
+  private readonly nachUndNach = this.funktionen.an(NACH_UND_NACH_SCHALTER);
   private readonly angemeldet = toSignal(inject(AuthService).userInfo$.pipe(map((info) => !!info?.isAuthenticated)), {
     initialValue: false,
   });
-  private readonly darf = computed(() => this.an() && this.angemeldet());
+  private readonly darf = computed(() => (this.zeileAn() || this.nachUndNach()) && this.angemeldet());
   /** Noch nie geantwortet; gefragt erst mit Schalter und Anmeldung. Ohne Stand (Fehler, nicht angeboten) false. */
   private readonly offen = toSignal(
     toObservable(this.darf).pipe(

@@ -78,6 +78,7 @@ GEMELDET = {
     "uebung_einreichen",
     "fortschritt_zeile",
     "formular_reiter",
+    "nach_und_nach",
     "themen_gemeinsam",
     "mehr_auswertung",
     # Hinweis zum Einladungslink waehrend der BDK (services/bdk_hinweis.py)

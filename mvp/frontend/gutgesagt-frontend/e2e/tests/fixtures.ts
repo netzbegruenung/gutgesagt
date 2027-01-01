@@ -96,10 +96,14 @@ export function lauf(): string {
 
 /**
  * Ein Formular ueber „Direkt verfassen“ auf der Fund-Seite oeffnen. /contribute ist deren alte
- * Adresse. Nur „Antwort“ steht offen da, der Rest hinter „Weitere Formen“.
+ * Adresse. Nur „Antwort“ steht offen da, der Rest hinter „Weitere Formen“. Mit dem Schalter
+ * nach_und_nach ist „Direkt verfassen“ beim ersten Mitschreiben zugeklappt.
  */
 export async function direktVerfassen(page: Page, typ: 'commentary' | 'generictext' | 'post'): Promise<void> {
   await page.goto('/contribute');
+  const zugeklappt = page.locator('[data-testid="fund-rest"]:not([open]) > summary');
+  await zugeklappt.or(page.locator('#fund-verfassen-titel')).first().waitFor();
+  if (await zugeklappt.isVisible()) await zugeklappt.click();
   if (typ !== 'commentary') await page.locator('[data-testid="fund-weitere"] > summary').click();
   await page.getByTestId(`fund-${typ}`).click();
 }

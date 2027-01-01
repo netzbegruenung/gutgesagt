@@ -19,6 +19,8 @@ export const HALLO_SATZ: readonly string[] = ['Schön, dass du da bist.'];
 
 // --- Suche ---
 export const SUCHE = 'Antwort finden';
+/** In der Such-Karte, nur beim Besuch gleich nach der ersten Einwilligung (Schalter nach_und_nach). */
+export const ERSTE_BEGRUESSUNG = 'Schön, dass du dabei bist. Was hat dich zuletzt sprachlos gemacht? Tipp es ein.';
 
 // --- Üben ---
 export const UEBEN = 'Üben';
