@@ -188,3 +188,14 @@ def test_main_traegt_den_deckel_ein_und_raeumt_ihn_auf():
 
     assert any(m.cls is TagesdeckelMiddleware for m in main.app.user_middleware)
     assert "tagesdeckel," in inspect.getsource(main.lifespan)
+
+
+def test_ein_verbogener_host_kopf_umgeht_den_deckel_nicht():
+    # Ein Host-Kopf mit "/" und "?" verschiebt in request.url den Pfad; gezaehlt wird
+    # nach dem Pfad, den der Router sieht (middleware/pfad.py).
+    client = _app(_deckel())
+    kopf = {"X-User": "alice", "Host": "example.org/abc?bar="}
+
+    antworten = [client.post("/api/v1/post/addPost", headers=kopf) for _ in range(3)]
+
+    assert [a.status_code for a in antworten] == [200, 200, 429]

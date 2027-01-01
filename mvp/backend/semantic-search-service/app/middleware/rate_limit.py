@@ -8,6 +8,7 @@ from typing import Callable, Dict, Optional, Tuple
 
 from core.config import Settings, settings as standard_settings
 from core.fehler import ZU_VIELE_ANFRAGEN
+from middleware.pfad import anfrage_pfad
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
@@ -50,7 +51,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         # Only apply rate limiting to POST endpoints for content creation
         if request.method == "POST" and any(
-            path in str(request.url.path)
+            path in anfrage_pfad(request)
             for path in [
                 "/addGenericText",
                 "/addCommentary",

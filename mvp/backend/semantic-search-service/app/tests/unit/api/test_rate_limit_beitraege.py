@@ -162,3 +162,18 @@ def test_429_text_der_abhaengigkeiten_ist_derselbe(monkeypatch):
 
     assert fehler.value.status_code == 429
     assert fehler.value.detail == "Zu viele Anfragen. Versuch es gleich noch einmal."
+
+
+# Ein Host-Kopf mit "/" und "?" verschiebt in request.url den Pfad; gedrosselt wird
+# nach dem Pfad, den der Router sieht (middleware/pfad.py).
+VERBOGENER_HOST = "example.org/abc?bar="
+
+
+def test_ein_verbogener_host_kopf_umgeht_das_limit_nicht():
+    pfad = "/api/v1/post/addPost"
+    client = _client(pfad)
+    kopf = {"X-User": "alice", "Host": VERBOGENER_HOST}
+
+    antworten = [client.post(pfad, headers=kopf).status_code for _ in range(3)]
+
+    assert antworten == [200, 200, 429]
