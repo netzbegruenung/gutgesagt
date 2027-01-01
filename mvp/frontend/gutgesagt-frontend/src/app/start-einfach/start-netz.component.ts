@@ -37,7 +37,7 @@ export function restHoehe(hoehe: number, rollen: number, fenster: number, seite:
     }
   `,
   styles: `
-    /* Abstands-Regel: ein Abschnitt unter dem Raster, in der Breite des Inhalts (1200) */
+    /* Abstands-Regel: ein Abschnitt unter allem, in der Breite des Inhalts (1200) */
     :host {
       display: block;
       box-sizing: border-box;

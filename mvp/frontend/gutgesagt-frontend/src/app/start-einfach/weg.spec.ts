@@ -1,22 +1,14 @@
 import { zielWaehlen } from './weg';
 import { WEG_AUSGEBLENDET_SCHLUESSEL, alterWegVermerkEntfernen } from './weg-merker';
 
-const LEER = { aktion: false, deins: false, heute: false, neues: false } as const;
-
 describe('Ziel der Finden-Startseite (start-einfach/weg.ts)', () => {
-  it('mit Konto die Aussage des Tages, sonst die Suche', () => {
-    expect(zielWaehlen({ ...LEER, heute: true })).toBe('heute');
-    expect(zielWaehlen({ ...LEER })).toBe('suche');
+  it('mit Aussage des Tages diese, sonst die Suche', () => {
+    expect(zielWaehlen({ aktion: false, heute: true })).toBe('heute');
+    expect(zielWaehlen({ aktion: false, heute: false })).toBe('suche');
   });
 
-  it('ohne Aussage des Tages „Seit deinem letzten Besuch“, nie eine leere Karte', () => {
-    expect(zielWaehlen({ ...LEER, neues: true })).toBe('neues');
-  });
-
-  it('am Aktionstag geht die Aussage des Tages allem vor, danach „Deins“', () => {
-    const alles = { aktion: true, deins: true, heute: true, neues: true };
-    expect(zielWaehlen(alles)).toBe('aktion');
-    expect(zielWaehlen({ ...alles, aktion: false })).toBe('deins');
+  it('am Aktionstag geht die Aussage des Tages allem vor', () => {
+    expect(zielWaehlen({ aktion: true, heute: true })).toBe('aktion');
   });
 });
 

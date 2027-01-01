@@ -2162,7 +2162,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).toContain(
       'speichern wir zu deiner Kennung nur drei Zahlen: wie oft deine Beiträge insgesamt genutzt waren, wie viele ' +
         'Einwürfe anderer es im Fangkorb gab, als du zuletzt da warst, und wie viel Echo deine Beiträge beim letzten ' +
-        'Besuch hatten. Mit der zweiten',
+        'Besuch hatten. Mit der zweiten kann dir die App am Ziel „Mitschreiben“ zeigen, wie viele Einwürfe seitdem dazugekommen sind.',
     );
     expect(text).not.toContain('nur zwei Zahlen');
   });
@@ -2676,8 +2676,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 29. Dezember 2026', () => {
-    expect(stand(seite())).toBe('29. Dezember 2026');
+  it('Stand: 1. Januar 2027', () => {
+    expect(stand(seite())).toBe('1. Januar 2027');
   });
 
   it('Löschablauf: Wortlaut der juristischen Kurzprüfung (24.12.2026)', () => {
@@ -3116,10 +3116,13 @@ describe('DatenschutzComponent - Anregungen', () => {
     expect(absatz).not.toContain('Startseite');
   });
 
-  it('mit der einfachen Startseite nennt der Absatz auch sie, nach dem Satz, wer sieht, wer den Post eingestellt hat', () => {
-    expect(text(seiteMit(true, true), 'dse-anregungen')).toContain(
-      '„Gepostet von“ wie am Post selbst. Wer einen solchen Post eingestellt hat, sehen nur Angemeldete. Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform. Steht dein Konto',
-    );
+  it('auch mit der einfachen Startseite nennt der Absatz sie nicht: Sie zeigt keine Anregungen mehr (Startseite ruhiger, 01.01.2027)', () => {
+    const seite = seiteMit(true, true);
+    const absatz = text(seite, 'dse-anregungen');
+
+    expect(absatz).toContain('„Gepostet von“ wie am Post selbst. Wer einen solchen Post eingestellt hat, sehen nur Angemeldete. Steht dein Konto');
+    expect(absatz).not.toContain('Startseite');
+    expect(seite.querySelector('[data-testid="dse-anregungen-startseite"]')).toBeNull();
   });
 });
 

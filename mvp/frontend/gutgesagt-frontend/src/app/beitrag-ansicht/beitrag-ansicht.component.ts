@@ -217,7 +217,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
         padding: 24px 0;
       }
 
-      /* Nach dem Umdrehen einer Kachel: Was neben und unter der Karte steht, blendet danach ein
+      /* Nach dem Umdrehen einer weiteren Karte: Was neben und unter der Karte steht, blendet danach ein
          (waehrend der Drehung haelt es styles.css zurueck), auch was erst spaeter geladen ist */
       .gedreht app-beitrag-kontext,
       .gedreht app-beitrag-kette,
@@ -301,7 +301,7 @@ export class BeitragAnsichtComponent implements OnInit {
   ranken = false;
   /** Ohne View Transitions spielt die Seite das Hereingleiten der Karte selbst. */
   eintritt = false;
-  /** Eine Kachel der Startseite hat sich zu dieser Karte umgedreht. */
+  /** Eine weitere Karte dieser Seite hat sich zu dieser umgedreht. */
   gedreht = false;
 
   private readonly netzAn = inject(FunktionenService).an('detail_netz');
@@ -386,16 +386,15 @@ export class BeitragAnsichtComponent implements OnInit {
           const vorab = this.uebergang.vorlaeufig(id);
           const einstieg = this.uebergang.kamUeberEinstieg(id);
           this.fokusOffen = einstieg;
-          const drehung = this.uebergang.drehungZu(id);
           // Eine weitere Karte dieser Seite dreht sich zum neuen Beitrag um
           const ausKarte = !!this.karte && this.uebergang.wechselZu(id);
           this.fokusAusKarte = ausKarte;
-          this.gedreht = !!drehung || ausKarte;
+          this.gedreht = ausKarte;
           if (this.gedreht) {
             this.obenBeginnen();
           }
           this.ranken = einstieg && !this.uebergang.weniger;
-          this.eintritt = einstieg && !drehung && !this.uebergang.mitViewTransitions;
+          this.eintritt = einstieg && !this.uebergang.mitViewTransitions;
           // Beim Wechsel zu einem anderen Beitrag (im Netz, ueber Liste, Weg oder Zurueck/Vor)
           // bleibt der alte stehen, bis der neue da ist: kein Neuladen, das Netz gleitet weiter.
           // Meist ist er schon da (netz-vorab.ts). Sonst (Einstieg) wie bisher.
@@ -407,7 +406,7 @@ export class BeitragAnsichtComponent implements OnInit {
             this.karte = vorab;
             if (vorab) {
               // Steht die Aussage gleich da, rutscht die Karte beim Nachladen nicht
-              const aussage = drehung?.aussage ?? aussageDerKarte(vorab);
+              const aussage = aussageDerKarte(vorab);
               this.kontext = aussage ? { aussage, weitere: [] } : OHNE_KONTEXT;
             }
             this.nachbarn = null;

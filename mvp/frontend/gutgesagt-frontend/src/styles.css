@@ -1239,17 +1239,12 @@ html.vt-zurueck::view-transition-old(netz) {
 }
 
 /*
- * Umdrehen: Eine Antwort-Kachel der Startseite (start-raster/) wird zur Karte der Beitragsseite.
+ * Umdrehen: Eine weitere Karte der Beitragsseite wird zur vollen Karte.
  * Altes und neues Bild drehen sich gemeinsam um die senkrechte Achse, jedes ist nur von vorn zu
- * sehen; darum keine Spiegelschrift. Ort und Größe führt die Gruppe. Zurück blendet der
- * Hintergrund über das stehende alte Bild, so flackert der gleiche Kopf nicht.
+ * sehen; darum keine Spiegelschrift. Ort und Größe führt die Gruppe.
  */
 html.vt-drehen {
     --drehen: 0.7s;
-}
-
-html.vt-drehen.vt-zurueck {
-    --drehen: 0.55s;
 }
 
 /* Die untere Leiste bleibt vor der Karte, die sich am kleinen Handy sonst darüber dreht */
@@ -1279,16 +1274,7 @@ html.vt-drehen::view-transition-new(karte) {
     --ab: -180deg;
 }
 
-html.vt-drehen.vt-zurueck::view-transition-old(karte) {
-    --sinn: -1;
-}
-
-html.vt-drehen.vt-zurueck::view-transition-new(karte) {
-    --ab: 180deg;
-    --sinn: -1;
-}
-
-/* Fehlt das Gegenstück (Raster noch nicht da, Beitrag weg): nur ausblenden */
+/* Fehlt das Gegenstück (Beitrag weg): nur ausblenden */
 html.vt-drehen::view-transition-old(karte):only-child {
     animation: vt-raus 0.18s ease-in both;
 }

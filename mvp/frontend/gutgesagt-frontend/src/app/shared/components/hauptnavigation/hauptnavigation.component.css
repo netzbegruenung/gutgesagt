@@ -1,6 +1,6 @@
-/* Hauptnavigation (v1.9.0, nachgebessert v1.9.1, 21.12.2026). Eine Regel für alle Perlen (Leiste, Start,
-   Schrittanzeige): eine Scheibe (48 px, --perle-scheibe) mit eigener Zeichnung, die leicht darüber ragt
-   (Maintainer 22.12.2026); aktiv = Tanne gefüllt mit Neongelb-Ring; ein kleines Schloss trägt, was ein Konto braucht. Den Zustand
+/* Hauptnavigation (v1.9.0, nachgebessert v1.9.1, 21.12.2026). Eine Regel für alle Perlen (Leiste, Start):
+   48 px mit eigener Zeichnung; eine Scheibe trägt nur das aktive Ziel (Startseite ruhiger, 01.01.2027):
+   Tanne gefüllt mit Neongelb-Ring; ein kleines Schloss trägt, was ein Konto braucht. Den Zustand
    tragen Füllung, Ring, Schriftstärke und aria-current, nicht die Farbe allein. Alle Ziele mindestens 48 px. */
 :host {
     display: block;
@@ -43,7 +43,7 @@
     height: 48px;
     box-sizing: border-box;
     border-radius: 50%;
-    background: var(--perle-scheibe);
+    background: transparent;
     border: 0 solid transparent;
     font-size: 22px;
     line-height: 1;
@@ -54,7 +54,7 @@
     overflow: visible;
 }
 
-/* Ruhend 34 px mittig in der Scheibe; nur das aktive Ziel ist groß und ragt leicht heraus: 50 px auf 48
+/* Ruhend 34 px mittig; nur das aktive Ziel ist groß und ragt leicht heraus: 50 px auf 48
    (Maintainer 22.12.2026: „Kleiner, aber farbig“). Absolut, damit die Zeichnung die Scheibe nicht dehnt */
 .perle-bild {
     position: absolute;
@@ -80,7 +80,7 @@
     display: block;
 }
 
-/* Ohne Konto: dieselbe Scheibe mit kleinem Schloss (Maintainer 22.12.2026, vorher gestrichelt) */
+/* Ohne Konto: ein kleines Schloss (Maintainer 22.12.2026, vorher gestrichelt) */
 .schloss {
     position: absolute;
     right: -5px;
@@ -135,6 +135,10 @@
         translate: 0 -2px;
         box-shadow: var(--hover-knopf-schatten);
         filter: var(--hover-knopf-filter);
+    }
+
+    .ziel:not(.ziel--aktiv):hover .perle:not(.perle--bild) {
+        background: var(--perle-scheibe);
     }
 
     .ziel--aktiv:hover .perle:not(.perle--bild) {

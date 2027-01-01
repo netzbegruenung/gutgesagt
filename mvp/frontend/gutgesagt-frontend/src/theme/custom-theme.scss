@@ -121,8 +121,8 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   // Flaechen
   --flaeche: #ffffff; // Karten, Felder, Inhaltsbereich
   --mulde: #f5f0e1; // eingelassene Flaechen: Aussagen, Hover, gesperrt, Grund unter Kartenlisten; warm, Grau saehe auf Sand schmutzig aus
-  // Scheiben unter den Zeichnungen in Navigation und Schrittreihe (Maintainer 22.12.2026); aktiv hell wie dunkel
-  // Tanne mit Ring im Marken-Neongelb
+  // Scheiben unter den Zeichnungen: in der Schrittreihe immer, in der Navigation nur beim Zeigen
+  // (Startseite ruhiger, 01.01.2027); aktiv hell wie dunkel Tanne mit Ring im Marken-Neongelb
   --perle-scheibe: #a9d09c;
   --perle-aktiv: #005437;
   --perle-ring: #f6ff7c;
@@ -144,14 +144,13 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --primaer-text: #007830; // Klee als Schrift (Links), 5,63:1 auf Weiss
   --akzent: #8abd24; // Grashalm
   --primaer-tint: #ebf6ef; // Hellgruen: Erfolg, Auswahl
-  // Sprechblasen auf weissen Karten (Aussage, Antwort; Startseiten-Raster): deutlich abgesetzt,
-  // ohne Rand (17.12.2026: "staerker die Blasen absetzen"). Gegen --flaeche 1,33:1 bzw. 1,32:1
-  // (vorher --mulde 1,14:1, --primaer-tint 1,11:1); --text auf der Antwort 12,2:1.
-  // Aussage in Mistbraun, unsere Antworten gruen (Maintainer 23.12.2026). --text darauf 9,1:1; die
-  // leise Schrift darin dunkler als --text-leise (das haette nur 3,2:1)
-  --blase-aussage: #d3c196;
+  // Sprechblasen auf weissen Karten (Aussage, Antwort): ruhig abgesetzt, ohne Rand. Kontraste misst
+  // blasen.spec.ts
+  // Aussage hellbraun, unsere Antworten in einem Hellgruen (Startseite ruhiger, 01.01.2027). --text
+  // darauf mindestens 12:1; die leise Schrift darin bleibt dunkler als --text-leise
+  --blase-aussage: #efe6d0;
   --blase-aussage-leise: #4f4a3c;
-  --blase-antwort: #cde6d5;
+  --blase-antwort: #e1f0e6;
   // Scheibe unter Team-Motiven als Emoji: hell in beiden Modi, damit schwarze Zeichen (♠️ ✔️)
   // auch im Dunkeln lesbar bleiben
   --emoji-grund: #ffffff;
@@ -279,6 +278,7 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   //   3 Ueberlagerung: Dialog, Menue, Auswahlliste, Bottom-Sheet, Hilfe-Leiste, Rundgang.
   // Stufe 1 und 2 sind im Hellen der bisherige Karten- und Ziel-Schatten (Entscheidung
   // 15.12.2026) mit feiner Kante, die den 1-px-Rand der Karten ersetzt (Weiss auf Sand: 1,05:1).
+  // Flach gehalten (Startseite ruhiger, 01.01.2027).
   // Schatten oder Rand (Maintainer 22.12.2026): Rand = hier waehlst oder tippst du etwas ein. Kleiner
   // Schatten (Stufe 1) = Karte zum Hingehen. Weiter Schatten (--papier-tiefe) = nur unter der Maus;
   // Ausnahme: die volle Beitragskarte und die Fundkarte, das Papier selbst.
@@ -287,9 +287,9 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --ebene-0-grund: var(--mulde);
   --ebene-0-schatten: none;
   --ebene-1-grund: var(--flaeche);
-  --ebene-1-schatten: 0 0 0 1px var(--karten-kante), 0 1px 3px rgba(46, 36, 20, 0.45), 0 8px 18px -2px rgba(46, 36, 20, 0.34);
+  --ebene-1-schatten: 0 0 0 1px var(--karten-kante), 0 1px 3px rgba(46, 36, 20, 0.14);
   --ebene-2-grund: var(--flaeche);
-  --ebene-2-schatten: 0 0 0 1px var(--karten-kante), 0 2px 5px rgba(46, 36, 20, 0.45), 0 16px 32px -4px rgba(46, 36, 20, 0.5);
+  --ebene-2-schatten: 0 0 0 1px var(--karten-kante), 0 2px 6px rgba(46, 36, 20, 0.18);
   --ebene-3-grund: var(--flaeche);
   --ebene-3-schatten: 0 0 0 1px var(--karten-kante), 0 6px 12px rgba(46, 36, 20, 0.25), 0 24px 48px -8px rgba(46, 36, 20, 0.45);
   // Schleier hinter Dialogen und Bottom-Sheets: Weiss darauf 3,3:1 zum Sand und 3,1:1 zu einer
@@ -463,9 +463,9 @@ html[data-theme='dark'] {
     --akzent: #f6ff7c;
     --primaer-tint: #1b2b1f;
     // Sprechblasen auf Karten (Kontraste misst blasen.spec.ts)
-    --blase-aussage: #3b341f;
+    --blase-aussage: #2c2a22;
     --blase-aussage-leise: #d3e6dc;
-    --blase-antwort: #1f3527;
+    --blase-antwort: #1b2b21;
     --emoji-grund: #dfe4e6; // gedaempft hell, blendet weniger als Weiss
     --akzent-schrift: #f2f2f2;
     --fehler: #ff8a80; // Fehlertext; Warn-Knoepfe (Material warn) bleiben #c62828 mit Weiss
@@ -509,8 +509,8 @@ html[data-theme='dark'] {
     // Wiese bei Nacht mit Mond
     --beet-bild: radial-gradient(circle at 86% 20%, #e2e88a 18px, rgba(226, 232, 138, 0.22) 20px, transparent 130px),
       radial-gradient(ellipse 110% 62px at 30% 100%, #17382a 98%, transparent), linear-gradient(var(--mulde), #1b2b1f);
-    // Nachtbild (23.12.2026): Rand von Karten und Kacheln, von hinten beleuchtet
-    --nacht-rand: 0 0 0 1px rgba(216, 246, 232, 0.5), 0 0 6px 1px rgba(216, 246, 232, 0.3);
+    // Nachtbild: leiser Rand von Karten und Kacheln der Startseite, ohne Schein (Startseite ruhiger, 01.01.2027)
+    --nacht-rand: 0 0 0 1px rgba(216, 246, 232, 0.22);
     // Sternchen im Dunkeln: das gedaempfte Gelb der Knoepfe, Rand bleibt Tanne
     --stern-grund: #f6ff7c;
     --stern-rand: #005437;

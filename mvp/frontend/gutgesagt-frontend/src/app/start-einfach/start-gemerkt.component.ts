@@ -43,10 +43,7 @@ export interface GemerktKarte {
             <li>
               <a class="karte hover-karte" [routerLink]="[beitrag, k.id]" data-testid="gemerkt-karte">
                 <app-zeichen class="stern" z="lesezeichen" />
-                <span class="text">
-                  <b>{{ k.titel }}</b>
-                  <span class="klein">{{ T.ANTWORT_ANSEHEN }}</span>
-                </span>
+                <b class="text">{{ k.titel }}</b>
               </a>
             </li>
           }

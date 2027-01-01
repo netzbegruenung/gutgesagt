@@ -1,5 +1,4 @@
 import { HaeppchenArt } from '../services/haeppchen.service';
-import type { NeuesArt } from '../seit-letztem-besuch/neues-liste';
 
 /**
  * Alle sichtbaren Texte der einfachen Startseite (Schalter `start_einfach`, Mockup des
@@ -14,7 +13,7 @@ export const SLOGAN_SATZ: readonly string[] = ['Gute Antworten, frei für deine 
 export function hallo(vorname: string): string {
   return `Hallo ${vorname}!`;
 }
-/** Unter der Begrüßung mit Namen, nur ab 900 px. */
+/** Unter der Begrüßung mit Namen, ab 900 px. */
 export const HALLO_SATZ: readonly string[] = ['Schön, dass du da bist.'];
 
 // --- Suche ---
@@ -27,39 +26,23 @@ export const UEBEN = 'Üben';
 export function uebenSatz(name: string): string {
   return `1 Minute: ${name}`;
 }
-export const UEBEN_LOS = 'Los geht’s';
-export const UEBEN_GESCHAFFT = 'diese Woche geschafft';
 export const ART_NAME: Record<HaeppchenArt, string> = {
   antworten: 'Antworten',
   nachfragen: 'Nachfragen',
   einladen: 'Einladen',
 };
 
-// --- Ziel-Karten je Richtung (Wegweiser, Entwurf 17.12.2026) ---
+// --- Ziel-Karte „Heute im Netz“ ---
 /** Finden mit Konto: unter der Aussage des Tages. */
 export const HEUTE_SATZ = 'Taucht gerade oft auf. Hol dir eine Antwort.';
 export const ANTWORT_HOLEN = 'Antwort holen';
-/** Mitschreiben: das nächste Fundstück aus dem Stapel. */
-export const GEBRAUCHT = 'Hier wirst du gebraucht';
-export const IN_EINEM_SATZ = 'In einem Satz sagen';
-export function fundVon(herkunft: string): string {
-  return `Ein Fundstück von ${herkunft}`;
-}
-export const FUND_BILD = 'Ein Fundstück mit Bild';
 
-// --- Deins ---
+// --- Deins: die eine eigene Zeile (Startseite ruhiger, 01.01.2027) ---
 export const DEINS = 'Deins';
-/** Knopf in der Sprechblase am Handy: „Ansehen“ allein sagt dort nicht, was man ansieht. */
+/** Wenn nur die Nutzung der Woche da ist: „Ansehen“ allein sagt nicht, was man ansieht. */
 export const DEINS_ANSEHEN = 'Deins ansehen';
-/** Kurzform des Lohns als Chip in der Sprechblase (am Handy mit Konto): Symbol, Zahl, ein Wort. */
-export type LohnArt = Extract<NeuesArt, 'echo' | 'nutzung' | 'danke'>;
-export const LOHN_KURZ: Readonly<Record<LohnArt, { symbol: string; wort: string }>> = {
-  echo: { symbol: '📣', wort: 'gepostet' },
-  nutzung: { symbol: '🔁', wort: 'genutzt' },
-  danke: { symbol: '💚', wort: 'Danke' },
-};
-export const AUSFORMULIEREN = 'Antwort schreiben';
-export const ANSEHEN = 'Ansehen';
+/** Vor den Zahlen des Neuen: „Neu: 3× gepostet · 1 neue Antwort“. */
+export const NEU = 'Neu:';
 
 /** Länger wird ein Zitat auf der Karte nicht, der Rest steht dahinter. */
 export const ZITAT_MAX = 70;
@@ -68,19 +51,6 @@ export function kurz(text: string, max = ZITAT_MAX): string {
   return t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`;
 }
 
-function mal(n: number): string {
-  return n === 1 ? 'einmal' : `${n}-mal`;
-}
-/** Wirkungs-Echo (GLOSSARY.md): wie oft, nie als Zahl von Menschen. */
-export function lohnGepostet(n: number, mehrere: boolean): string {
-  return mehrere ? `Deine Antworten wurden ${mal(n)} öffentlich gepostet.` : `Deine Antwort wurde ${mal(n)} öffentlich gepostet.`;
-}
-export function lohnNutzung(titel: string, n: number): string {
-  return `Deine Antwort „${kurz(titel, 50)}“ wurde diese Woche ${mal(n)} genutzt.`;
-}
-export function lohnDanke(n: number): string {
-  return n === 1 ? 'Jemand hat sich bei dir bedankt.' : `${n}-mal hat sich jemand bei dir bedankt.`;
-}
 /** Ohne Dauer: „wartet seit 95 Tagen“ las sich wie ein Vorwurf (Designrunde 15.12.2026). */
 function wartet(was: string): string {
   return `Dein Fundstück${was} wartet.`;
@@ -95,9 +65,6 @@ export function einwurfVonWartet(herkunft: string): string {
 export function einwurfOhneTextWartet(mitBild: boolean): string {
   return wartet(mitBild ? ' mit Bild' : '');
 }
-
-// --- Seit deinem letzten Besuch (eine Zeile) ---
-export const SEIT_LETZTEM = 'Seit deinem letzten Besuch:';
 
 // --- Worum geht's? (Themen-Reihe unter der Suche, Entwurf start-karten V1, 17.12.2026) ---
 export const THEMEN_TITEL = 'Worum geht\u2019s?';
@@ -114,6 +81,7 @@ export const BLASE_ANTWORT = 'Antwort: ';
 export const ANTWORT_MAX = 280;
 export const ANTWORT_ANSEHEN = 'Antwort ansehen';
 export const ANTWORT_BEITRAGEN = 'Antwort beitragen';
+export const ZU_ANREGUNGEN = 'Alle Anregungen ansehen';
 
 // --- Beispielaussagen zum Antippen (ab 900 px), Sätze aus shared/startbeispiel.ts ---
 export const BEISPIELE = 'Zum Ausprobieren';
