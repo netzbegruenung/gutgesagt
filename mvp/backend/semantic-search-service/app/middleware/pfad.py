@@ -11,5 +11,9 @@ def anfrage_pfad(request: Request) -> str:
     ein Host-Kopf mit "/" oder "?" verschiebt dort den Pfad (CVE-2026-48710). Rate-Limit,
     Tagesdeckel und Zaehlung saehen dann einen anderen Pfad als der Router und liessen
     die Anfrage ungezaehlt durch. In der Middleware deshalb nie ``request.url`` lesen.
+
+    Ein letzter Zeilenumbruch faellt weg: Die Routen-Muster enden auf "$", das auch vor
+    einem abschliessenden Zeilenumbruch passt; "/addPost%0A" stellt der Router also wie
+    "/addPost" zu, und so muss es auch gezaehlt werden.
     """
-    return request.scope.get("path", "")
+    return request.scope.get("path", "").removesuffix("\n")

@@ -177,3 +177,13 @@ def test_ein_verbogener_host_kopf_umgeht_das_limit_nicht():
     antworten = [client.post(pfad, headers=kopf).status_code for _ in range(3)]
 
     assert antworten == [200, 200, 429]
+
+
+def test_ein_zeilenumbruch_am_pfadende_umgeht_das_limit_nicht():
+    pfad = "/api/v1/post/addPost"
+    client = _client(pfad)
+    kopf = {"X-User": "alice"}
+
+    antworten = [client.post(pfad + "%0A", headers=kopf).status_code for _ in range(3)]
+
+    assert antworten == [200, 200, 429]
