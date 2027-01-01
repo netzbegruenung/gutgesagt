@@ -45,6 +45,12 @@ def test_pflichtfelder_genau_einmal_expires():
     assert felder["policy"] == ["https://github.com/netzbegruenung/gutgesagt/blob/main/SECURITY.md"]
 
 
+def test_acknowledgments_zeigt_auf_den_dank_in_security_md():
+    felder = _felder()
+    assert felder["acknowledgments"] == ["https://github.com/netzbegruenung/gutgesagt/blob/main/SECURITY.md#thanks"]
+    assert "\n## Thanks\n" in SECURITY_MD.read_text(encoding="utf-8")
+
+
 def test_contact_ist_die_adresse_aus_security_md():
     (kontakt,) = _felder()["contact"]
     adresse = kontakt.removeprefix("mailto:")

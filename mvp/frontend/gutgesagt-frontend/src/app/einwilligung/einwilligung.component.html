@@ -28,6 +28,7 @@
       </p>
       <p *ngIf="stand.widerrufen_am" class="hinweis" role="status">
         Du hast deine Einwilligung am {{ stand.widerrufen_am | date: 'dd.MM.yyyy' }} widerrufen. Du kannst weiter suchen und lesen.
+        <a routerLink="/einwilligung/texte" [queryParams]="{ anlass: 'widerruf' }" data-testid="eigene-texte-link">Deine Texte ansehen</a>
       </p>
       <!-- Einwilligung zu einem frueheren Wortlaut: zaehlt nicht mehr, bleibt aber widerrufbar -->
       <p *ngIf="fruehereEinwilligung" class="hinweis" role="status">

@@ -330,7 +330,12 @@ describe('DatenschutzComponent', () => {
 
       expect(text).toContain('unter „Konto löschen“ oder per Mail an die Adresse oben');
       expect(text).toContain('führen die Löschung unverzüglich, spätestens nach einem Monat, von Hand aus.');
-      expect(text).toContain('Von deinem Antrag bleibt danach nur, an welchem Tag du ihn gestellt hast und an welchem wir gelöscht haben, ohne Bezug zu dir, ein Jahr lang als Nachweis.');
+      expect(text).toContain(
+        'Von deinem Antrag bleibt danach nur, ohne deine Kennung und ein Jahr lang als Nachweis: an welchem Tag du ihn ' +
+          'gestellt hast, an welchem wir gelöscht haben, wie viele Texte wir ganz gelöscht haben und ob deine ' +
+          'Bestätigung galt oder wir die Texte durchgesehen haben.'
+      );
+      expect(text).toContain('ein Jahr lang. Den Nachweis deiner Bestätigung zum Löschantrag löschen wir dann.');
       expect(text).not.toContain('innerhalb eines Monats');
     });
 
@@ -1868,7 +1873,9 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
         'wir deine Kennung, den Beitrag und den Zeitpunkt. Deine Merkliste siehst nur du, und es gibt sie nur mit deiner ' +
         'Einwilligung nach Artikel 9 (siehe „Deine Zustimmung und deine Einwilligung“). Widerrufst du sie, löschen wir ' +
         'die Merkliste; einzelne Beiträge kannst du jederzeit wieder entfernen. Sonst löschen wir einen Eintrag mit ' +
-        'deinem Konto oder wenn der Beitrag endgültig entfernt wird.',
+        'deinem Konto oder wenn der Beitrag endgültig entfernt wird. Wird er beim Widerruf oder bei der Kontolöschung der Person, ' +
+        'die ihn geschrieben hat, ganz gelöscht, bleibt dein Eintrag als „nicht mehr da“ stehen, bis du ' +
+        'ihn entfernst.',
     );
   });
 
@@ -2669,8 +2676,43 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 26. Dezember 2026', () => {
-    expect(stand(seite())).toBe('26. Dezember 2026');
+  it('Stand: 29. Dezember 2026', () => {
+    expect(stand(seite())).toBe('29. Dezember 2026');
+  });
+
+  it('Löschablauf: Wortlaut der juristischen Kurzprüfung (24.12.2026)', () => {
+    const text = normalisiert(seite().textContent);
+    const texte =
+      'die Texte, die ohne deinen Namen stehen bleiben können: Beiträge, Aussagen, Herkünfte, Sätze und erschienene Übungen, und ';
+
+    expect(text).toContain('Kontolöschung ' + texte + 'du hakst an, was wir ganz löschen.');
+    expect(text).toContain('Vorher siehst du ' + texte + 'wählst, was wir ganz löschen.');
+    expect(text).not.toContain('alle deine Texte');
+    expect(text).toContain('und bis wann wir löschen, und bis zur Löschung deine Bestätigung, und führen die');
+    expect(text).not.toContain('deine Auswahl und Bestätigung');
+    expect(text).toContain('Deshalb zeigen wir dir direkt nach dem Widerruf oder vor dem Antrag auf Kontolöschung die Texte');
+    expect(text).not.toContain('vor dem Widerruf oder der Kontolöschung');
+    expect(text).not.toContain('Vorher kannst du wählen');
+    expect(text).toContain('Nennen auch andere dieselbe Herkunft, bleibt der Link stehen, ohne deine Kennung und deine Notiz.');
+    expect(text).toContain('etwa weil du nach dem Widerruf abbrichst, beim Konto „Ohne Auswahl weiter“ wählst oder uns schreibst');
+    expect(text).toContain(
+      'Ohne deine Bestätigung sehen wir sie selbst durch. Das gilt auch für Beiträge, die du selbst gelöscht hast. ' +
+        'Fällt dir später noch einer auf, schreib uns.'
+    );
+    expect(text).toContain('außer denen, die du anhakst, und, wenn du nichts bestätigst, denen, die dich erkennbar machen');
+    expect(text).toContain(
+      'Bis wir deine Löschung ausgeführt haben, speichern wir dazu zu jedem Text, den du behältst, einen Prüfwert, ' +
+        'damit wir neue oder geänderte Texte erkennen. Bis dein Konto gelöscht ist, behalten wir als Nachweis deiner ' +
+        'letzten Bestätigung (je beim Widerruf und beim Löschantrag) den Zeitpunkt, die Fassung deiner Zustimmung und ' +
+        'wie viele Texte gelöscht oder behalten wurden. Ist die Löschung ausgeführt, halten wir außerdem ein Jahr lang ' +
+        'fest, an welchem Tag das war, wie viele Texte ganz gelöscht wurden und ob deine Bestätigung galt oder wir die ' +
+        'Texte durchgesehen haben, ohne deine Kennung. Nach einem Widerruf kann dieser Tag über den Löschauftrag noch ' +
+        'auf dich hinweisen; beides löschen wir spätestens nach einem Jahr.'
+    );
+    expect(text).toContain(
+      'Müssen wir eine Sicherung einspielen, wiederholen wir zuvor durchgeführte Löschungen, soweit wir sie noch ' +
+        'nachvollziehen können.'
+    );
   });
 
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {
