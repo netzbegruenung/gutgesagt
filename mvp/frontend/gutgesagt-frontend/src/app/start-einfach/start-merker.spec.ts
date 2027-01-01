@@ -5,8 +5,7 @@ import { Subject, of, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { cacheInterceptor } from '../auth/cache.interceptor';
-import { MERKER_GILT_MS } from '../start-raster/raster-merker';
-import { StartMerker } from './start-merker';
+import { MERKER_GILT_MS, StartMerker } from './start-merker';
 
 describe('StartMerker', () => {
   let merker: StartMerker;

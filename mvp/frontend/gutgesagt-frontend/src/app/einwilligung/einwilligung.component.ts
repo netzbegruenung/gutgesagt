@@ -17,6 +17,8 @@ import {
   wortlautErsterSatz,
 } from '../services/art9-einwilligung.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { ErsteBegruessung, NACH_UND_NACH_SCHALTER } from '../shared/nach-und-nach';
+import { FunktionenService } from '../services/funktionen.service';
 import { EINE_SEITE_TEXTE } from './einwilligung-texte';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { PunkteEinwilligungComponent } from '../shared/punkte-einwilligung/punkte-einwilligung.component';
@@ -46,7 +48,7 @@ export const WIDERRUF_FRAGE: BestaetigungsDialogDaten = {
   text:
     'Deine Bewertungen werden sofort gelöscht. Innerhalb von sieben Tagen werden deine Beiträge, ' +
     'Einwürfe und Sätze von dir gelöst. Danach kannst du nichts mehr beitragen und nichts bewerten, ' +
-    'bis du neu einwilligst.',
+    'bis du neu einwilligst. Danach zeigen wir dir deine Texte, und du wählst, was ganz gelöscht wird.',
   ja: 'Widerrufen',
   nein: 'Abbrechen',
 };
@@ -129,6 +131,8 @@ export class EinwilligungComponent implements OnInit {
   /** Ein Ja zur Update-Mail ist gespeichert: Das Häkchen steht dann immer, zum Abbestellen. */
   private updateMailEingewilligt = false;
   private readonly updateMailDienst = inject(UpdateMailEinwilligungService);
+  private readonly nachUndNach = inject(FunktionenService).an(NACH_UND_NACH_SCHALTER);
+  private readonly begruessung = inject(ErsteBegruessung);
 
   constructor(
     private einwilligung: Art9EinwilligungService,
@@ -327,8 +331,11 @@ export class EinwilligungComponent implements OnInit {
       return;
     }
     this.zustand = 'sendet';
+    // Noch nie eingewilligt (auch nicht zu einem früheren Wortlaut oder vor einem Widerruf)
+    // und noch nie ohne Einwilligung weitergegangen: Das Konto kennt die App noch nicht.
+    const erstmals = !this.stand.wortlaut && !this.stand.ohne_wortlaut;
     this.einwilligung.einwilligen(this.stand.aktueller_wortlaut.kennung).subscribe({
-      next: () => this.weiter(),
+      next: () => this.weiter(false, erstmals && this.nachUndNach()),
       error: (fehler) => {
         if (fehler?.status === 400) {
           // Der gezeigte Wortlaut gilt nicht mehr (etwa ein Tab von gestern): den aktuellen
@@ -387,9 +394,11 @@ export class EinwilligungComponent implements OnInit {
     // Eingewilligte zu zeigen.
     this.zustand = this.zustand === 'frage' ? 'sendet' : 'widerruft';
     this.einwilligung.widerrufen().subscribe({
+      // Der Widerruf gilt sofort; die Wahl der Texte kommt danach und darf abgebrochen werden
       next: () => {
         this.laden();
         this.widerrufbar?.neuLaden();
+        this.router.navigate(['/einwilligung/texte'], { queryParams: { anlass: 'widerruf' } });
       },
       error: () => (this.zustand = 'fehler'),
     });
@@ -399,9 +408,16 @@ export class EinwilligungComponent implements OnInit {
     this.laden();
   }
 
-  /** Zurueck, woher die Person kam; nur Pfade innerhalb der App. */
-  private weiter(ohneHilfe = false): void {
+  /**
+   * Zurueck, woher die Person kam; nur Pfade innerhalb der App. Mit `begruessen` (erste
+   * Einwilligung, Schalter nach_und_nach) begrüßt die Startseite, wenn sie das Ziel ist; bei
+   * einem anderen Ziel (Teamlink, Seite zum Mitmachen) entfällt die Begrüßung.
+   */
+  private weiter(ohneHilfe = false, begruessen = false): void {
     let url = this.sicheresZiel() ?? ROUTES.SEARCH;
+    if (begruessen && (url === '/' || url === ROUTES.SEARCH)) {
+      this.begruessung.anstehend.set(true);
+    }
     const baum = this.router.parseUrl(url);
     if (ohneHilfe && HILFE_PARAM in baum.queryParams) {
       const { [HILFE_PARAM]: _weg, ...rest } = baum.queryParams;

@@ -56,6 +56,12 @@ Umgebung benutzt** — die Kommandos sind identisch, nur der eingesetzte Wert ni
 
 ## Ablauf
 
+**Vorab: Durchsicht.** Vor Schritt 1 unter „Moderation“, „Löschaufträge“ beim Antrag nachsehen: Ohne
+„Bestätigt am …“ (oder mit neuen Texten seither) die Texte dort ansehen und ganz löschen, was die
+Person erkennbar macht ([Selbstbedienung](#selbstbedienung-was-soll-ganz-weg)). Die Skripte unten
+prüfen das nicht, und nach Schritt 2 ist am Antrag nichts mehr zu sehen. Bei einem Antrag per Mail
+zuerst den Antrag anlegen (unten), dann durchsehen.
+
 **Vorab: Sitzung beenden.** Vor allem anderen, damit die Person zwischen den Schritten
 nichts Neues anlegt. Das BFF prüft bei jeder Anfrage mit Anmelde-Cookie, ob das Konto noch
 besteht (`BFF/Services/KontoPruefung.cs`), und weist das Cookie sonst ab und löscht es:
@@ -195,11 +201,50 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    Steht die Kennung im **Archiv der Keycloak-Zeitpunkte** (unten), dort ihre Zeile löschen:
    `sed -i '/^<kennung>,/d' /opt/gutgesagt-archiv/nb-zeitpunkte-keycloak.txt`.
 
+## Selbstbedienung: „Was soll ganz weg?“
+
+Vor dem Ende des Widerrufs und vor dem Löschantrag zeigt die App der Person ihre **eigenen Texte**
+mit vollem Wortlaut (`/einwilligung/texte`, `GET /api/v1/konto/inhalte`): Beiträge (auch gesperrte
+und selbst gelöschte), Aussagen, Herkünfte samt Notiz, Sätze an fremden Einwürfen, erschienene
+Übungen; Einwürfe und nicht erschienene Einreichungen nur zum Ansehen, sie gehen in jedem Fall.
+Sie hakt an, was ganz gelöscht wird, nichts ist vorausgewählt. Bleibt etwas stehen, braucht es ihr
+eigenes Pflichthäkchen (ausdrückliche Einwilligung, Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a
+DSGVO; Wortlaut in `eigene-texte.texte.ts`, Fassung `LOESCH_FASSUNG`). `POST
+/api/v1/konto/inhalte/loeschen` löscht die Auswahl **sofort und endgültig** (nicht der 30-Tage-Weg
+der Autorin); fremde IDs werden abgelehnt, bevor etwas geschieht. Gelingt alles, hält
+`loesch_bestaetigungen` fest: Kennung, Anlass (`widerruf` oder `konto`), Fassung, Zeitpunkt, Zahl
+gelöschter und behaltener Texte und je behaltenem Text einen Prüfwert (bis zum Ausführen). Scheitert
+ein Teil, gilt nichts als bestätigt; der Versuch ist wiederholbar.
+
+- **Aussage ganz löschen:** auch wenn andere darauf geantwortet haben; deren Antworten bleiben,
+  ohne die Aussage.
+- **Herkunft ganz löschen:** verschwindet samt Notiz aus den eigenen Beiträgen. Nennen auch andere
+  sie (eine Herkunft je Adresse), bleiben deren Verweise und Notizen; an der Herkunft bleibt nur die
+  Adresse, ohne Kennung und eigene Notiz.
+- **Erschienene Übung ganz löschen:** auch das Häppchen aus der Einreichung geht.
+- **Merklisten anderer:** Der Eintrag bleibt und zeigt „Ein gemerkter Beitrag ist nicht mehr da
+  (gelöscht oder gesperrt).“ Was andere kopiert oder weitergeschrieben haben, bleibt deren Text.
+
+**Durchsicht** von Hand braucht es nur **ohne bestätigte Auswahl**, und zwar **vor** dem Ersetzen
+der Kennung: Anträge per Mail, abgebrochene oder übersprungene Fälle, vor diesem Stand angelegte
+Aufträge, Texte, die seit der Bestätigung neu oder geändert sind. Unter „Moderation“,
+„Löschaufträge“ steht je Auftrag und Antrag „Bestätigt am …“ oder „Ohne Bestätigung der Person:
+erst durchsehen“; „Texte ansehen“ zeigt alle Texte mit „Ganz löschen“ je Text. Ausführen und
+„Erledigt“ gehen ohne Bestätigung erst nach dem Ansehen (`durchgesehen`, sonst 409).
+`person_loeschen.sql` verlangt dieselbe Erklärung als Variable `pruefung` (unter „Kommandos“) und
+bricht ohne sie ab. Im Zweifel
+wird gelöscht. Beim Ausführen entsteht ein **Vermerk ohne Kennung** (`loesch_vermerke`: Tag, Anlass,
+`bestaetigt` oder `durchgesehen`, Zahl ganz gelöschter Texte), 365 Tage. Über den Löschauftrag desselben Tages kann er zuordenbar sein; beide werden nach 365 Tagen gelöscht.
+
+Die Zustimmung zum Rest lässt sich widerrufen: Die Person schickt Link oder Text an die
+Kontaktadresse (zuordnen lässt er sich dann nicht mehr), ein Admin entfernt ihn.
+
 ## Konto löschen in der App (Löschantrag)
 
 Seit Dezember 2026 (App-Stores: Apple 5.1.1(v), Google Play „Kontolöschung“) beantragt eine
 Person die Löschung selbst: „Konto löschen“ auf den Datenschutz-Einstellungen
 (`/einwilligung#konto-loeschen`, auch im Profilmenü), eine Rückfrage, dann
+[„Was soll ganz weg?“](#selbstbedienung-was-soll-ganz-weg), darauf
 `POST /api/v1/konto/loeschantrag` und die Abmeldung. Das legt einen **Löschantrag** an
 (Tabelle `loeschantraege`: Kennung, beantragt am, Frist; je Person höchstens einer, ein zweiter
 Klick legt keinen neuen an). Er braucht keine Art.-9-Einwilligung.
@@ -299,15 +344,15 @@ macht für diese Person dasselbe wie der Ablauf oben, beschränkt auf die Mitwir
   Restfenster von Millisekunden: Ein Schreibzugriff, der die Einwilligung kurz vor dem Widerruf
   geprüft hat, kann erst nach dem PostgreSQL-Teil gespeichert werden, und ein Beitrag kann
   zwischen dem Qdrant-Teil und dem PostgreSQL-Teil entstehen. Beides bleibt dann an der Person,
-  obwohl der Auftrag erledigt ist; beim Durchsehen der Texte (Schritt 3) fällt es auf.
+  obwohl der Auftrag erledigt ist; auf Hinweis der Person wird es einzeln entfernt.
 
 Was **bleibt**: das Konto, der Anzeigename in `users`, die Einwilligungen samt Widerruf als
 Nachweis (Art. 7 Abs. 1; der Vermerk „ohne Einwilligung weiter“ in `art9_ohne_einwilligung`
 geht dagegen mit dem Löschablauf), Meldungen der Person und Muster-Hinweise (beide gehen mit ihrer
 Frist) sowie `gesehene_nutzung` (nur Zählerstände: Nutzung, Einwürfe anderer, Wirkungs-Echo und Danke beim letzten Besuch, kein Zeitpunkt, ohne Frist, geht mit dem Konto). Erst Qdrant, dann PostgreSQL: Scheitert ein Schritt, bleibt der Auftrag offen,
-und ein zweiter Klick holt nach, was fehlt; beide Teile sind wiederholbar. Danach wie in
-Schritt 3 die Texte durchsehen; macht einer die Person erkennbar, wird er einzeln entfernt. Die
-Beiträge stehen danach nicht mehr in „Meine Antworten“ der Person, sie kann sie also nicht mehr
+und ein zweiter Klick holt nach, was fehlt; beide Teile sind wiederholbar. Ohne bestätigte
+Auswahl werden die Texte **vorher** durchgesehen ([Selbstbedienung](#selbstbedienung-was-soll-ganz-weg)).
+Die Beiträge stehen danach nicht mehr in „Meine Antworten“ der Person, sie kann sie also nicht mehr
 selbst ändern oder löschen. Nach dem Freeze soll der Ablauf ohne Admin laufen (**offen**).
 
 ## Fristen
@@ -347,15 +392,18 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Muster-Hinweise (`muster_hinweise`) | 56 Tage (8 Wochen) | letzter Tag mit gegenseitiger Nutzung bzw. Zustimmung (`letzter_tag`, je Art eine Zeile); sofort: alle Hinweise der Person bei Spielgefühl „Aus“ (bzw. „Punkte und Meilensteine“ Nein), die der Art `zustimmung` beim Widerruf der Art.-9-Einwilligung oder bei einer Antwort zu einem Wortlaut ohne Zustimmungen; sonst spätestens der nächste tägliche Lauf, wenn nicht mehr beide Konten wirksam eingewilligt haben |
 | Löschaufträge (`loeschauftraege`), offen | keine | — sie sind Arbeit und bleiben, bis ein Admin den Löschablauf ausführt (Frist dafür: sieben Tage ab dem Widerruf, unter „Löschauftrag nach dem Widerruf“) |
 | Löschaufträge, erledigt | 365 Tage (entschieden 13.11.2026) | Ausführung (`erledigt_am`); mit dem Konto sofort (Schritt 2) |
+| Bestätigungen beim Löschablauf (`loesch_bestaetigungen`): Kennung, Anlass (`widerruf` oder `konto`), Fassung, Zeitpunkt, Zahl ganz gelöschter und behaltener Texte, Prüfwerte der behaltenen Texte | bis zur Kontolöschung; die Prüfwerte bis zum Ausführen oder „Erledigt“ | Mit dem Konto (Schritt 2, `person_loeschen.sql`); kein Fristenlauf. Früher gehen sie nur beim Anlass `konto`: wenn die Person den Antrag ohne Auswahl stellt oder ein Admin „Zurückgezogen“ vermerkt. Der Widerruf der Art.-9-Einwilligung lässt die Zeile stehen. Je Person und Anlass eine Zeile; eine neue Bestätigung ersetzt die frühere. Was sie auslöst: Ohne gültige Bestätigung müssen Admins vor dem Ausführen die Texte durchsehen |
+| Zähler der von Admins ganz gelöschten Texte (`loesch_admin_zaehler`): ID des Auftrags oder Antrags, Zahl | bis zum Vermerk | Geht mit dem Vermerk (Ausführen, „Erledigt“) und mit dem Konto (Schritt 2). Zieht die Person ihren Antrag zurück, bleibt die Zeile stehen (ohne Kennung und ohne Frist, der Antrag trägt dann keine Person mehr) |
+| Vermerke zum Löschablauf (`loesch_vermerke`): Tag, Anlass, `bestaetigt` oder `durchgesehen`, Zahl ganz gelöschter Texte; ohne Kennung | 365 Tage | der Tag (`tag`); entsteht beim Ausführen, bei „Erledigt“ und durch `person_loeschen.sql` bei offenem Antrag; gelöscht vom täglichen Task der Löschfristen (`vermerke_loeschen_vor`, `ERLEDIGTER_LOESCHAUFTRAG_TAGE`) |
 | Löschanträge (`loeschantraege`), offen | bis zur Kontolöschung | „Erledigt“ oder `person_loeschen.sql` nimmt die Kennung heraus; Frist für die Löschung: unverzüglich, spätestens ein Monat ab Antrag (intern 30 Tage) |
 | Löschanträge, erledigt (Nachweis ohne Kennung) | 365 Tage | Erledigt (`erledigt_am`); vom täglichen Task der Löschfristen gelöscht (Jura 10.12.2026: jeder Antrag mit Datum nachvollziehbar) |
 | Löschanträge, zurückgezogen (nur der Tag, ohne Kennung) | 365 Tage | Rückzug (`zurueckgezogen_am`); vom täglichen Task der Löschfristen gelöscht. Die Mail mit dem Rückzug sofort löschen (Jura 10.12.2026) |
 | Mail „Konto ist gelöscht“ (vor Schritt 4) | keine | — nicht aufbewahrt, Adresse weder in der App noch im Log |
-| Merkliste (`merkliste`, #758): gemerkter Beitrag und Zeitpunkt | solange die Person ihn gemerkt hat | — geht beim Entfernen aus der Merkliste, mit dem Konto (Schritt 2), beim Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag; höchstens 500 Einträge je Person. Basisfunktion ohne Schalter seit 14.12.2026; die DSE nennt die Merkliste immer |
+| Merkliste (`merkliste`, #758): gemerkter Beitrag und Zeitpunkt | solange die Person ihn gemerkt hat | — geht beim Entfernen aus der Merkliste, mit dem Konto (Schritt 2), beim Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag. Ausnahme: Wird der Beitrag beim Widerruf oder bei der Kontolöschung der Person, die ihn geschrieben hat, ganz gelöscht (von ihr selbst oder vom Team bei der Durchsicht), bleibt der Eintrag als „nicht mehr da“ stehen, bis die merkende Person ihn entfernt; höchstens 500 Einträge je Person. Basisfunktion ohne Schalter seit 14.12.2026; die DSE nennt die Merkliste immer |
 | Blockieren (`blockierungen`, Schalter `blockieren`): wer wen blockiert, seit wann | solange die Person blockiert | — geht beim Aufheben in „Meine Antworten“ und mit dem Konto einer der beiden Seiten (Schritt 2); schaltet ein Admin den Schalter wieder aus, bleiben die Einträge. Bleibt der Schalter `blockieren` länger als 3 Monate am Stück aus, löscht ein Admin alle Einträge, denn ohne Funktion gibt es keinen Zweck (Befehl: `docker exec -i gutgesagt-semantic-search python - --ausfuehren < blockierungen_leeren.py`, Skript `mvp/scripts/manual/blockierungen_leeren.py`); eine feste Höchstdauer gibt es nicht (Jura 10.12.2026). Zweckbindung: Blockierungen dienen nur dem Ausblenden für die blockierende Person, auch aus dem, was allein ihr gezählt oder als Hinweis gezeigt wird (Zahl neuer Antworten, „Gleicher Link“); sie fließen nicht in Moderation oder Ranglisten ein und ändern nichts an dem, was andere sehen; Admins sehen keine Liste (Jura 10.12., ergänzt 23.12.2026). Sichtbar bleiben Posts, Bilder, direkt Geöffnetes und erschienene Übungen (ohne Namen; ein Ausblenden würde verraten, wer sie schrieb; Jura 23.12.2026). |
 | Themenwahl je Konto (`themen_stimmen`, Schalter `themen_gemeinsam`) | 400 Tage ab Tag der ersten Wahl | Löschfrist-Task; sofort beim Art.-9-Widerruf und mit dem Konto (`person_loeschen.sql`); bei Missbrauch löscht ein Admin die Wahlen eines Kontos (`DELETE /api/v1/statement/themen/stimmen`, Kennung im Body, ohne Oberfläche), die Themen werden neu berechnet. Geltende Themen (`aussage_themen`) bleiben ohne Kennung. Auskunft (Art. 15) von Hand: `SELECT statement_id, themen, erste_themen, blind, tag FROM themen_stimmen WHERE user_id = …` |
 | „Das will ich“ (`uebung_wuensche`): Kennung und Tag | bis zur Rücknahme, längstens bis das Vorschlagen von Übungen für alle eingeschaltet oder aufgegeben ist | — erneutes Tippen löscht sofort; ist der Knopf nicht zu sehen, löscht ein Admin auf Bitte per Mail (`DELETE FROM uebung_wuensche WHERE user_id = …`), mit dem Konto (Schritt 2, `person_loeschen.sql`). Steht „Übungen einreichen“ auf „an“ oder ist das Vorschlagen aufgegeben, löscht ein Admin alle Zeilen (Admin-Seite „Schalter“, bei „Übungen einreichen“: „Alle ‚Das will ich‘-Stimmen löschen“). Der Widerruf der Art.-9-Einwilligung lässt die Stimme stehen. Auskunft (Art. 15) wird von Hand erteilt: `SELECT angelegt_am FROM uebung_wuensche WHERE user_id = …` |
-| Eingereichte Übungen (`uebung_einreichungen`, Schalter `uebung_einreichen`): Kennung, Text, CC0-Fassung, Status, Grund, Zeitpunkte, Kennung der Person der Redaktion | offene und freigegebene bis zur Entscheidung oder zum Erscheinen; erschienene, solange das Konto besteht (Grundlage der Punkte); abgelehnte 90 Tage nach der Entscheidung | Fristenlauf (`abgelehnte_loeschen_vor`). Selbst löschbar, solange nicht erschienen. Mit dem Konto (Schritt 2) und beim Widerruf der Art.-9-Einwilligung alle eigenen; das erschienene Häppchen bleibt ohne Kennung (CC0); Admins löschen es auf der Seite „Häppchen“, auch aus früheren Wochen. Auskunft (Art. 15) von Hand: `SELECT id, art, inhalt, cc0_wortlaut, status, grund, eingereicht_am, entschieden_am, vorgezogen, woche FROM uebung_einreichungen WHERE user_id = …` (ohne `entschieden_von`, die Kennung einer anderen Person) |
+| Eingereichte Übungen (`uebung_einreichungen`, Schalter `uebung_einreichen`): Kennung, Text, CC0-Fassung, Status, Grund, Zeitpunkte, Kennung der Person der Redaktion | offene und freigegebene bis zur Entscheidung oder zum Erscheinen; erschienene, solange das Konto besteht (Grundlage der Punkte); abgelehnte 90 Tage nach der Entscheidung | Fristenlauf (`abgelehnte_loeschen_vor`). Selbst löschbar, solange nicht erschienen. Mit dem Konto (Schritt 2) alle eigenen. Beim Widerruf der Art.-9-Einwilligung sofort alle nicht erschienenen; erschienene bleiben für die [Selbstbedienung](#selbstbedienung-was-soll-ganz-weg) stehen, bis der Löschauftrag ausgeführt wird (nach einer neuen Einwilligung Eingereichte bleiben). Wer eine erschienene dort ganz löscht, nimmt auch das Häppchen mit; sonst bleibt das erschienene Häppchen ohne Kennung (CC0); Admins löschen es auf der Seite „Häppchen“, auch aus früheren Wochen. Auskunft (Art. 15) von Hand: `SELECT id, art, inhalt, cc0_wortlaut, status, grund, eingereicht_am, entschieden_am, vorgezogen, woche FROM uebung_einreichungen WHERE user_id = …` (ohne `entschieden_von`, die Kennung einer anderen Person) |
 | Zustimmung zur Sichtbarkeit der Abzeichen (`abzeichen_sichtbarkeit`) | solange das Konto besteht | — Nachweis der Zustimmung (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung „Punkte und Meilensteine“ (`punkte_einwilligung`, #351) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung zur Rangliste (`rangliste_einwilligung`, #793) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2); Plätze und Punkte werden nicht gespeichert |
@@ -813,7 +861,12 @@ welche Einladung jemand genutzt hat. Befristet steht sie nur als offene Team-Ein
   (`mvp/scripts/backup/backup.sh:12,28-29`), gelöschte Daten leben dort bis zu 28 Tage
   weiter. Selektives Editieren von
   `pg_dump`-Archiven und Qdrant-Snapshots ist nicht praktikabel: nach jedem
-  `restore.sh` ist der Löschlauf zu wiederholen.
+  `restore.sh` ist der Löschlauf zu wiederholen. **Vor** `restore.sh` die Zeilen
+  „Content … deleted“ aus dem Anwendungsprotokoll sichern und diese IDs danach erneut löschen.
+  Grenzen: Ausgetragene Herkunftsnotizen stehen so nicht im Protokoll; ist der Host weg, ist es
+  auch das Protokoll; kommt die 14-Tage-Frist für Anwendungsprotokolle, reicht es nicht mehr für
+  28 Tage. Ganz gelöschte Sätze und Übungen stehen nicht im Protokoll; nach einem Restore können
+  sie wieder auftauchen.
 - **Logs.** Einzelne Zeilen zu entfernen ist nicht vorgesehen. Was darin stehen kann,
   am Code geprüft am 26.10.2026 (Stand nach #284):
   - **Kennungen:** Ab INFO steht in BFF und Semantic-Service keine Kennung im Klartext,
@@ -955,43 +1008,49 @@ welche Einladung jemand genutzt hat. Befristet steht sie nur als offene Team-Ein
 
 Schritt 1 und 2 stehen als Skript in `mvp/scripts/manual/person_loeschen.sql`, getestet
 gegen PostgreSQL in `tests/integration/test_loeschkommando.py`. Auf den Hosts liegt kein
-Repo-Checkout; das Skript wird wie die anderen in `mvp/scripts/manual/` heruntergeladen.
+Repo-Checkout, und das Repo ist nicht anonym lesbar: Die Datei aus einem angemeldeten Checkout
+(Stand der laufenden Version) auf den Host kopieren.
 Die Variable heißt `KENNUNG`, nicht `UID`: `UID` ist in bash schreibgeschützt.
 
 ```bash
 KENNUNG=a1b2c3d4-0000-0000-0000-000000000000
-curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/person_loeschen.sql
+# Pflicht, vor dem Aufruf in der Admin-Liste ablesen (danach ist der Antrag erledigt):
+# "bestaetigt", wenn beim Antrag "Keine Durchsicht nötig" steht, sonst erst alle Texte
+# durchsehen und "durchgesehen" (ohne Antrag, etwa per Mail: immer "durchgesehen")
+PRUEFUNG=
+# person_loeschen.sql liegt im Arbeitsverzeichnis (siehe oben)
 docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
-  -v ON_ERROR_STOP=1 -v uid="$KENNUNG" < person_loeschen.sql   # Ausgabe protokollieren
+  -v ON_ERROR_STOP=1 -v uid="$KENNUNG" -v pruefung="$PRUEFUNG" < person_loeschen.sql   # Ausgabe protokollieren
 # Nur auf unmigriertem Schema (Spalte user_id vorhanden):
 # echo "DELETE FROM search_events WHERE user_id = :'uid';" | \
 #   docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
 #   -v ON_ERROR_STOP=1 -v uid="$KENNUNG"
 
 docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app -c \
-  "VACUUM FULL uebung_einreichungen, uebung_wuensche, votes, content_reports, raw_inputs, raw_input_content_links, raw_input_drafts, usage_events, users, gesehene_nutzung, muster_hinweise, art9_einwilligungen, art9_ohne_einwilligung, abzeichen_sichtbarkeit, punkte_einwilligung, rangliste_einwilligung, rangliste_einladung, update_mail_einwilligung, spielgefuehl, spickzettel, auswertung_widerspruch, nutzungsbedingungen_zustimmungen, team_mitgliedschaften, team_oeffentlich, merkliste, blockierungen, loeschauftraege, themen_stimmen;"
+  "VACUUM FULL uebung_einreichungen, uebung_wuensche, votes, content_reports, raw_inputs, raw_input_content_links, raw_input_drafts, usage_events, users, gesehene_nutzung, muster_hinweise, art9_einwilligungen, art9_ohne_einwilligung, abzeichen_sichtbarkeit, punkte_einwilligung, rangliste_einwilligung, rangliste_einladung, update_mail_einwilligung, spielgefuehl, spickzettel, auswertung_widerspruch, nutzungsbedingungen_zustimmungen, team_mitgliedschaften, team_oeffentlich, merkliste, blockierungen, loeschauftraege, themen_stimmen, loesch_bestaetigungen, loesch_admin_zaehler;"
 ```
 
 ```bash
 # Schritt 3: Beitraege anonymisieren. Vor jeder Einzelfall-Loeschung.
-curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/beitraege_anonymisieren.py
-docker exec -i gutgesagt-semantic-search python - "$KENNUNG" \
-  < beitraege_anonymisieren.py                # zeigt nur, aendert nichts
-docker exec -i gutgesagt-semantic-search python - "$KENNUNG" --ausfuehren \
-  < beitraege_anonymisieren.py                # Ausgabe protokollieren
+# Liegt im Image, nichts herunterzuladen. Erst zeigen, dann schreiben:
+docker exec gutgesagt-semantic-search \
+  python -m services.wartung.beitraege_anonymisieren "$KENNUNG"
+docker exec gutgesagt-semantic-search \
+  python -m services.wartung.beitraege_anonymisieren "$KENNUNG" --ausfuehren   # Ausgabe protokollieren
 ```
 
-Anders als `person_loeschen.sql` trägt das Skript die Logik nicht selbst: Es kommt von
-`main`, importiert sie aber aus dem laufenden Container. Ein Image ohne #236 bricht mit
-`ModuleNotFoundError` ab, bevor es etwas schreibt; dann erst das neue Image ausrollen.
+Anders als `person_loeschen.sql` kommt die Logik aus dem laufenden Container. Ein Image von vor
+dem Löschablauf mit Selbstbedienung kennt den Aufruf mit `-m` nicht (er tut dann nichts, ohne
+Ausgabe); dann erst das neue Image ausrollen.
 
 Bis #236 hieß der Platzhalter in Qdrant `geloeschter-nutzer`, und die Karten zeigten
 dazu „Mitglied“. Bestand mit dem alten Wert stellt derselbe Lauf einmalig um: statt
 `"$KENNUNG"` die Kennung `geloeschter-nutzer` übergeben. Er ist wiederholbar; ein
 Lauf ohne Treffer zeigt, dass nichts mehr umzustellen ist.
 
-Danach die ausgegebenen Texte durchsehen. Macht ein Text die Person erkennbar, wird
-dieser Punkt einzeln über `DELETE /api/v1/moderation/content/{content_type}/{id}` gelöscht — nicht
+Ohne bestätigte Auswahl sind die Texte zu diesem Zeitpunkt schon durchgesehen („Vorab: Durchsicht“
+oben). Außerhalb der „Löschaufträge“ wird ein Text, der die Person
+erkennbar macht, einzeln über `DELETE /api/v1/moderation/content/{content_type}/{id}` gelöscht — nicht
 direkt gegen Qdrant: nur der Endpunkt räumt verwaiste Antwortvorschläge auf
 (`repositories/implementations/qdrant/moderation_repository.py`, `aus_aussagen_entfernen`),
 für jeden Beitragstyp, und schreibt einen Moderationsvermerk. Scheitert das Aufräumen,

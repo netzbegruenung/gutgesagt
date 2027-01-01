@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 /**
- * Die eine Sprechblase für eine Aussage (GLOSSARY.md „Aussage-Blase“), in Mistbraun
- * (--blase-aussage, Maintainer 23.12.2026: Aussagen mistbraun, unsere Antworten grün). Als
+ * Die eine Sprechblase für eine Aussage (GLOSSARY.md „Aussage-Blase“), in Hellbraun
+ * (--blase-aussage, unsere Antworten grün; Startseite ruhiger, 01.01.2027). Als
  * Attribut am passenden Element (p, h2, blockquote, a), damit Überschrift und Link bleiben, was sie
  * sind. Die Seite stellt nur Abstände, Schriftgröße und Zeilengrenze dazu. Leise Schrift und Links
  * darin sind dunkler als auf Weiß, damit sie auf dem Ton 4,5:1 halten (theme/blasen.spec.ts).

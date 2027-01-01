@@ -21,4 +21,19 @@ describe('FarbschemaSchalterComponent', () => {
     expect(knopf.getAttribute('aria-checked')).toBe('true');
     expect(knopf.title).toBe('Hell anzeigen');
   });
+
+  it('lässt den gewählten Knopf hell wie dunkel leuchten (Werte aus styles/sonne.css)', () => {
+    TestBed.configureTestingModule({
+      imports: [FarbschemaSchalterComponent],
+      providers: [{ provide: SonnenlaufService, useValue: { dunkel: signal(false), umschalten: () => undefined } }],
+    });
+    const fixture = TestBed.createComponent(FarbschemaSchalterComponent);
+    fixture.detectChanges();
+    const knopf = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    const knauf = knopf.querySelector('.knauf') as HTMLElement;
+    for (const dunkel of ['false', 'true']) {
+      knopf.setAttribute('aria-checked', dunkel);
+      expect(getComputedStyle(knauf).boxShadow).withContext(`dunkel: ${dunkel}`).not.toBe('none');
+    }
+  });
 });

@@ -27,7 +27,7 @@ export const DIESE_WOCHE_GESCHAFFT = 'Diese Woche geschafft';
 export const SPICKZETTEL_OEFFNEN = 'Spickzettel ansehen';
 export const SPICKZETTEL_LEER = 'Noch keine Regel im Spickzettel.';
 export const ZUR_SUCHE = 'Zur Suche';
-/** Stille Zeile nach der ersten Übung (Schalter fortschritt_zeile, Maintainer 23.12.2026). */
+/** Stille Zeile nach der ersten Übung (Schalter fortschritt_zeile oder nach_und_nach, Maintainer 23.12.2026). */
 export const PUNKTE_SAMMELN = 'Punkte sammeln, nur für dich?';
 export const PUNKTE_FREIWILLIG = 'Freiwillig, jederzeit abschaltbar.';
 export const ZUR_STARTSEITE = 'Zur Startseite';

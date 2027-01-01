@@ -4,6 +4,11 @@
   display: block;
 }
 
+/* Ohne Einträge (auch ohne Konto) kein leerer Platz zwischen den Abschnitten */
+:host(:empty) {
+  display: none;
+}
+
 .gemerkt {
   display: grid;
   gap: var(--abstand-titel, 12px);
@@ -30,7 +35,7 @@
 
 @media (min-width: 900px) {
   .karten {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
   }
 }
@@ -62,14 +67,7 @@
 }
 
 .text {
-  display: grid;
-  gap: 2px;
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: var(--e-text, 17px);
-}
-
-.klein {
-  font-size: var(--e-klein, 14px);
-  color: var(--text-leise);
 }

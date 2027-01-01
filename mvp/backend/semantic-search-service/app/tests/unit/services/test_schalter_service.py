@@ -49,6 +49,7 @@ EINZEL_NAMEN = {
     "fund_als_herkunft",
     "uebung_einreichen",
     "fortschritt_zeile",
+    "nach_und_nach",
     "formular_reiter",
     "themen_gemeinsam",
     "mehr_auswertung",
@@ -164,6 +165,7 @@ RELEASE_NAMEN = {
     "themen_gemeinsam",
     "fortschritt_zeile",
     "formular_reiter",
+    "nach_und_nach",
 }
 OPTIONEN_NAMEN = {
     "team_duelle",
@@ -196,7 +198,7 @@ def test_hoechstens_zehn_release_schalter():
     assert len(RELEASE_NAMEN) <= 10
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 10
+    assert len(SCHALTER) == 11
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -511,6 +513,7 @@ ZUORDNUNG = {
         "blockieren",
         "fund_als_herkunft",
         "formular_reiter",
+        "nach_und_nach",
         "themen_gemeinsam",
     },
     ZAEHLEN: {"update_mail", "mehr_auswertung"},
@@ -541,6 +544,7 @@ def test_einzeln():
         "fortschritt_zeile",
         # Wann er angeht, entscheidet der Maintainer
         "formular_reiter",
+        "nach_und_nach",
         # Die Themen gelten fuer alle gleich; Einschalten erst mit dem Wortlaut
         "themen_gemeinsam",
     }

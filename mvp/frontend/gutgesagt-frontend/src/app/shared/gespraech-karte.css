@@ -1,5 +1,5 @@
-/* Frage und Antwort als Karte: im Raster der Startseite (start-raster/) und unter „Weitere Antworten“
-   auf der Beitragsseite (beitrag-ansicht/weitere-karten.component.ts, Maintainer 22.12.2026). */
+/* Frage und Antwort als Karte unter „Weitere Antworten“ auf der Beitragsseite
+   (beitrag-ansicht/weitere-karten.component.ts, Maintainer 22.12.2026). */
 .kachel {
   position: relative;
   box-sizing: border-box;
@@ -45,7 +45,7 @@ h3 a::after {
   border-radius: 16px;
 }
 
-/* Beim Zeigen hebt (Anregung) oder kippt (Antwort) die Kachel nach der Hover-Regel (custom-theme.scss).
+/* Beim Zeigen kippt die Kachel nach der Hover-Regel (custom-theme.scss).
    Die Klickfläche bleibt unten stehen: Sonst zuckt die Kachel, wenn der Zeiger auf ihrer Unterkante liegt */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .kachel:hover h3 a::after {
@@ -63,9 +63,6 @@ h3 a:focus-visible::after {
 }
 
 .blase {
-  padding: 10px 14px;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--primaer-tint);
   line-height: 1.4;
 }
 
@@ -102,12 +99,6 @@ h3 a:focus-visible::after {
   background: var(--blase-antwort);
 }
 
-.nachricht.antwort .blase {
-  padding: 0;
-  border-radius: 0;
-  background: none;
-}
-
 /*
   Ein fester grüner Daumen hängt wie eine Messenger-Reaktion an der Antwortblase (Tester 17.12.2026:
   „warum ist der Daumen mal so, mal so“). Verankert an ihrer rechten unteren Ecke, die in jeder Karte
@@ -142,15 +133,6 @@ h3 a:focus-visible::after {
   opacity: 0.45;
 }
 
-/* Der Name leise unter der Antwort, links neben der Reaktion (14 px, --text-leise 5,7:1) */
-.kachel .name {
-  align-self: flex-end;
-  margin: 4px 40px 0 0;
-  font-size: var(--e-klein, 14px);
-  line-height: 1.3;
-  color: var(--text-leise);
-}
-
 /* Die Antwortblase ist positioniert (für die Reaktion): die Klickfläche des Links liegt darüber */
 .kachel.antwort h3 a::after {
   z-index: 1;
@@ -165,8 +147,6 @@ h3 a:focus-visible::after {
 }
 
 .pfeil {
-  margin: auto 0 0 auto;
-  font-size: 20px;
   line-height: 1;
   color: var(--akzent-schrift);
 }

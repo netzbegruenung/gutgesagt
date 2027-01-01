@@ -387,7 +387,7 @@ describe('BeitragAnsichtComponent', () => {
     it('fragt nach einem Einstieg waehrend der Stoerung auch die Nachbarn noch einmal', fakeAsync(() => {
       const vorab = ausEinzelansicht(beitrag());
       void oeffnen(fehler(503), 'b-1', null, {
-        vorlaeufig: () => vorab, kamUeberEinstieg: () => false, drehungZu: () => null,
+        vorlaeufig: () => vorab, kamUeberEinstieg: () => false,
       } as unknown as Partial<UebergangService>);
       flushMicrotasks();
       const nachbarnService = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
@@ -595,7 +595,6 @@ describe('BeitragAnsichtComponent', () => {
       return {
         vorlaeufig: (id: string) => (id === 'b-1' ? VORAB : null),
         kamUeberEinstieg: (id: string) => id === 'b-1',
-        drehungZu: () => null,
         weniger: false,
         mitViewTransitions: true,
         ...felder,
@@ -621,15 +620,6 @@ describe('BeitragAnsichtComponent', () => {
       TestBed.resetTestingModule();
       await oeffnen(NEVER, 'b-1', NETZ, einstieg({ vorlaeufig: () => aus() }));
       expect(aussage()).toBeUndefined();
-    });
-
-    it('nach dem Umdrehen einer Kachel steht die Aussage gleich da, und nichts gleitet herein', async () => {
-      const aussage = { id: 'a-1', text: 'Aussage der Kachel' };
-      await oeffnen(NEVER, 'b-1', NETZ, einstieg({ drehungZu: () => ({ aussage }), mitViewTransitions: false }));
-      const seite: HTMLElement = fixture.nativeElement;
-      expect(seite.querySelector('.aussage-link')?.textContent).toContain('Aussage der Kachel');
-      expect(seite.querySelector('.beitrag-ansicht')?.classList).toContain('gedreht');
-      expect(seite.querySelector('.beitrag-ansicht')?.classList).not.toContain('eintritt');
     });
 
     it('der Fokus geht auf die Überschrift der Seite', async () => {

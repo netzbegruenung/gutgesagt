@@ -329,7 +329,12 @@ describe('DatenschutzComponent', () => {
 
       expect(text).toContain('unter „Konto löschen“ oder per Mail an die Adresse oben');
       expect(text).toContain('führen die Löschung unverzüglich, spätestens nach einem Monat, von Hand aus.');
-      expect(text).toContain('Von deinem Antrag bleibt danach nur, an welchem Tag du ihn gestellt hast und an welchem wir gelöscht haben, ohne Bezug zu dir, ein Jahr lang als Nachweis.');
+      expect(text).toContain(
+        'Von deinem Antrag bleibt danach nur, ohne deine Kennung und ein Jahr lang als Nachweis: an welchem Tag du ihn ' +
+          'gestellt hast, an welchem wir gelöscht haben, wie viele Texte wir ganz gelöscht haben und ob deine ' +
+          'Bestätigung galt oder wir die Texte durchgesehen haben.'
+      );
+      expect(text).toContain('ein Jahr lang. Den Nachweis deiner Bestätigung zum Löschantrag löschen wir dann.');
       expect(text).not.toContain('innerhalb eines Monats');
     });
 
@@ -1867,7 +1872,9 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
         'wir deine Kennung, den Beitrag und den Zeitpunkt. Deine Merkliste siehst nur du, und es gibt sie nur mit deiner ' +
         'Einwilligung nach Artikel 9 (siehe „Deine Zustimmung und deine Einwilligung“). Widerrufst du sie, löschen wir ' +
         'die Merkliste; einzelne Beiträge kannst du jederzeit wieder entfernen. Sonst löschen wir einen Eintrag mit ' +
-        'deinem Konto oder wenn der Beitrag endgültig entfernt wird.',
+        'deinem Konto oder wenn der Beitrag endgültig entfernt wird. Wird er beim Widerruf oder bei der Kontolöschung der Person, ' +
+        'die ihn geschrieben hat, ganz gelöscht, bleibt dein Eintrag als „nicht mehr da“ stehen, bis du ' +
+        'ihn entfernst.',
     );
   });
 
@@ -2154,7 +2161,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).toContain(
       'speichern wir zu deiner Kennung nur drei Zahlen: wie oft deine Beiträge insgesamt genutzt waren, wie viele ' +
         'Einwürfe anderer es im Fangkorb gab, als du zuletzt da warst, und wie viel Echo deine Beiträge beim letzten ' +
-        'Besuch hatten. Mit der zweiten',
+        'Besuch hatten. Mit der zweiten kann dir die App am Ziel „Mitschreiben“ zeigen, wie viele Einwürfe seitdem dazugekommen sind.',
     );
     expect(text).not.toContain('nur zwei Zahlen');
   });
@@ -2666,8 +2673,43 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 26. Dezember 2026', () => {
-    expect(stand(seite())).toBe('26. Dezember 2026');
+  it('Stand: 1. Januar 2027', () => {
+    expect(stand(seite())).toBe('1. Januar 2027');
+  });
+
+  it('Löschablauf: Wortlaut der juristischen Kurzprüfung (24.12.2026)', () => {
+    const text = normalisiert(seite().textContent);
+    const texte =
+      'die Texte, die ohne deinen Namen stehen bleiben können: Beiträge, Aussagen, Herkünfte, Sätze und erschienene Übungen, und ';
+
+    expect(text).toContain('Kontolöschung ' + texte + 'du hakst an, was wir ganz löschen.');
+    expect(text).toContain('Vorher siehst du ' + texte + 'wählst, was wir ganz löschen.');
+    expect(text).not.toContain('alle deine Texte');
+    expect(text).toContain('und bis wann wir löschen, und bis zur Löschung deine Bestätigung, und führen die');
+    expect(text).not.toContain('deine Auswahl und Bestätigung');
+    expect(text).toContain('Deshalb zeigen wir dir direkt nach dem Widerruf oder vor dem Antrag auf Kontolöschung die Texte');
+    expect(text).not.toContain('vor dem Widerruf oder der Kontolöschung');
+    expect(text).not.toContain('Vorher kannst du wählen');
+    expect(text).toContain('Nennen auch andere dieselbe Herkunft, bleibt der Link stehen, ohne deine Kennung und deine Notiz.');
+    expect(text).toContain('etwa weil du nach dem Widerruf abbrichst, beim Konto „Ohne Auswahl weiter“ wählst oder uns schreibst');
+    expect(text).toContain(
+      'Ohne deine Bestätigung sehen wir sie selbst durch. Das gilt auch für Beiträge, die du selbst gelöscht hast. ' +
+        'Fällt dir später noch einer auf, schreib uns.'
+    );
+    expect(text).toContain('außer denen, die du anhakst, und, wenn du nichts bestätigst, denen, die dich erkennbar machen');
+    expect(text).toContain(
+      'Bis wir deine Löschung ausgeführt haben, speichern wir dazu zu jedem Text, den du behältst, einen Prüfwert, ' +
+        'damit wir neue oder geänderte Texte erkennen. Bis dein Konto gelöscht ist, behalten wir als Nachweis deiner ' +
+        'letzten Bestätigung (je beim Widerruf und beim Löschantrag) den Zeitpunkt, die Fassung deiner Zustimmung und ' +
+        'wie viele Texte gelöscht oder behalten wurden. Ist die Löschung ausgeführt, halten wir außerdem ein Jahr lang ' +
+        'fest, an welchem Tag das war, wie viele Texte ganz gelöscht wurden und ob deine Bestätigung galt oder wir die ' +
+        'Texte durchgesehen haben, ohne deine Kennung. Nach einem Widerruf kann dieser Tag über den Löschauftrag noch ' +
+        'auf dich hinweisen; beides löschen wir spätestens nach einem Jahr.'
+    );
+    expect(text).toContain(
+      'Müssen wir eine Sicherung einspielen, wiederholen wir zuvor durchgeführte Löschungen, soweit wir sie noch ' +
+        'nachvollziehen können.'
+    );
   });
 
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {
@@ -2888,6 +2930,40 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     );
   });
 
+  it('stille Zeile: der Satz steht auch mit dem Schalter nach_und_nach', () => {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(name === 'haeppchen' || name === 'nach_und_nach') }) },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-fortschritt-zeile"]')).not.toBeNull();
+  });
+
+  it('nach_und_nach: Satz zu „Meine Antworten“ nur mit diesem Schalter (Jura 27.12.2026)', () => {
+    const mit = (schalter: string): HTMLElement => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(name === 'haeppchen' || name === schalter) }) },
+        ],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+    expect(mit('fortschritt_zeile').querySelector('[data-testid="dse-nach-und-nach"]')).toBeNull();
+    const absatz = mit('nach_und_nach').querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain(
+      'Punkte zu sammeln. Zeigt „Meine Antworten“ keine Antwort von dir und spielst du beim Spielgefühl nicht mit, schaut auch diese Seite darin nach, ob du schon geübt hast, und lädt dich nur dann zum Spielgefühl ein. Welche Antwort',
+    );
+  });
+
   it('ohne Spickzettel im Konto: kein Zusatz', () => {
     const seite = seiteMit(true);
     expect(seite.querySelector('[data-testid="dse-haeppchen-geraet-konto"]')).toBeNull();
@@ -3037,10 +3113,13 @@ describe('DatenschutzComponent - Anregungen', () => {
     expect(absatz).not.toContain('Startseite');
   });
 
-  it('mit der einfachen Startseite nennt der Absatz auch sie, nach dem Satz, wer sieht, wer den Post eingestellt hat', () => {
-    expect(text(seiteMit(true, true), 'dse-anregungen')).toContain(
-      '„Gepostet von“ wie am Post selbst. Wer einen solchen Post eingestellt hat, sehen nur Angemeldete. Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform. Steht dein Konto',
-    );
+  it('auch mit der einfachen Startseite nennt der Absatz sie nicht: Sie zeigt keine Anregungen mehr (Startseite ruhiger, 01.01.2027)', () => {
+    const seite = seiteMit(true, true);
+    const absatz = text(seite, 'dse-anregungen');
+
+    expect(absatz).toContain('„Gepostet von“ wie am Post selbst. Wer einen solchen Post eingestellt hat, sehen nur Angemeldete. Steht dein Konto');
+    expect(absatz).not.toContain('Startseite');
+    expect(seite.querySelector('[data-testid="dse-anregungen-startseite"]')).toBeNull();
   });
 });
 

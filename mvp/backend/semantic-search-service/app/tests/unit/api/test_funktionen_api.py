@@ -77,6 +77,7 @@ GEMELDET = {
     "uebung_einreichen",
     "fortschritt_zeile",
     "formular_reiter",
+    "nach_und_nach",
     "themen_gemeinsam",
     "mehr_auswertung",
     # Hinweis zum Einladungslink waehrend der BDK (services/bdk_hinweis.py)
@@ -93,9 +94,15 @@ ALLE_OBERGRENZEN = dict(
 )
 
 
+# Die Startphase des Knopfs "Was hat dich gestört?" endete am 31.12.2026. Diese Tests
+# pruefen die Schalter-Mechanik und halten deshalb den Tag davor fest, statt vom Kalender
+# abzuhaengen; was ab dem Stichtag gilt, prueft test_feedback_gestoert_ab_dem_stichtag_aus.
+VOR_DEM_STICHTAG = date(2026, 12, 30)
+
+
 @pytest.fixture
 def werte():
-    """Eigener Dienst ohne Eintraege."""
+    """Eigener Dienst ohne Eintraege, am Tag vor dem Stichtag von feedback_gestoert."""
     werte = {}
     schalter_service_setzen(
         SchalterService(
@@ -105,7 +112,8 @@ def werte():
             cache_sekunden=0,
         )
     )
-    yield werte
+    with patch("services.feedback_service.heute_utc", return_value=VOR_DEM_STICHTAG):
+        yield werte
     schalter_service_setzen(None)
 
 
@@ -160,9 +168,10 @@ def test_not_aus_false_meldet_aus(werte, name):
 
 
 def test_feedback_gestoert_ab_dem_stichtag_aus(werte):
-    with patch("services.feedback_service.heute_utc", return_value=date(2026, 12, 31)):
-        assert _funktionen()["feedback_gestoert"] is False
-    with patch("services.feedback_service.heute_utc", return_value=date(2026, 12, 30)):
+    for tag in (date(2026, 12, 31), date(2027, 1, 1)):
+        with patch("services.feedback_service.heute_utc", return_value=tag):
+            assert _funktionen()["feedback_gestoert"] is False
+    with patch("services.feedback_service.heute_utc", return_value=VOR_DEM_STICHTAG):
         assert _funktionen()["feedback_gestoert"] is True
 
 

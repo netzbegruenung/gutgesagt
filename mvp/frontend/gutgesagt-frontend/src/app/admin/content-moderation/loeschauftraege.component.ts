@@ -9,6 +9,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Observable, filter } from 'rxjs';
 import { Loeschantrag, Loeschauftrag, LoeschauftragAusgefuehrt, ModerationService } from '../../services/moderation.service';
 import { ZuTunService } from '../../services/zu-tun.service';
+import { AuftragTexteComponent } from './auftrag-texte.component';
 import { kurzeKennung } from './kennung';
 import {
   BestaetigungsDialogComponent,
@@ -17,6 +18,10 @@ import {
 
 /** Kennzeichen des Backends (api/v1/loeschauftraege.py): Stand während der Ausführung geändert. */
 export const STAND_GEAENDERT = 'loeschauftrag_stand_geaendert';
+/** Keine gültige Bestätigung der Person: erst die Texte durchsehen. */
+export const DURCHSICHT_FEHLT = 'loeschauftrag_durchsicht_fehlt';
+
+const DURCHGESEHEN = ' Damit bestätigst du, dass du alle Texte der Person durchgesehen hast.';
 
 
 const AUSFUEHREN_FRAGE: BestaetigungsDialogDaten = {
@@ -60,12 +65,21 @@ const ANTRAG_ZURUECKGEZOGEN_FRAGE: BestaetigungsDialogDaten = {
 @Component({
   selector: 'app-loeschauftraege',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatDialogModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule],
+  imports: [
+    CommonModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    MatSnackBarModule,
+    AuftragTexteComponent,
+  ],
   template: `
     <p class="hinweis">
       Wer die Einwilligung widerruft, bekommt einen Löschauftrag. Binnen {{ fristTage }} Tagen den Löschablauf ausführen:
       Beiträge zeigen dann „ehemalige Person“, eigene Einwürfe werden gelöscht, Sätze an fremden Einwürfen verlieren den
-      Namen. Danach die Texte der Beiträge durchsehen (Löschkonzept, Schritt 3).
+      Namen. Ohne bestätigte Auswahl der Person vorher ihre Texte durchsehen und ganz löschen, was sie erkennbar
+      macht (Löschkonzept, „Durchsicht“).
     </p>
 
     <div *ngIf="auftraege === null" class="laedt" role="status">
@@ -80,7 +94,7 @@ const ANTRAG_ZURUECKGEZOGEN_FRAGE: BestaetigungsDialogDaten = {
       </div>
       <p *ngIf="auftraege.length === 0" class="leer">Keine offenen Löschaufträge.</p>
       <div
-        *ngFor="let a of auftraege"
+        *ngFor="let a of auftraege; trackBy: kennung"
         class="auftrag mat-elevation-z1"
         [class.ueberfaellig]="a.ueberfaellig"
         data-testid="loeschauftrag"
@@ -98,11 +112,17 @@ const ANTRAG_ZURUECKGEZOGEN_FRAGE: BestaetigungsDialogDaten = {
           <mat-icon *ngIf="a.ueberfaellig" aria-hidden="true">warning</mat-icon>
           {{ a.ueberfaellig ? 'Überfällig seit' : 'Frist bis' }} {{ datum(a.frist) }}
         </div>
+        <div class="stand" [class.offen]="!bestaetigt(a)" data-testid="durchsicht-stand">
+          <mat-icon aria-hidden="true">{{ bestaetigt(a) ? 'check_circle' : 'visibility' }}</mat-icon>
+          {{ standText(a) }}
+        </div>
+        <app-auftrag-texte vorgang="auftrag" [id]="a.id" (gesehen)="gesehen.add(a.id)"></app-auftrag-texte>
         <button
           mat-raised-button
           color="warn"
           type="button"
-          [disabled]="ausfuehrend !== null"
+          class="ausfuehren"
+          [disabled]="ausfuehrend !== null || !darfAbschliessen(a)"
           (click)="ausfuehren(a)"
         >
           <ng-container *ngIf="ausfuehrend === a.id; else knopf">
@@ -121,13 +141,13 @@ const ANTRAG_ZURUECKGEZOGEN_FRAGE: BestaetigungsDialogDaten = {
         <h3 id="loeschantraege-titel">Konto löschen</h3>
         <p class="hinweis">
           Wer in der App „Konto löschen“ wählt, steht hier. Binnen {{ antragFristTage }} Tagen den Ablauf im
-          Löschkonzept ausführen (Abschnitt „Ablauf“, mit der Liste gelöschter Konten, vor Schritt 4 die Mail
+          Löschkonzept ausführen (ohne bestätigte Auswahl vorher die Texte durchsehen; Abschnitt „Ablauf“, mit der Liste gelöschter Konten, vor Schritt 4 die Mail
           „Konto ist gelöscht“), dann „Erledigt“. Zieht jemand per Mail zurück: „Zurückgezogen“, dann die Mail löschen.
         </p>
         <p *ngIf="antraegeFehler" class="leer" role="alert">Löschanträge gerade nicht lesbar, neuer Versuch in Kürze …</p>
         <p *ngIf="!antraegeFehler && antraege.length === 0" class="leer">Keine offenen Löschanträge.</p>
         <div
-          *ngFor="let a of antraege"
+          *ngFor="let a of antraege; trackBy: kennung"
           class="auftrag mat-elevation-z1"
           [class.ueberfaellig]="a.ueberfaellig"
           data-testid="loeschantrag"
@@ -141,8 +161,13 @@ const ANTRAG_ZURUECKGEZOGEN_FRAGE: BestaetigungsDialogDaten = {
             <mat-icon *ngIf="a.ueberfaellig" aria-hidden="true">warning</mat-icon>
             {{ a.ueberfaellig ? 'Überfällig seit' : 'Frist bis' }} {{ datum(a.frist) }}
           </div>
+          <div class="stand" [class.offen]="!bestaetigt(a)" data-testid="durchsicht-stand">
+            <mat-icon aria-hidden="true">{{ bestaetigt(a) ? 'check_circle' : 'visibility' }}</mat-icon>
+            {{ standText(a) }}
+          </div>
+          <app-auftrag-texte vorgang="antrag" [id]="a.id" (gesehen)="gesehen.add(a.id)"></app-auftrag-texte>
           <div class="knoepfe">
-            <button mat-stroked-button type="button" [disabled]="erledigend !== null" (click)="erledigt(a)">
+            <button mat-stroked-button type="button" [disabled]="erledigend !== null || !darfAbschliessen(a)" (click)="erledigt(a)">
               <mat-icon>task_alt</mat-icon>
               Erledigt
             </button>
@@ -162,7 +187,11 @@ const ANTRAG_ZURUECKGEZOGEN_FRAGE: BestaetigungsDialogDaten = {
     .laedt.klein { margin: 0 0 8px; font-size: 0.875rem; color: var(--text-leise); }
     .auftrag { padding: 12px 16px; margin-bottom: 12px; display: grid; background: var(--flaeche); gap: 4px; overflow-wrap: anywhere;
                border-left: 4px solid transparent; }
-    .auftrag button { justify-self: start; margin-top: 4px; }
+    .auftrag { grid-template-columns: minmax(0, 1fr); }
+    .auftrag > button, .knoepfe button { justify-self: start; margin-top: 4px; }
+    .stand { display: flex; align-items: flex-start; gap: 4px; }
+    .stand.offen { font-weight: 700; }
+    .stand mat-icon { flex-shrink: 0; }
     .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
     .auftrag.ueberfaellig { border-left-color: var(--fehler); }
     /* Links eckig: sonst biegt sich der Randstrich mit der runden Karte */
@@ -193,6 +222,8 @@ export class LoeschauftraegeComponent implements OnInit {
   erledigend: string | null = null;
   /** Kennung des Auftrags, der gerade ausgeführt wird. */
   ausfuehrend: string | null = null;
+  /** Aufträge und Anträge, deren Texte hier vollständig angezeigt wurden. */
+  readonly gesehen = new Set<string>();
   private readonly destroyRef = inject(DestroyRef);
   private readonly zuTun = inject(ZuTunService);
 
@@ -216,17 +247,44 @@ export class LoeschauftraegeComponent implements OnInit {
     });
   }
 
+  kennung(_: number, eintrag: { id: string }): string {
+    return eintrag.id;
+  }
+
+  /** Die Bestätigung der Person gilt für den jetzigen Stand. */
+  bestaetigt(a: Loeschauftrag | Loeschantrag): boolean {
+    return !!a.bestaetigt_am && !a.neu_seit_bestaetigung;
+  }
+
+  /** Ohne gültige Bestätigung erst, wenn die Texte angesehen wurden. */
+  darfAbschliessen(a: Loeschauftrag | Loeschantrag): boolean {
+    return this.bestaetigt(a) || this.gesehen.has(a.id);
+  }
+
+  standText(a: Loeschauftrag | Loeschantrag): string {
+    const geloescht = a.geloescht ? ` ${anzahl(a.geloescht, 'Text', 'Texte')} ganz gelöscht.` : '';
+    if (!a.bestaetigt_am) {
+      return `Ohne Bestätigung der Person: erst durchsehen.${geloescht}`;
+    }
+    const am = `Bestätigt am ${this.datum(a.bestaetigt_am)}.${geloescht}`;
+    return a.neu_seit_bestaetigung
+      ? `${am} Seitdem ${anzahl(a.neu_seit_bestaetigung, 'Text', 'Texte')} neu oder geändert: erst durchsehen.`
+      : `${am} Keine Durchsicht nötig.`;
+  }
+
   ausfuehren(auftrag: Loeschauftrag): void {
-    if (this.ausfuehrend !== null) {
+    if (this.ausfuehrend !== null || !this.darfAbschliessen(auftrag)) {
       return;
     }
+    const durchgesehen = !this.bestaetigt(auftrag);
+    const frage = durchgesehen ? { ...AUSFUEHREN_FRAGE, text: AUSFUEHREN_FRAGE.text + DURCHGESEHEN } : AUSFUEHREN_FRAGE;
     this.dialog
-      .open(BestaetigungsDialogComponent, { data: AUSFUEHREN_FRAGE, autoFocus: 'dialog' })
+      .open(BestaetigungsDialogComponent, { data: frage, autoFocus: 'dialog' })
       .afterClosed()
       .pipe(filter((ja) => ja === true))
       .subscribe(() => {
         this.ausfuehrend = auftrag.id;
-        this.moderation.loeschauftragAusfuehren(auftrag.id).subscribe({
+        this.moderation.loeschauftragAusfuehren(auftrag.id, durchgesehen).subscribe({
           next: (ergebnis) => {
             this.ausfuehrend = null;
             this.snackBar.open(ergebnisText(ergebnis), 'OK', { duration: 8000 });
@@ -235,7 +293,9 @@ export class LoeschauftraegeComponent implements OnInit {
           error: (fehler) => {
             this.ausfuehrend = null;
             const text =
-              fehler?.status === 409 && fehler?.error?.detail === STAND_GEAENDERT
+              fehler?.error?.detail === DURCHSICHT_FEHLT
+                ? 'Es gibt keine gültige Bestätigung: Bitte erst die Texte durchsehen.'
+                : fehler?.status === 409 && fehler?.error?.detail === STAND_GEAENDERT
                 ? 'Die Person hat währenddessen widerrufen oder neu eingewilligt; der Auftrag bleibt offen. ' +
                   'Bitte erneut ausführen.'
                 : fehler?.status === 409
@@ -251,7 +311,14 @@ export class LoeschauftraegeComponent implements OnInit {
   }
 
   erledigt(antrag: Loeschantrag): void {
-    this.antragVermerken(antrag, ANTRAG_ERLEDIGT_FRAGE, (id) => this.moderation.loeschantragErledigt(id), 'Löschantrag erledigt.');
+    if (!this.darfAbschliessen(antrag)) {
+      return;
+    }
+    const durchgesehen = !this.bestaetigt(antrag);
+    const frage = durchgesehen
+      ? { ...ANTRAG_ERLEDIGT_FRAGE, text: ANTRAG_ERLEDIGT_FRAGE.text + DURCHGESEHEN }
+      : ANTRAG_ERLEDIGT_FRAGE;
+    this.antragVermerken(antrag, frage, (id) => this.moderation.loeschantragErledigt(id, durchgesehen), 'Löschantrag erledigt.');
   }
 
   /** Jura 10.12.2026: Rückzug per Mail, es bleibt nur der Tag ohne Kennung. */
@@ -288,7 +355,9 @@ export class LoeschauftraegeComponent implements OnInit {
           error: (fehler) => {
             this.erledigend = null;
             const text =
-              fehler?.status === 404
+              fehler?.error?.detail === DURCHSICHT_FEHLT
+                ? 'Es gibt keine gültige Bestätigung: Bitte erst die Texte durchsehen.'
+                : fehler?.status === 404
                 ? 'Den Löschantrag gibt es nicht mehr.'
                 : 'Das hat nicht geklappt; der Antrag bleibt. Bitte erneut versuchen.';
             this.snackBar.open(text, 'OK', { duration: 8000 });
