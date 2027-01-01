@@ -63,9 +63,6 @@ h3 a:focus-visible::after {
 }
 
 .blase {
-  padding: 10px 14px;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--primaer-tint);
   line-height: 1.4;
 }
 
@@ -100,12 +97,6 @@ h3 a:focus-visible::after {
   padding-bottom: 14px;
   border-radius: 18px 18px 4px 18px;
   background: var(--blase-antwort);
-}
-
-.nachricht.antwort .blase {
-  padding: 0;
-  border-radius: 0;
-  background: none;
 }
 
 /*

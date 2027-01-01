@@ -224,8 +224,8 @@
 /* ---------- Stufen-Bild V3 „Form zum Ausfuellen“ (Sebastian 17.12.2026) ----------
    Das Feld hat die Form dessen, was entsteht. Leer mit Rand in --feldrand heisst „fehlt noch“
    (3,7:1 auf Weiss, 3,5:1 auf dem Sandgrund, im Dunkeln 3:1; Spec sandgrund.spec.ts), wie die leere Antwort-Blase an der Aussagekarte. Blase in
-   --blase-aussage wie die Aussagen (Text 12,1:1), Links darauf in --akzent-schrift (hell Tanne
-   6,8:1, Klee haette nur 4,2:1). Nie gold: Gold traegt nur die Fund-Karte. */
+   --blase-aussage wie die Aussagen (Text hell 13,0:1), Links darauf in --akzent-schrift (hell Tanne
+   7,3:1, Klee haette nur 4,5:1). Nie gold: Gold traegt nur die Fund-Karte. */
 
 /* Der Satz als Aussage-Blase unter der Fund-Karte */
 .stapel-blase {

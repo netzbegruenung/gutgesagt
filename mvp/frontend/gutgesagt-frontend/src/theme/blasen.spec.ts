@@ -36,8 +36,15 @@ describe('Sprechblasen', () => {
     it(`setzt die Blasen sichtbar von der Karte ab, Schrift bleibt lesbar (${schema})`, () => {
       html.setAttribute('data-theme', schema);
       for (const blase of ['--blase-aussage', '--blase-antwort']) {
+        // 1,15 ist kein WCAG-Wert: Die Blase trennt sich von der Karte auch durch Form und Versatz, im
+        // Kontrastmodus durch den Rand. Bis „Startseite ruhiger, 01.01.2027“ galt 1,3 fuer die dunklere
+        // Aussage-Farbe
         expect(kontrast(blase, '--ebene-1-grund')).withContext(`${blase} gegen Karte`).toBeGreaterThanOrEqual(1.15);
         expect(kontrast('--text', blase)).withContext(`--text auf ${blase}`).toBeGreaterThanOrEqual(4.5);
+        // Sand-Gruende nur zur Kenntnis, ohne Schwelle; --sand-* gibt es nur im Hellen
+        for (const grund of schema === 'light' ? ['--sand-blass', '--sand-warm', '--mulde'] : ['--mulde']) {
+          console.log(`Blasen ${schema}: ${blase} auf ${grund} ${kontrast(blase, grund).toFixed(2)}:1`);
+        }
       }
     });
   }

@@ -115,7 +115,6 @@ export class StartEinfachComponent {
   protected readonly keineSaetze: readonly string[] = [];
   readonly T = T;
   readonly uebenZiel = UEBEN_PFAD;
-  readonly beitragenZiel = ROUTES.CONTRIBUTE;
   readonly anregungenZiel = '/anregungen';
   readonly ergebnisse = ROUTES.RESULT;
   readonly garten = ROUTES.GARTEN;

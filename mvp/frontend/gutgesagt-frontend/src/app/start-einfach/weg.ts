@@ -1,8 +1,8 @@
 /**
  * Das eine Ziel der Finden-Startseite (Schalter `start_einfach`) ohne Angular. Seit der Navigation
  * v1.9.0 ist der Start immer „Finden“: Üben und Mitschreiben haben eigene Orte in der unteren
- * Leiste. Üben zeigt sich nur noch als Knopf der Gruß-Blase (start-einfach.component.ts), das
- * Fundstück wartet unter „Mitschreiben“. Geprüft in weg.spec.ts.
+ * Leiste. Üben zeigt sich auf dem Start nur noch als Zeile der Gruß-Blase, ein wartendes eigenes
+ * Fundstück als die eigene Zeile (start-einfach.component.ts, deins.ts). Geprüft in weg.spec.ts.
  */
 
 /** Die Karte, die den einen gefüllten Knopf mit Ring bekommt. */

@@ -284,7 +284,7 @@ async def get_recent_content(
     Je Eintrag aussage: worauf er antwortet (ID, Text, Themen), dieselbe Wahl wie
     auf der Beitragsseite; ohne Aussage None. Die Karte zeigt sie als "Antwort auf".
 
-    Mit ``gemischt`` (Startseite mit Raster) statt der neuesten ``limit`` eine Auswahl aus
+    Mit ``gemischt`` (einfache Startseite) statt der neuesten ``limit`` eine Auswahl aus
     den neuesten MISCHEN_AUS, in der sich die Themen abwechseln (``themen_streuen``), in
     dieser Reihenfolge. Die neueste Antwort steht weiter vorn.
     """

@@ -26,25 +26,16 @@ export const UEBEN = 'Üben';
 export function uebenSatz(name: string): string {
   return `1 Minute: ${name}`;
 }
-export const UEBEN_LOS = 'Los geht’s';
-export const UEBEN_GESCHAFFT = 'diese Woche geschafft';
 export const ART_NAME: Record<HaeppchenArt, string> = {
   antworten: 'Antworten',
   nachfragen: 'Nachfragen',
   einladen: 'Einladen',
 };
 
-// --- Ziel-Karten je Richtung (Wegweiser, Entwurf 17.12.2026) ---
+// --- Ziel-Karte „Heute im Netz“ ---
 /** Finden mit Konto: unter der Aussage des Tages. */
 export const HEUTE_SATZ = 'Taucht gerade oft auf. Hol dir eine Antwort.';
 export const ANTWORT_HOLEN = 'Antwort holen';
-/** Mitschreiben: das nächste Fundstück aus dem Stapel. */
-export const GEBRAUCHT = 'Hier wirst du gebraucht';
-export const IN_EINEM_SATZ = 'In einem Satz sagen';
-export function fundVon(herkunft: string): string {
-  return `Ein Fundstück von ${herkunft}`;
-}
-export const FUND_BILD = 'Ein Fundstück mit Bild';
 
 // --- Deins: die eine eigene Zeile (Startseite ruhiger, 01.01.2027) ---
 export const DEINS = 'Deins';

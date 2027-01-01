@@ -44,21 +44,6 @@ export function einwurfSatz(e: Einwurf): string {
 }
 
 /**
- * Ein Fundstück aus dem Stapel als kurze Zeile für die Ziel-Karte „Hier wirst du gebraucht“
- * (Wegweiser, Mitschreiben): sein Text in „…“, sonst woher es kommt; es kann auch fremd sein, darum
- * ohne „Dein“.
- */
-export function fundstueckZeile(e: Einwurf): string {
-  const text = [e.content, e.own_draft, ...(e.drafts ?? []).map((d) => d.sentence)].find((t) => t?.trim());
-  if (text) {
-    return `„${T.kurz(text)}“`;
-  }
-  const plattform = plattformAusUrl(e.url);
-  const herkunft = plattform && plattform !== 'web' ? plattformName(plattform) : domainAus(e.url);
-  return herkunft ? T.fundVon(herkunft) : T.FUND_BILD;
-}
-
-/**
  * Kurzform je Art für die eine Zeile; ohne Eintrag erscheint die Art dort nicht. Nur Eigenes:
  * neue Fundstücke und Beiträge anderer sind Arbeit bzw. Bestand, kein Lohn (Reise-Review
  * 14.12.2026, Lücke 2); die Zahl neuer Fundstücke steht weiter am Zähler der Navigation.
