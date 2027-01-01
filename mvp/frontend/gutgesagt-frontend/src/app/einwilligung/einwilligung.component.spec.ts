@@ -78,6 +78,7 @@ describe('EinwilligungComponent', () => {
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     spyOn(router, 'navigateByUrl').and.resolveTo(true);
+    spyOn(router, 'navigate').and.resolveTo(true);
     fixture.detectChanges();
   }
 
@@ -580,7 +581,11 @@ describe('EinwilligungComponent', () => {
       expect(daten.nein).toBe('Abbrechen');
       expect(daten.text).toContain('Bewertungen werden sofort gelöscht');
       expect(daten.text).toContain('sieben Tagen');
+      expect(daten.text).toContain('Danach zeigen wir dir deine Texte, und du wählst, was ganz gelöscht wird.');
+      // Der Widerruf gilt sofort, die Wahl der Texte kommt danach
+      expect(router.navigate).not.toHaveBeenCalled();
       http.expectOne({ method: 'DELETE', url: URL }).flush(null, { status: 204, statusText: 'No Content' });
+      expect(router.navigate).toHaveBeenCalledWith(['/einwilligung/texte'], { queryParams: { anlass: 'widerruf' } });
       standLiefern(stand({ wortlaut: '2026-11-05', widerrufen_am: '2026-11-06T09:30:00Z' }));
     });
 

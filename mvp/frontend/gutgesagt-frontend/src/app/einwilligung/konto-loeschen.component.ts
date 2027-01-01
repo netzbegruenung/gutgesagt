@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { AuthService } from '../auth/auth.service';
+import { Router, RouterLink } from '@angular/router';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import {
   BestaetigungsDialogComponent,
@@ -15,25 +15,27 @@ export const KONTO_LOESCHEN_FRAGE: BestaetigungsDialogDaten = {
   titel: 'Konto löschen?',
   text:
     'Wir löschen dein Konto unverzüglich, spätestens nach einem Monat. Deine Beiträge bleiben, aber ohne deinen Namen. ' +
-    'Du wirst gleich abgemeldet. Macht dich ein Beitrag erkennbar, schreib uns, dann löschen wir ihn ganz.',
+    'Danach wirst du abgemeldet. Macht dich ein Beitrag erkennbar, schreib uns, dann löschen wir ihn ganz. ' +
+    'Vorher zeigen wir dir deine Texte, und du wählst, was ganz gelöscht wird.',
   link: { text: 'Deine Rechte', pfad: '/datenschutz', fragment: 'deine-rechte' },
-  ja: 'Konto löschen',
+  ja: 'Weiter',
   nein: 'Abbrechen',
   warnung: true,
 };
 
-type Zustand = 'laedt' | 'offen' | 'sendet' | 'beantragt' | 'fehler';
+type Zustand = 'laedt' | 'offen' | 'beantragt';
 
 /**
  * „Konto löschen“ auf den Datenschutz-Einstellungen (App-Stores 09.12.2026: Apple 5.1.1(v),
- * Play „Kontolöschung“). Ein Knopf, eine Rückfrage, dann der Löschantrag und die Abmeldung.
+ * Play „Kontolöschung“). Ein Knopf, eine Rückfrage, dann „Was soll ganz weg?“ (eigene-texte), dort
+ * der Löschantrag und die Abmeldung.
  * Die Löschung selbst führt ein Admin nach dem Löschkonzept aus (Glossar „Löschantrag“).
  * Ist schon beantragt, steht statt des Knopfs das Datum und die Frist.
  */
 @Component({
   selector: 'app-konto-loeschen',
   standalone: true,
-  imports: [DatePipe, MatButtonModule, MatDialogModule, MatIconModule],
+  imports: [DatePipe, MatButtonModule, MatDialogModule, MatIconModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="konto-loeschen" [id]="anker" tabindex="-1" aria-labelledby="konto-loeschen-titel" data-testid="konto-loeschen">
@@ -46,10 +48,8 @@ type Zustand = 'laedt' | 'offen' | 'sendet' | 'beantragt' | 'fehler';
               Beantragt am {{ stand()?.beantragt_am | date: 'dd.MM.yyyy' }}. Wir löschen dein Konto spätestens
               bis {{ stand()?.frist | date: 'dd.MM.yyyy' }}. Wenn wir eine bestätigte Adresse von dir haben, schreiben wir dir eine kurze Mail, sobald es erledigt ist.
             </p>
+            <p><a routerLink="/einwilligung/texte" [queryParams]="{ anlass: 'konto' }" data-testid="konto-loeschen-texte">Deine Texte ansehen und einzelne ganz löschen</a></p>
             <p class="konto-loeschen-zurueck">Doch nicht? Schreib an <a [href]="'mailto:' + kontaktMail">{{ kontaktMail }}</a>.</p>
-          }
-          @case ('fehler') {
-            <p class="warnung" role="alert">Das hat nicht geklappt. Bitte versuch es gleich noch einmal.</p>
           }
           @default {
             <p>Deine Beiträge bleiben, aber ohne deinen Namen.</p>
@@ -57,8 +57,7 @@ type Zustand = 'laedt' | 'offen' | 'sendet' | 'beantragt' | 'fehler';
         }
       </div>
       @if (zustand() !== 'beantragt' && zustand() !== 'laedt') {
-        <button mat-stroked-button color="warn" type="button" class="konto-loeschen-knopf"
-                [disabled]="zustand() === 'sendet'" (click)="loeschenKlick()">
+        <button mat-stroked-button color="warn" type="button" class="konto-loeschen-knopf" (click)="loeschenKlick()">
           Konto löschen
         </button>
       }
@@ -108,7 +107,7 @@ type Zustand = 'laedt' | 'offen' | 'sendet' | 'beantragt' | 'fehler';
       .konto-loeschen-zurueck {
         margin-top: 4px;
       }
-      .konto-loeschen-zurueck a {
+      p a {
         color: var(--akzent-schrift);
       }
       p {
@@ -124,7 +123,7 @@ type Zustand = 'laedt' | 'offen' | 'sendet' | 'beantragt' | 'fehler';
 })
 export class KontoLoeschenComponent implements OnInit {
   private readonly konto = inject(KontoLoeschenService);
-  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
 
   readonly anker = KONTO_LOESCHEN_ANKER;
@@ -164,27 +163,15 @@ export class KontoLoeschenComponent implements OnInit {
   }
 
   loeschenKlick(): void {
-    if (this.rueckfrageOffen || this.zustand() === 'sendet' || this.zustand() === 'beantragt') return;
+    if (this.rueckfrageOffen || this.zustand() === 'beantragt') return;
     this.rueckfrageOffen = true;
     this.dialog
       .open(BestaetigungsDialogComponent, { data: KONTO_LOESCHEN_FRAGE, autoFocus: 'dialog' })
       .afterClosed()
       .subscribe((ja) => {
         this.rueckfrageOffen = false;
-        if (ja === true) this.beantragen();
+        if (ja === true) this.router.navigate(['/einwilligung/texte'], { queryParams: { anlass: 'konto' } });
       });
-  }
-
-  private beantragen(): void {
-    this.zustand.set('sendet');
-    this.konto.beantragen().subscribe({
-      next: (stand) => {
-        this.setzen(stand);
-        // Abmelden: Die Sitzung endet hier; was in diesem Browser zur Anmeldung gehört, geht mit
-        this.auth.logout();
-      },
-      error: () => this.zustand.set('fehler'),
-    });
   }
 
   private setzen(stand: LoeschantragStand): void {

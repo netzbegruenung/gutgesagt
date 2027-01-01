@@ -59,6 +59,11 @@ export default defineConfig({
       testMatch: /17-formular-reiter\.spec\.ts/,
     },
     {
+      // Eigene Texte beim Löschen mit gemocktem /api (route.fulfill): ohne Sitzung, 360 und 1280 px im Spec.
+      name: 'eigene-texte',
+      testMatch: /18-eigene-texte\.spec\.ts/,
+    },
+    {
       // Saal (BDK): null 401/404 bei Seitenaufrufen, Schalter aus und an; meldet sich selbst an (README.md).
       name: 'saal',
       testMatch: /saal-ohne-404\.spec\.ts/,
@@ -66,7 +71,7 @@ export default defineConfig({
     },
     {
       name: 'mobil-360',
-      testIgnore: /(stichproben|besucher|fangkorb-desktop|12-ergebnisseite|13-teilen|15-teams|16-teams-stack|17-formular-reiter|saal-ohne-404)\.spec\.ts/,
+      testIgnore: /(stichproben|besucher|fangkorb-desktop|12-ergebnisseite|13-teilen|15-teams|16-teams-stack|17-formular-reiter|18-eigene-texte|saal-ohne-404)\.spec\.ts/,
       dependencies: ['setup'],
       use: {
         ...devices['Pixel 5'],

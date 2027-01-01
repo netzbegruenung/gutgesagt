@@ -161,8 +161,11 @@ class LoeschfristenService:
         uebung_einreichungen: Optional[Any] = None,
         themen_stimmen: Optional[Any] = None,
         haeppchen_tage: Optional[Any] = None,
+        loesch_vermerke: Optional[Any] = None,
         offene_einladungen: Optional[Any] = None,
     ):
+        # Vermerke ohne Person zum Loeschablauf nach ERLEDIGTER_LOESCHAUFTRAG_TAGE
+        self._loesch_vermerke = loesch_vermerke
         # Abgelaufene offene Team-Einladungen (EinladungRepository)
         self._offene_einladungen = offene_einladungen
         # Themenwahlen je Konto nach THEMEN_STIMME_TAGE (Jura 23.12.)
@@ -254,6 +257,12 @@ class LoeschfristenService:
                 "completed Loeschauftraege",
             )
             await self._ueberfaellige_melden()
+        if self._loesch_vermerke is not None:
+            await self._frist_anwenden(
+                self._loesch_vermerke.vermerke_loeschen_vor,
+                heute - timedelta(days=ERLEDIGTER_LOESCHAUFTRAG_TAGE),
+                "Loeschablauf notes",
+            )
         if self._loeschantraege is not None:
             await self._frist_anwenden(
                 self._loeschantraege.erledigte_loeschen_vor,

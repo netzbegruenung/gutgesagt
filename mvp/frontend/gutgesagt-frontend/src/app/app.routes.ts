@@ -424,6 +424,13 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
+        // Eigene Texte vor Widerruf-Ende und Konto-Löschen ("Was soll ganz weg?"), ohne Einwilligung
+        path: 'einwilligung/texte',
+        loadComponent: () => import('./eigene-texte/eigene-texte.component').then(m => m.EigeneTexteComponent),
+        canActivate: [AuthGuard],
+        data: { parent: '/einwilligung' }
+    },
+    {
         // Die Kinder erben das Elternziel: goBack sucht vom tiefsten Snapshot
         // aufwaerts, bis es eines findet.
         path: 'admin',

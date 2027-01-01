@@ -23,8 +23,12 @@ export class KontoLoeschenService {
     return this.http.get<LoeschantragStand>(this.url, { withCredentials: true });
   }
 
-  /** Nur nach der Rückfrage: ohne `bestaetigt` lehnt der Dienst ab. */
-  beantragen(): Observable<LoeschantragStand> {
-    return this.http.post<LoeschantragStand>(this.url, { bestaetigt: true }, { withCredentials: true });
+  /**
+   * Nur nach der Rückfrage: ohne `bestaetigt` lehnt der Dienst ab. `ohneAuswahl`: Die Person hat
+   * „Was soll ganz weg?“ übersprungen, das Team sieht ihre Texte durch.
+   */
+  beantragen(ohneAuswahl = false): Observable<LoeschantragStand> {
+    const body = ohneAuswahl ? { bestaetigt: true, ohne_auswahl: true } : { bestaetigt: true };
+    return this.http.post<LoeschantragStand>(this.url, body, { withCredentials: true });
   }
 }

@@ -3,5 +3,6 @@
 Contact: mailto:gutgesagt@netzbegruenung.de
 Expires: 2027-10-29T23:00:00.000Z
 Policy: https://github.com/netzbegruenung/gutgesagt/blob/main/SECURITY.md
+Acknowledgments: https://github.com/netzbegruenung/gutgesagt/blob/main/SECURITY.md#thanks
 Preferred-Languages: de
 Canonical: https://gutgesagt.netzbegruenung.de/.well-known/security.txt

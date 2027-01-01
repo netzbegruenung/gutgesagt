@@ -46,7 +46,7 @@ export const WIDERRUF_FRAGE: BestaetigungsDialogDaten = {
   text:
     'Deine Bewertungen werden sofort gelöscht. Innerhalb von sieben Tagen werden deine Beiträge, ' +
     'Einwürfe und Sätze von dir gelöst. Danach kannst du nichts mehr beitragen und nichts bewerten, ' +
-    'bis du neu einwilligst.',
+    'bis du neu einwilligst. Danach zeigen wir dir deine Texte, und du wählst, was ganz gelöscht wird.',
   ja: 'Widerrufen',
   nein: 'Abbrechen',
 };
@@ -387,9 +387,11 @@ export class EinwilligungComponent implements OnInit {
     // Eingewilligte zu zeigen.
     this.zustand = this.zustand === 'frage' ? 'sendet' : 'widerruft';
     this.einwilligung.widerrufen().subscribe({
+      // Der Widerruf gilt sofort; die Wahl der Texte kommt danach und darf abgebrochen werden
       next: () => {
         this.laden();
         this.widerrufbar?.neuLaden();
+        this.router.navigate(['/einwilligung/texte'], { queryParams: { anlass: 'widerruf' } });
       },
       error: () => (this.zustand = 'fehler'),
     });
