@@ -66,13 +66,21 @@
   outline-offset: 2px;
 }
 
-/* Der gewählte Knopf ist Sonne bzw. Mond und leuchtet; von ihm geht der Schein aus (23.12.2026) */
+/* Der gewählte Knopf ist Sonne bzw. Mond und leuchtet; von ihm geht der Schein aus (23.12.2026).
+   Wie kräftig, steht in styles/sonne.css (--gg-schein-tag, --gg-schein-nacht). Den Stand zeigt
+   auch ohne Glühen der Rand in --feldrand (3:1 zur Mulde). */
 .knauf {
-  box-shadow: 0 0 0 2px #f0a81c, 0 0 12px 5px rgba(255, 212, 60, 0.8), 0 0 30px 12px rgba(255, 228, 110, 0.45);
+  box-shadow:
+    0 0 0 2px rgb(240 168 28 / var(--gg-schein-tag-weite)),
+    0 0 calc(12px * var(--gg-schein-tag-weite)) calc(5px * var(--gg-schein-tag-weite)) rgb(255 212 60 / calc(0.8 * var(--gg-schein-tag))),
+    0 0 calc(30px * var(--gg-schein-tag-weite)) calc(12px * var(--gg-schein-tag-weite)) rgb(255 228 110 / calc(0.45 * var(--gg-schein-tag)));
 }
 
 .schalter[aria-checked='true'] .knauf {
-  box-shadow: 0 0 0 2px #cfe0ff, 0 0 12px 5px rgba(188, 212, 255, 0.65), 0 0 28px 12px rgba(170, 200, 255, 0.35);
+  box-shadow:
+    0 0 0 2px rgb(207 224 255 / var(--gg-schein-nacht-weite)),
+    0 0 calc(12px * var(--gg-schein-nacht-weite)) calc(5px * var(--gg-schein-nacht-weite)) rgb(188 212 255 / calc(0.65 * var(--gg-schein-nacht))),
+    0 0 calc(28px * var(--gg-schein-nacht-weite)) calc(12px * var(--gg-schein-nacht-weite)) rgb(170 200 255 / calc(0.35 * var(--gg-schein-nacht)));
 }
 
 @media (prefers-reduced-motion: reduce) {
