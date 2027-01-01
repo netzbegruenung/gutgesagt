@@ -195,6 +195,23 @@ class TestZaehlenAusAbrufen:
             ]
         )
 
+    def test_ein_verbogener_host_kopf_aendert_die_gezaehlte_seite_nicht(
+        self, werte, repo
+    ):
+        """Gezaehlt wird der Pfad, den der Router sieht (middleware/pfad.py)."""
+
+        async def abwarten():
+            await asyncio.gather(*list(mw.AUSSTEHEND))
+
+        with TestClient(_seiten_app(repo)) as client:
+            client.get(
+                "/api/v1/content/recent",
+                headers={**ADRESSE, "Host": "example.org/abc?bar="},
+            )
+            client.portal.call(abwarten)
+
+        repo.zaehlen.assert_called_once_with(HEUTE, "start")
+
     def test_nichts_aus_der_adresse_geht_ans_repository(self, werte, repo):
         _abrufen(_seiten_app(repo), ("GET", "/api/v1/content/recent"))
 

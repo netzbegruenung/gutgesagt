@@ -22,6 +22,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from core.config import Settings, settings as standard_settings
 from core.logging import get_logger
+from middleware.pfad import anfrage_pfad
 from repositories.aufrufe_repository import AufrufeRepository, get_aufrufe_repository
 from services import aufrufe_service
 from services.schalter_service import schalter_wirksam
@@ -50,7 +51,7 @@ class AufrufeZaehlenMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         antwort = await call_next(request)
-        seite = aufrufe_service.seite_von(request.method, request.url.path)
+        seite = aufrufe_service.seite_von(request.method, anfrage_pfad(request))
         if seite is None or antwort.status_code >= 400:
             return antwort
         try:

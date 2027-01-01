@@ -30,6 +30,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from core.config import Settings, settings as standard_settings
 from core.logging import log_pseudonym
+from middleware.pfad import anfrage_pfad
 from utils.tagesdeckel import Tagesdeckel, tagesdeckel as standard_deckel
 
 logger = logging.getLogger(__name__)
@@ -61,7 +62,7 @@ def nichts_angelegt(request: Request) -> None:
 
 
 def wird_gezaehlt(request: Request) -> bool:
-    return request.method == "POST" and request.url.path.endswith(GEZAEHLTE_ROUTEN)
+    return request.method == "POST" and anfrage_pfad(request).endswith(GEZAEHLTE_ROUTEN)
 
 
 class TagesdeckelMiddleware(BaseHTTPMiddleware):
