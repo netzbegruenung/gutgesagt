@@ -95,7 +95,8 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
  * spricht eine andere Stimme, bleibt der Knopf gefüllt, nur der Ring fällt weg.
  *
  * Gleich nach der ersten Einwilligung (Schalter nach_und_nach, ErsteBegruessung) steht für diesen
- * einen Besuch ein Begrüßungssatz in der Such-Karte, und unter der Themen-Reihe kommt nichts.
+ * einen Besuch ein Begrüßungssatz in der Such-Karte, und unter der Themen-Reihe kommt nichts. Die
+ * Blase trägt dann keinen Satz, und statt der Aussage des Tages ist die Suche das Ziel (zielSichtbar).
  */
 @Component({
   selector: 'app-start-einfach',
@@ -109,8 +110,10 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
 export class StartEinfachComponent {
   /** Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld (search-view, AUTOFOKUS_MEDIEN). */
   readonly autofokus = input(false);
+  private readonly erste = inject(ErsteBegruessung);
   /** Besuch gleich nach der ersten Einwilligung; beim Aufbau einmal gelesen und festgehalten. */
-  protected readonly begruessung: boolean;
+  protected readonly begruessung = this.erste.anstehend();
+  protected readonly keineSaetze: readonly string[] = [];
   readonly T = T;
   readonly uebenZiel = UEBEN_PFAD;
   readonly beitragenZiel = ROUTES.CONTRIBUTE;
@@ -270,7 +273,7 @@ export class StartEinfachComponent {
    * auf und schöbe die Suche nach unten. Höchstens START_WARTEZEIT_MS (nachAusfall).
    */
   private readonly wartetAufWoche = computed(
-    () => this.angemeldet() === true && this.woche() === undefined && !this.aktionstag() && !this.deins(),
+    () => this.angemeldet() === true && this.woche() === undefined && (this.begruessung || !this.aktionstag()) && !this.deins(),
   );
   /** Dazu die Aussage des Tages (höchstens START_WARTEZEIT_MS): Dann steht das Ziel fest und springt nicht mehr. */
   readonly zielBereit = computed(() => this.bereit() && this.spruch() !== undefined && !this.wartetAufWoche());
@@ -349,13 +352,22 @@ export class StartEinfachComponent {
   });
 
   /**
+   * Das Ziel, wie die Vorlage es zeigt. Beim Begrüßungs-Besuch fällt die Karte mit der Aussage des
+   * Tages weg; an ihrer Stelle ist die Suche das Ziel. Die Wahl selbst (weg.ts) bleibt.
+   */
+  readonly zielSichtbar = computed<Ziel | null>(() => {
+    const ziel = this.ziel();
+    return this.begruessung && (ziel === 'aktion' || ziel === 'heute') ? 'suche' : ziel;
+  });
+
+  /**
    * Üben als Primärknopf der Gruß-Blase, wenn es die nächste Aktion ist (Navigation v1.9.0): mit Konto, das
    * Häppchen der Woche ist noch nicht geschafft, und weder der Aktionstag noch „Deins“ tragen die Blase. Der
    * Knopf ist hell (kein zweites Neongelb neben dem Band der Suche am Handy).
    */
   readonly uebenInBlase = computed(() => {
     const u = this.ueben();
-    const z = this.ziel();
+    const z = this.zielSichtbar();
     return this.angemeldet() === true && !!u && !u.geschafft && z !== null && z !== 'aktion' && z !== 'deins' && !this.schonGesucht() ? u : null;
   });
 
@@ -508,10 +520,8 @@ export class StartEinfachComponent {
   protected readonly sofort: boolean;
 
   constructor() {
-    const erste = inject(ErsteBegruessung);
-    this.begruessung = erste.anstehend();
     if (this.begruessung) {
-      inject(DestroyRef).onDestroy(() => erste.anstehend.set(false));
+      inject(DestroyRef).onDestroy(() => this.erste.anstehend.set(false));
     }
     effect((onCleanup) => {
       if (!this.ringZeigen()) return;

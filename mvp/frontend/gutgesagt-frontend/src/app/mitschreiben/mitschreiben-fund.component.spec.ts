@@ -103,6 +103,9 @@ describe('MitschreibenFundComponent: Schritt „Fund“', () => {
       const titel = block.querySelector('summary h2')!;
       expect(titel.textContent!.trim()).toBe('Direkt verfassen');
       expect(titel.classList).toContain('fund-titel');
+      // Luft für den Fokusrahmen, die Überschrift bleibt in der Flucht
+      const zeilenStil = getComputedStyle(block.querySelector('summary')!);
+      expect([zeilenStil.paddingLeft, zeilenStil.marginLeft]).toEqual(['8px', '-8px']);
       expect(getComputedStyle(titel).fontSize).toBe(getComputedStyle(el.querySelector('#fund-einwerfen-titel')!).fontSize);
       expect(el.querySelectorAll('#fund-verfassen-titel').length).toBe(1);
       expect(Array.from(el.querySelectorAll('h2')).filter((h) => h.textContent!.includes('Direkt verfassen')).length).toBe(1);

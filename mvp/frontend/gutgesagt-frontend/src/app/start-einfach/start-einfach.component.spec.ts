@@ -179,6 +179,38 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       }
     });
 
+    for (const [tag, spruch] of [
+      ['mit „Aussage der Woche“', { spruch: 'Neu im Netz.', antworten: true }],
+      ['am Aktionstag', { spruch: 'Neu im Netz.', antworten: true, anlass_titel: 'Eis am Windrad' }],
+    ] as const) {
+      it(`${tag}: keine Aussage-Karte, die Suche ist das Ziel, Üben bleibt in der Blase`, () => {
+        starten({ ...lage, begruessung: true, spruch$: of(spruch) });
+        const suche = el.querySelector('[data-testid="suche-karte"]')!;
+        expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+        expect(suche.classList).toContain('ziel');
+        expect(suche.classList).toContain('such-band');
+        expect(gefuellt()).toBe(1);
+        expect(el.querySelector('app-start-blase')!.classList).not.toContain('knapp');
+        expect(el.querySelector('[data-testid="ueben-knopf"]')).not.toBeNull();
+      });
+
+      it(`${tag}, ohne Begrüßung: die Aussage-Karte ist das Ziel wie bisher`, () => {
+        starten({ ...lage, spruch$: of(spruch) });
+        expect(el.querySelector('[data-testid="aktion-karte"]')!.classList).toContain('ziel');
+        expect(el.querySelector('[data-testid="suche-karte"]')!.classList).not.toContain('such-band');
+      });
+    }
+
+    it('die Blase begrüßt mit Namen, aber ohne Satz; ohne Merker mit Satz', () => {
+      starten({ ...lage, begruessung: true });
+      expect(text(el, 'app-start-blase')).toContain('Hallo Kim!');
+      expect(el.querySelectorAll('app-start-blase .satz').length).toBe(0);
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      starten(lage);
+      expect(text(el, 'app-start-blase .satz')).toBe('Schön, dass du da bist.');
+    });
+
     it('beim Verlassen setzt sie den Merker zurück: Der nächste Besuch ist wieder voll', () => {
       starten({ ...lage, begruessung: true });
       const merker = TestBed.inject(ErsteBegruessung);
