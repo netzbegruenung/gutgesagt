@@ -97,6 +97,9 @@
                  aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche"
                  (pointerdown)="sucheBeruehrt()" (input)="sucheBeruehrt()">
             <h2 id="suche-titel" class="titel">{{ T.SUCHE }}</h2>
+            @if (begruessung) {
+                <p data-testid="erste-begruessung">{{ T.ERSTE_BEGRUESSUNG }}</p>
+            }
             <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true" [kurzAmHandy]="true"></app-search>
         </section>
 
@@ -140,6 +143,8 @@
             </ul>
         </section>
 
+            <!-- Beim Besuch gleich nach der ersten Einwilligung endet die Seite mit den Themen -->
+            @if (!begruessung) {
             <!-- Ohne Karte darum: Die Sprechblasen sind die eine Ebene. Am Handy nur das erste Gespräch -->
             @if (untenBereit() && (heuteGespraech() || community().length)) {
                 <section id="recent-content" class="community" aria-labelledby="community-titel" data-testid="community">
@@ -216,11 +221,13 @@
                     </section>
                 }
             </app-start-raster>
+            }
         </div>
     </div>
 </div>
 
 <!-- Abschluss: das Netz der Aussage von oben, erst geladen, wenn es fast in Sicht ist -->
+<!-- Beim Begrüßungs-Besuch leer: Ohne Raster gibt es keine Aussage für das Netz -->
 @if (netz(); as aussage) {
     <app-start-netz [aussage]="aussage"/>
 }

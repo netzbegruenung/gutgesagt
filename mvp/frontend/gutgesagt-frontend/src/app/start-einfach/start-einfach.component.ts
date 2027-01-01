@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -38,6 +38,7 @@ import { HauptnavigationComponent } from '../shared/components/hauptnavigation/h
 import { StartBlaseComponent } from './start-blase.component';
 import { StartGemerktComponent } from './start-gemerkt.component';
 import { StartMerker } from './start-merker';
+import { ErsteBegruessung } from '../shared/nach-und-nach';
 import { StartNetzComponent } from './start-netz.component';
 import { Ziel, zielWaehlen } from './weg';
 import { GartenService } from '../garten/garten.service';
@@ -92,6 +93,9 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
  * immer da, ein „×“ gibt es seit 19.12.2026 nicht mehr (Entscheidung Maintainer: die Perlen sind die zentrale
  * Einstellung, wohin man sich bewegt). Nur „Deins“ mit Neuem meldet sich auf der Bühne (Rang `eigenes`);
  * spricht eine andere Stimme, bleibt der Knopf gefüllt, nur der Ring fällt weg.
+ *
+ * Gleich nach der ersten Einwilligung (Schalter nach_und_nach, ErsteBegruessung) steht für diesen
+ * einen Besuch ein Begrüßungssatz in der Such-Karte, und unter der Themen-Reihe kommt nichts.
  */
 @Component({
   selector: 'app-start-einfach',
@@ -105,6 +109,8 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
 export class StartEinfachComponent {
   /** Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld (search-view, AUTOFOKUS_MEDIEN). */
   readonly autofokus = input(false);
+  /** Besuch gleich nach der ersten Einwilligung; beim Aufbau einmal gelesen und festgehalten. */
+  protected readonly begruessung: boolean;
   readonly T = T;
   readonly uebenZiel = UEBEN_PFAD;
   readonly beitragenZiel = ROUTES.CONTRIBUTE;
@@ -502,6 +508,11 @@ export class StartEinfachComponent {
   protected readonly sofort: boolean;
 
   constructor() {
+    const erste = inject(ErsteBegruessung);
+    this.begruessung = erste.anstehend();
+    if (this.begruessung) {
+      inject(DestroyRef).onDestroy(() => erste.anstehend.set(false));
+    }
     effect((onCleanup) => {
       if (!this.ringZeigen()) return;
       const ende = () => this.ringMerker.beenden();

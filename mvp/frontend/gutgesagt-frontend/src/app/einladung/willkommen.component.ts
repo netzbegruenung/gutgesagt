@@ -9,17 +9,18 @@ import { stimme } from '../shared/buehne/buehne.service';
 import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /**
- * Begrüßung nach dem ersten Anmelden (UX-Review 25.11.2026, Vorschlag 5): ein Satz zum Gewinn
- * und ein Hauptknopf zur ersten Suche, statt gleich auf der leeren Startseite zu stehen. Hierher
- * führt einladung-anmelden (Einladung ohne Team) und, mit dem Schalter nach_und_nach, die erste
- * Einwilligung ohne anderes Ziel. Die App fragt vorher wie bisher nach Nutzungsbedingungen und
- * Einwilligung (/willkommen steht nicht unter den Seiten ohne Umleitung) und kommt danach zurück.
- * Suchen geht auch ohne Einwilligung, der Text verspricht deshalb nichts zum Beitragen. Unter dem
- * Knopf stehen die Verhaltensregeln kurz, eine Zeile je Regel, ohne Bestätigungsklick
- * (Entscheidung 14.12.2026, shared/leitbild.ts), zugeklappt hinter ihrer Überschrift (Sebastian
- * 15.12.2026). Der Hauptknopf ist der nächste Schritt und meldet sich deshalb auf der Bühne als
- * Station: Neben ihm schweigen der Neu-Punkt und die leisen Zeichen der Navigation (Bühnenregel
- * #1047, Reise-Review 14.12.2026, Befund 7).
+ * Begrüßung nach dem ersten Anmelden über eine Einladung ohne Team (UX-Review 25.11.2026,
+ * Vorschlag 5): ein Satz zum Gewinn und ein Hauptknopf zur ersten Suche, statt gleich auf
+ * der leeren Startseite zu stehen. Vorschlag 6 (Begrüßung über dem Formular) ist ein
+ * eigener Schritt und hiermit nicht erledigt. einladung-anmelden führt hierher; die App fragt vorher
+ * wie bisher nach Nutzungsbedingungen und Einwilligung (/willkommen steht nicht unter den
+ * Seiten ohne Umleitung) und kommt danach zurück. Suchen geht auch ohne Einwilligung, der
+ * Text verspricht deshalb nichts zum Beitragen. Unter dem Knopf stehen die Verhaltensregeln
+ * kurz, eine Zeile je Regel, ohne Bestätigungsklick (Entscheidung 14.12.2026, shared/leitbild.ts),
+ * zugeklappt hinter ihrer Überschrift (Sebastian 15.12.2026).
+ * Der Hauptknopf ist der nächste Schritt und meldet sich deshalb auf der Bühne als Station: Neben
+ * ihm schweigen der Neu-Punkt und die leisen Zeichen der Navigation „Neu: so geht Beitragen“ (Bühnenregel #1047,
+ * Reise-Review 14.12.2026, Befund 7).
  */
 @Component({
   selector: 'app-willkommen',

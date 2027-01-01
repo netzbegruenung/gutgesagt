@@ -14,10 +14,7 @@ export const ERSTER_SPRUCH = {
    * gesucht haben (Teamlink an Bestehende, „Du bist schon dabei“).
    */
   knopf: 'Antwort suchen',
-  /**
-   * Auf /willkommen: Dort steht, wer gerade ein Konto aus einer Einladung angelegt hat oder, mit
-   * dem Schalter nach_und_nach, zum ersten Mal eingewilligt hat (dessen Konto kann älter sein).
-   */
+  /** Auf /willkommen: Dort steht nur, wer gerade ein Konto aus einer Einladung angelegt hat. */
   knopfNeuesKonto: 'Erste Antwort suchen',
   /** Die Startseite; das Fragment setzt dort den Fokus ins Suchfeld (search-view). */
   ziel: ROUTES.SEARCH,

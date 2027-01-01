@@ -17,7 +17,7 @@ import {
   wortlautErsterSatz,
 } from '../services/art9-einwilligung.service';
 import { ROUTES } from '../shared/constants/app.constants';
-import { NACH_UND_NACH_SCHALTER } from '../shared/nach-und-nach';
+import { ErsteBegruessung, NACH_UND_NACH_SCHALTER } from '../shared/nach-und-nach';
 import { FunktionenService } from '../services/funktionen.service';
 import { EINE_SEITE_TEXTE } from './einwilligung-texte';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
@@ -132,6 +132,7 @@ export class EinwilligungComponent implements OnInit {
   private updateMailEingewilligt = false;
   private readonly updateMailDienst = inject(UpdateMailEinwilligungService);
   private readonly nachUndNach = inject(FunktionenService).an(NACH_UND_NACH_SCHALTER);
+  private readonly begruessung = inject(ErsteBegruessung);
 
   constructor(
     private einwilligung: Art9EinwilligungService,
@@ -406,14 +407,14 @@ export class EinwilligungComponent implements OnInit {
   }
 
   /**
-   * Zurueck, woher die Person kam; nur Pfade innerhalb der App. Mit `willkommen` (erste
-   * Einwilligung, Schalter nach_und_nach) geht es statt zum Start auf die Begrüßung mit dem
-   * einen nächsten Schritt; ein anderes Ziel (Teamlink, Seite zum Mitmachen) bleibt.
+   * Zurueck, woher die Person kam; nur Pfade innerhalb der App. Mit `begruessen` (erste
+   * Einwilligung, Schalter nach_und_nach) begrüßt die Startseite, wenn sie das Ziel ist; bei
+   * einem anderen Ziel (Teamlink, Seite zum Mitmachen) entfällt die Begrüßung.
    */
-  private weiter(ohneHilfe = false, willkommen = false): void {
+  private weiter(ohneHilfe = false, begruessen = false): void {
     let url = this.sicheresZiel() ?? ROUTES.SEARCH;
-    if (willkommen && (url === '/' || url === ROUTES.SEARCH)) {
-      url = ROUTES.WILLKOMMEN;
+    if (begruessen && (url === '/' || url === ROUTES.SEARCH)) {
+      this.begruessung.anstehend.set(true);
     }
     const baum = this.router.parseUrl(url);
     if (ohneHilfe && HILFE_PARAM in baum.queryParams) {

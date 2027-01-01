@@ -30,6 +30,8 @@ import { BuehneService } from '../shared/buehne/buehne.service';
 import { TeamsService } from '../services/teams.service';
 import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 import { AnregungenService } from '../services/anregungen.service';
+import { ErsteBegruessung } from '../shared/nach-und-nach';
+import { ERSTE_BEGRUESSUNG } from './start-einfach-texte';
 import { RundgangService } from '../rundgang/rundgang.service';
 
 function text(el: ParentNode, selektor: string): string {
@@ -65,6 +67,8 @@ interface Lage {
   fragment$?: Observable<string | null>;
   /** Die Sprechblase lief in diesem App-Start noch nicht. */
   blaseNeu?: boolean;
+  /** Gleich nach der ersten Einwilligung (Schalter nach_und_nach). */
+  begruessung?: boolean;
 }
 
 describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', () => {
@@ -112,6 +116,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     });
     // Die Ankunft der Sprechblase prüft start-blase.component.spec.ts
     TestBed.inject(StartBlaseStand).gelaufen = !lage.blaseNeu;
+    TestBed.inject(ErsteBegruessung).anstehend.set(!!lage.begruessung);
     fixture = TestBed.createComponent(StartEinfachComponent);
     fixture.detectChanges();
     fixture.detectChanges();
@@ -143,6 +148,49 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(gefuellt()).toBe(1);
     expect(el.querySelector('[data-testid="deins"]')).toBeNull();
     expect(text(el, '.slogan')).toBe('Nie wieder sprachlos');
+  });
+
+  describe('gleich nach der ersten Einwilligung (Schalter nach_und_nach)', () => {
+    const lage: Lage = {
+      angemeldet: true,
+      name: 'Kim',
+      besuch: { erster_besuch: true },
+      frisch: [{ id: 'b1', title: 'Titel', type: 'commentary', created: '2026-12-30', aussage: { text: 'Eine Aussage.' }, text: 'Eine Antwort.' }],
+    };
+    const unten = ['app-start-gemerkt', 'app-start-raster', 'app-start-netz', '[data-testid="community"]', '[data-testid="beispiele"]'];
+
+    it('ohne Merker kein Satz, und unter den Themen steht alles', () => {
+      starten(lage);
+      expect(el.querySelector('[data-testid="erste-begruessung"]')).toBeNull();
+      expect(el.querySelector('app-start-gemerkt')).not.toBeNull();
+      expect(el.querySelector('app-start-raster')).not.toBeNull();
+      expect(el.querySelector('[data-testid="community"]')).not.toBeNull();
+    });
+
+    it('der Satz steht zwischen Titel und Suchfeld, unter den Themen steht nichts', () => {
+      starten({ ...lage, begruessung: true });
+      const satz = el.querySelector('[data-testid="suche-karte"] [data-testid="erste-begruessung"]')!;
+      expect(satz.textContent!.trim()).toBe(ERSTE_BEGRUESSUNG);
+      expect(satz.previousElementSibling!.id).toBe('suche-titel');
+      expect(satz.nextElementSibling!.tagName).toBe('APP-SEARCH');
+      expect(el.querySelector('[data-testid="themen-reihe"]')).not.toBeNull();
+      for (const selektor of unten) {
+        expect(el.querySelector(selektor)).withContext(selektor).toBeNull();
+      }
+    });
+
+    it('beim Verlassen setzt sie den Merker zurück: Der nächste Besuch ist wieder voll', () => {
+      starten({ ...lage, begruessung: true });
+      const merker = TestBed.inject(ErsteBegruessung);
+      expect(merker.anstehend()).withContext('während des Besuchs').toBeTrue();
+      fixture.destroy();
+      expect(merker.anstehend()).toBeFalse();
+      fixture = TestBed.createComponent(StartEinfachComponent);
+      fixture.detectChanges();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-testid="erste-begruessung"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-start-raster')).not.toBeNull();
+    });
   });
 
   // 16.12.2026: Die lange Beschriftung lief hier bei 360 px aus dem Feld; nur dieser Start nimmt am Handy die kurze

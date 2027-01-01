@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ErsteBegruessung } from '../shared/nach-und-nach';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -550,35 +551,50 @@ describe('EinwilligungComponent', () => {
       return (router.navigateByUrl as jasmine.Spy).calls.mostRecent().args[0] as string;
     }
 
+    const anstehend = () => TestBed.inject(ErsteBegruessung).anstehend();
+
     for (const ziel of [null, '/', '/search']) {
-      it(`führt ohne anderes Ziel (${ziel ?? 'keins'}) auf /willkommen`, () => {
+      it(`bleibt ohne anderes Ziel (${ziel ?? 'keins'}) auf der Startseite und merkt die Begrüßung vor`, () => {
         nachUndNach = true;
-        expect(einwilligen(ziel)).toBe('/willkommen');
+        expect(einwilligen(ziel)).toBe(ziel ?? '/search');
+        expect(anstehend()).toBeTrue();
       });
     }
 
-    it('ohne Schalter wie bisher zum Start', () => {
+    it('merkt die Begrüßung nur im Arbeitsspeicher', () => {
+      nachUndNach = true;
+      const geraet = () => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, history.state]);
+      const vorher = geraet();
+      einwilligen(null);
+      expect(geraet()).toBe(vorher);
+    });
+
+    it('ohne Schalter wie bisher zum Start, ohne Begrüßung', () => {
       expect(einwilligen(null)).toBe('/search');
+      expect(anstehend()).toBeFalse();
     });
 
     for (const ziel of ['/einwerfen', '/einladung', '/search?hilfe=1', '/search#suchfeld', '/?hilfe=1', '/result?searchQuery=x']) {
       it(`behält das Ziel ${ziel}`, () => {
         nachUndNach = true;
         expect(einwilligen(ziel)).toBe(ziel);
+        expect(anstehend()).toBeFalse();
       });
     }
 
     it('kennt die App schon (früher eingewilligt, neuer Wortlaut oder Widerruf): wie bisher', () => {
       nachUndNach = true;
       expect(einwilligen(null, { wortlaut: '2026-01-01' })).toBe('/search');
+      expect(anstehend()).toBeFalse();
     });
 
     it('früher ohne Einwilligung weitergegangen, jetzt eingewilligt (Profilmenü): keine Begrüßung', () => {
       nachUndNach = true;
       expect(einwilligen(null, { ohne_wortlaut: WORTLAUT.kennung })).toBe('/search');
+      expect(anstehend()).toBeFalse();
     });
 
-    it('erste Einwilligung zusammen mit den Nutzungsbedingungen: auch auf /willkommen', async () => {
+    it('erste Einwilligung zusammen mit den Nutzungsbedingungen: auch mit Begrüßung', async () => {
       nachUndNach = true;
       starten(null);
       standLiefern(
@@ -603,7 +619,8 @@ describe('EinwilligungComponent', () => {
         .flush(null, { status: 204, statusText: 'No Content' });
       http.expectOne({ method: 'POST', url: URL }).flush(null, { status: 204, statusText: 'No Content' });
 
-      expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/willkommen');
+      expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/search');
+      expect(anstehend()).toBeTrue();
     });
 
     it('ohne Einwilligung weiter: keine Begrüßung', () => {
@@ -612,6 +629,7 @@ describe('EinwilligungComponent', () => {
       standLiefern(stand());
       knopf('Ohne Einwilligung weiter').click();
       expect(router.navigateByUrl).toHaveBeenCalledWith('/search');
+      expect(anstehend()).toBeFalse();
     });
   });
 
