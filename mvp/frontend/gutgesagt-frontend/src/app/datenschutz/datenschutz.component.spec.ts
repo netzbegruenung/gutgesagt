@@ -2162,7 +2162,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).toContain(
       'speichern wir zu deiner Kennung nur drei Zahlen: wie oft deine Beiträge insgesamt genutzt waren, wie viele ' +
         'Einwürfe anderer es im Fangkorb gab, als du zuletzt da warst, und wie viel Echo deine Beiträge beim letzten ' +
-        'Besuch hatten. Mit der zweiten zeigt dir die App am Ziel „Mitschreiben“, wie viele Einwürfe seitdem dazugekommen sind.',
+        'Besuch hatten. Mit der zweiten kann dir die App am Ziel „Mitschreiben“ zeigen, wie viele Einwürfe seitdem dazugekommen sind.',
     );
     expect(text).not.toContain('nur zwei Zahlen');
   });
