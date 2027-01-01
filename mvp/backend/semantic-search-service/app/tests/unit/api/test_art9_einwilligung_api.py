@@ -764,6 +764,13 @@ GESPERRT = {
 # suchen per POST, ohne Personenbezug, nur fuer Admins, Zuruecknehmen und Melden.
 # Ein neuer schreibender Endpunkt gehoert in GESPERRT (mit Sperre) oder hierher.
 OFFEN = {
+    # Loeschablauf: die eigenen Texte ansehen und loeschen geht immer
+    ("POST", "/api/v1/konto/inhalte/loeschen"),
+    (
+        "POST",
+        "/api/v1/moderation/loeschauftraege/antraege/{antrag_id}/inhalte/loeschen",
+    ),
+    ("POST", "/api/v1/moderation/loeschauftraege/{auftrag_id}/inhalte/loeschen"),
     # Zustimmung zur Sichtbarkeit der Abzeichen (#351): Ein Nein ist Zuruecknehmen,
     # ein Ja zeigt ohne Einwilligung nichts (keine Meilensteine).
     ("PUT", "/api/v1/usage/users/me/abzeichen-sichtbarkeit"),
