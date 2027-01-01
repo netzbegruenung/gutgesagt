@@ -95,26 +95,33 @@ describe('MitschreibenFundComponent: Schritt „Fund“', () => {
       expect(eigeneLaden).not.toHaveBeenCalled();
     });
 
-    it('oben Einwerfen und Themen-Runde, darunter zugeklappt der Rest', () => {
+    it('oben Einwerfen und Themen-Runde, darunter „Direkt verfassen“ zugeklappt, keine Funde', () => {
       const { el, zeile } = bauen({}, true, of(runde(3)), { an: true });
       const block = rest(el)!;
       expect(block.open).toBeFalse();
-      expect(block.querySelector('summary')!.textContent).toContain('Direkt verfassen und deine Funde');
+      // Die Aufklappzeile ist die Überschrift selbst, wie die anderen der Seite
+      const titel = block.querySelector('summary h2')!;
+      expect(titel.textContent!.trim()).toBe('Direkt verfassen');
+      expect(titel.classList).toContain('fund-titel');
+      expect(getComputedStyle(titel).fontSize).toBe(getComputedStyle(el.querySelector('#fund-einwerfen-titel')!).fontSize);
+      expect(el.querySelectorAll('#fund-verfassen-titel').length).toBe(1);
+      expect(Array.from(el.querySelectorAll('h2')).filter((h) => h.textContent!.includes('Direkt verfassen')).length).toBe(1);
+      expect(el.textContent).not.toContain('Direkt verfassen und deine Funde');
       expect(block.querySelector('summary .aufklapp-pfeil')!.getAttribute('aria-hidden')).toBe('true');
       expect(folgt(el.querySelector('[data-testid="fund-einwerfen"]')!, zeile!)).toBeTrue();
       expect(folgt(zeile!, block)).toBeTrue();
       expect(block.contains(zeile!)).toBeFalse();
       expect(block.querySelector('[data-testid="fund-commentary"]')).not.toBeNull();
-      expect(block.querySelector('app-meine-einwuerfe')).not.toBeNull();
-      // „Antwort“ hat darin denselben Abstand wie ohne Aufklappzeile
-      expect(getComputedStyle(block.querySelector('#fund-verfassen-titel + ul')!).marginTop).toBe('0px');
+      expect(block.querySelector('[data-testid="fund-weitere"]')).not.toBeNull();
+      expect(el.querySelector('app-meine-einwuerfe')).toBeNull();
+      expect(el.querySelector('#fund-eigene')).toBeNull();
       // Der Rundgang zeigt auf das Sichtbare
       expect(Array.from(el.querySelectorAll('[data-rundgang="kommentar-schreiben"]'))).toEqual([block]);
     });
 
-    it('die Zusammenfassung öffnet alles mit einem Tipp', () => {
+    it('ein Tipp auf die Überschrift öffnet die Formulare', () => {
       const { el } = bauen({}, false, of(runde(3)), { an: true });
-      rest(el)!.querySelector('summary')!.click();
+      rest(el)!.querySelector<HTMLElement>('summary h2')!.click();
       expect(rest(el)!.open).toBeTrue();
     });
 

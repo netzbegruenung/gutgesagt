@@ -40,9 +40,10 @@ const BESTAND_WARTEN_MS = 4000;
  * `?form=` und `?panel=` der Beitragen-Seite führen weiter direkt ins Formular.
  *
  * Mit dem Schalter nach_und_nach stehen beim ersten Mitschreiben (noch kein eigener Beitrag und
- * kein Fund) nur Einwerfen und die Themen-Runde offen; „Direkt verfassen“ und „Deine Funde“
- * liegen zugeklappt darunter. Bis die Antwort da ist, steht darunter nichts, damit nichts
- * zuklappt, was schon offen war; bei Fehlern steht alles offen.
+ * kein Fund) nur Einwerfen und die Themen-Runde offen; „Direkt verfassen“ liegt zugeklappt
+ * darunter (die Überschrift ist die Aufklappzeile), „Deine Funde“ fehlt, weil dort nichts wäre.
+ * Bis die Antwort da ist, steht darunter nichts, damit nichts zuklappt, was schon offen war; bei
+ * Fehlern steht alles offen.
  *
  * Ob der Schalter gilt, entscheidet sich einmal beim Aufbau der Seite. Ist der Stand der
  * Funktionen dann noch nicht geladen (Direktaufruf, Neuladen), bleibt bei diesem Besuch
@@ -66,10 +67,12 @@ const BESTAND_WARTEN_MS = 4000;
       @if (erstesMal() === true) {
         <ng-container *ngTemplateOutlet="runde"></ng-container>
         <details class="aufklapp rest" data-testid="fund-rest" data-rundgang="kommentar-schreiben">
-          <summary>Direkt verfassen und deine Funde<mat-icon class="aufklapp-pfeil" aria-hidden="true">expand_more</mat-icon></summary>
+          <summary>
+            <h2 id="fund-verfassen-titel" class="fund-titel">Direkt verfassen</h2>
+            <mat-icon class="aufklapp-pfeil" aria-hidden="true">expand_more</mat-icon>
+          </summary>
           <div class="rest-inhalt">
-            <ng-container *ngTemplateOutlet="verfassen"></ng-container>
-            <ng-container *ngTemplateOutlet="funde"></ng-container>
+            <ng-container *ngTemplateOutlet="formen"></ng-container>
           </div>
         </details>
       } @else if (erstesMal() === false) {
@@ -79,34 +82,38 @@ const BESTAND_WARTEN_MS = 4000;
       }
 
       <ng-template #verfassen>
-        <section aria-labelledby="fund-verfassen-titel" [attr.data-rundgang]="erstesMal() ? null : 'kommentar-schreiben'">
+        <section aria-labelledby="fund-verfassen-titel" data-rundgang="kommentar-schreiben">
           <h2 id="fund-verfassen-titel" class="fund-titel">Direkt verfassen</h2>
+          <ng-container *ngTemplateOutlet="formen"></ng-container>
+        </section>
+      </ng-template>
+
+      <ng-template #formen>
+        <ul class="typ-liste">
+          @for (t of haupt; track t.typ) {
+            <ng-container *ngTemplateOutlet="zeile; context: { t: t }"></ng-container>
+          }
+        </ul>
+        <!-- Zustand wird bewusst nicht gemerkt: Jeder Besuch beginnt zugeklappt -->
+        <details class="weitere" data-testid="fund-weitere">
+          <summary>Weitere Formen</summary>
           <ul class="typ-liste">
-            @for (t of haupt; track t.typ) {
+            @for (t of weitere; track t.typ) {
               <ng-container *ngTemplateOutlet="zeile; context: { t: t }"></ng-container>
             }
           </ul>
-          <!-- Zustand wird bewusst nicht gemerkt: Jeder Besuch beginnt zugeklappt -->
-          <details class="weitere" data-testid="fund-weitere">
-            <summary>Weitere Formen</summary>
-            <ul class="typ-liste">
-              @for (t of weitere; track t.typ) {
-                <ng-container *ngTemplateOutlet="zeile; context: { t: t }"></ng-container>
-              }
-            </ul>
-          </details>
-          <ng-template #zeile let-t="t">
-            <li>
-              <a class="typ-zeile" [routerLink]="pfad(t.typ)" [attr.data-testid]="'fund-' + t.typ">
-                <app-zeichen class="typ-icon" [z]="t.icon" />
-                <span class="typ-text">
-                  <span class="typ-titel">{{ label(t.typ) }}</span>
-                  <span class="typ-satz">{{ beschreibung(t.typ) }}</span>
-                </span>
-              </a>
-            </li>
-          </ng-template>
-        </section>
+        </details>
+        <ng-template #zeile let-t="t">
+          <li>
+            <a class="typ-zeile" [routerLink]="pfad(t.typ)" [attr.data-testid]="'fund-' + t.typ">
+              <app-zeichen class="typ-icon" [z]="t.icon" />
+              <span class="typ-text">
+                <span class="typ-titel">{{ label(t.typ) }}</span>
+                <span class="typ-satz">{{ beschreibung(t.typ) }}</span>
+              </span>
+            </a>
+          </li>
+        </ng-template>
       </ng-template>
 
       <ng-template #runde>
@@ -160,8 +167,7 @@ const BESTAND_WARTEN_MS = 4000;
     /* Abstand wie zwischen den Kacheln statt wie zwischen Abschnitten (gap der Seite) */
     .runde { margin-top: calc(var(--spacing-sm, 8px) - var(--spacing-lg, 24px)); }
     /* Nicht .weitere: deren Abstand zur Liste gälte auch für „Antwort“ darin */
-    .rest > summary { font-weight: 600; color: var(--primaer-text); }
-    .rest-inhalt { display: flex; flex-direction: column; gap: var(--spacing-lg, 24px); margin-top: var(--spacing-sm, 8px); }
+    .rest-inhalt { margin-top: var(--spacing-sm, 8px); }
     .typ-satz { color: var(--text-leise); font-size: 14px; }
   `],
 })
