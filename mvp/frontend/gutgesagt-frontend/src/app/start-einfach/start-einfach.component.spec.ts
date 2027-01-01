@@ -48,6 +48,8 @@ interface Lage {
   zuletzt?: boolean;
   /** Diese Woche gibt es kein Häppchen. */
   ohneHaeppchen?: boolean;
+  /** So viele Anregungen liefert die Liste. */
+  anregungen?: number;
   /** Eigene Teams (GET /teams/meine). */
   teams?: object[];
   /** Antwort von /content/recent. */
@@ -107,7 +109,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         } } },
         { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
         { provide: ZuletztGenutztService, useValue: { eintraege: signal(lage.zuletzt ? [{ id: 'z1', tag: '2026-12-12' }] : []) } },
-        { provide: AnregungenService, useValue: { liste: () => of([]) } },
+        { provide: AnregungenService, useValue: { liste: () => of(Array.from({ length: lage.anregungen ?? 0 }, (_, i) => ({ id: `n${i}` }))) } },
         { provide: TeamsService, useValue: { meine: () => of({ teams: lage.teams ?? [], teams_aktiv: true }) } },
         { provide: HAEPPCHEN_GERAET, useValue: true },
         // Den Besuch zählt die Navigation auf jeder Seite (nav-hinweise.service.spec.ts), nicht die Startseite
@@ -157,13 +159,12 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       besuch: { erster_besuch: true },
       frisch: [{ id: 'b1', title: 'Titel', type: 'commentary', created: '2026-12-30', aussage: { text: 'Eine Aussage.' }, text: 'Eine Antwort.' }],
     };
-    const unten = ['app-team-zeile', 'app-start-gemerkt', 'app-start-raster', 'app-start-netz', '[data-testid="community"]', '[data-testid="beispiele"]'];
+    const unten = ['app-team-zeile', 'app-start-gemerkt', 'app-start-netz', '[data-testid="community"]', '[data-testid="beispiele"]', '[data-testid="zu-anregungen"]'];
 
     it('ohne Merker kein Satz, und unter den Themen steht alles', () => {
       starten(lage);
       expect(el.querySelector('[data-testid="erste-begruessung"]')).toBeNull();
       expect(el.querySelector('app-start-gemerkt')).not.toBeNull();
-      expect(el.querySelector('app-start-raster')).not.toBeNull();
       expect(el.querySelector('[data-testid="community"]')).not.toBeNull();
     });
 
@@ -250,13 +251,13 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       starten({ ...eigene, begruessung: true });
       sucheIstZiel();
       expect(el.querySelector('[data-testid="erste-begruessung"]')).not.toBeNull();
-      for (const testid of ['deins', 'deins-blase', 'neues-zeile', 'deins-blase-neues', 'team-zeile']) {
+      for (const testid of ['deins-blase', 'eigene-zeile', 'team-zeile']) {
         expect(el.querySelector(`[data-testid="${testid}"]`)).withContext(testid).toBeNull();
       }
       expect(gefuellt()).toBe(1);
     });
 
-    it('dasselbe Konto ohne Begrüßung zeigt „Deins“ wie bisher', () => {
+    it('dasselbe Konto ohne Begrüßung zeigt das Neue in der Blase', () => {
       starten(eigene);
       expect(el.querySelector('[data-testid="deins-blase"]')).not.toBeNull();
     });
@@ -271,7 +272,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         fixture.detectChanges();
         fixture.detectChanges();
         expect(el.querySelector('[data-testid="erste-begruessung"]')).toBeNull();
-        expect(el.querySelector('app-start-raster')).not.toBeNull();
+        expect(el.querySelector('app-start-gemerkt')).not.toBeNull();
         expect(el.querySelector('#suche')!.getAttribute('aria-describedby')).not.toContain('erste-begruessung');
       });
     }
@@ -303,7 +304,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       fixture.detectChanges();
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('[data-testid="erste-begruessung"]')).toBeNull();
-      expect(fixture.nativeElement.querySelector('app-start-raster')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('app-start-gemerkt')).not.toBeNull();
     });
   });
 
@@ -339,13 +340,16 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   });
 
   // Navigation v1.9.0: Üben ist kein Ziel-Karte mehr, sondern der Primärknopf der Gruß-Blase
-  it('mit Konto und offenem Häppchen: Üben ist der Primärknopf der Gruß-Blase, hell und nicht gelb', () => {
+  it('mit Konto und offenem Häppchen: Üben ist eine Zeile der Gruß-Blase, der einzige gefüllte Knopf bleibt die Suche', () => {
     starten({ angemeldet: true, name: 'Kim', besuch: { erster_besuch: false }, spruch$: of({ spruch: 'Neu im Netz.', antworten: false }) });
     const knopf = el.querySelector('[data-testid="ueben-blase"] [data-testid="ueben-knopf"]')!;
     expect(knopf.getAttribute('href')).toContain('/ueben');
     expect(knopf.getAttribute('href')).toContain('art=antworten');
     expect(knopf.classList).toContain('ueben');
     expect(knopf.textContent).toContain('1 Minute');
+    expect(getComputedStyle(knopf).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(knopf).textDecorationLine).toBe('underline');
+    expect(gefuellt()).toBe(1);
     expect(el.querySelector('[data-testid="ueben-karte"]')).withContext('keine Ziel-Karte mehr').toBeNull();
     expect(el.querySelector('[data-testid="ueben-zeile"]')).withContext('keine Üben-Zeile mehr').toBeNull();
     // Am Handy steht dann die Blase statt der Gruß-Zeile
@@ -353,7 +357,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('.gruss-schmal')).toBeNull();
   });
 
-  it('Üben ist geschafft oder gibt es nicht: kein Knopf in der Blase', () => {
+  it('Üben ist geschafft oder gibt es nicht: keine Zeile in der Blase', () => {
     starten({ angemeldet: true, geuebt: true, besuch: { erster_besuch: false } });
     expect(el.querySelector('[data-testid="ueben-blase"]')).toBeNull();
     fixture.destroy();
@@ -362,13 +366,13 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('[data-testid="ueben-blase"]')).toBeNull();
   });
 
-  it('ohne Konto steht kein Üben-Knopf in der Blase, die Suche bleibt das Ziel', () => {
+  it('ohne Konto steht keine Üben-Zeile in der Blase, die Suche bleibt das Ziel', () => {
     starten();
     expect(el.querySelector('[data-testid="ueben-blase"]')).toBeNull();
     expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
   });
 
-  it('am Aktionstag und mit „Deins“ trägt die Blase nicht Üben', () => {
+  it('am Aktionstag und mit eigener Zeile trägt die Blase nicht Üben', () => {
     starten({ angemeldet: true, besuch: { erster_besuch: false }, spruch$: of(AKTION) });
     expect(el.querySelector('[data-testid="ueben-blase"]')).toBeNull();
     fixture.destroy();
@@ -385,63 +389,76 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('[data-testid="fund-karte"]')).toBeNull();
   });
 
-  it('am Handy trägt die Sprechblase Gruß und „Deins“', () => {
-    starten({ angemeldet: true, name: 'Kim Beispiel', besuch: { erster_besuch: false, neu_oeffentlich_gepostet: 1 } });
-    expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
-    // Entscheidung Maintainer 16.12.2026: keine Gruß-Zeile, die Karte nur ab 900 px, die Blase auch am Handy
-    const blase = el.querySelector('app-start-blase')!;
-    expect(blase.classList).not.toContain('nur-breit');
-    expect(blase.classList).toContain('mit-deins');
-    expect(text(blase, '.slogan')).toBe('Hallo Kim!');
-    expect(el.querySelector('.gruss-schmal')).toBeNull();
-    expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('nur-breit');
-    const inBlase = blase.querySelector('[data-testid="deins-blase"]')!;
-    expect(inBlase.classList).toContain('nur-schmal');
-    expect(text(inBlase, 'h2')).toBe('Deins');
-    expect(inBlase.querySelector('ul')?.getAttribute('role')).toBe('list');
-    expect(inBlase.querySelectorAll('[data-testid="deins-chip"]').length).toBe(1);
-    const chip = inBlase.querySelector('[data-testid="deins-chip"]')!;
-    expect(text(chip, '[aria-hidden="true"]')).toBe('📣 1× gepostet');
-    expect(text(chip, '.visually-hidden')).toBe('Deine Antwort wurde einmal öffentlich gepostet.');
-    const knopf = inBlase.querySelector<HTMLAnchorElement>('[data-testid="deins-blase-knopf"]')!;
-    expect(knopf.textContent).toContain('Deins ansehen');
-    expect(knopf.getAttribute('href')).toBe('/contributions');
-  });
+  // Startseite ruhiger, 01.01.2027: eine Zeile in der Blase statt Zahlen, Fundstück-Satz und Knopf
+  describe('die eine Zeile der Blase', () => {
+    const FUND = [{ id: 'alt', content: 'Lastenräder sind nur was für Reiche.', status: 'open', created_at: '2026-12-01T00:00:00Z' }];
+    const NEUES = { erster_besuch: false, neu_oeffentlich_gepostet: 3, antworten_auf_eigene_aussagen: 1 };
+    const blase = () => el.querySelector('app-start-blase')!;
+    const zeile = () => blase().querySelector<HTMLAnchorElement>('[data-testid="deins-blase-zeile"]')!;
+    const unterDerSuche = () => el.querySelector<HTMLAnchorElement>('[data-testid="eigene-zeile"]')!;
 
-  // Anlass Startseite am Handy (16.12.2026): keine eigene Karte unter der Blase, keine allein umbrechende Zahl
-  it('am Handy steht „Seit deinem letzten Besuch“ als Zeile in der Blase, die Karte nur ab 900 px', () => {
-    starten({
-      angemeldet: true,
-      name: 'Kim Beispiel',
-      besuch: { erster_besuch: false, neu_oeffentlich_gepostet: 1, antworten_auf_eigene_aussagen: 1 },
+    it('Neues: eine unterstrichene Zeile mit den Zahlen, kein Knopf; ab 900 px dieselbe unter der Suche', () => {
+      starten({ angemeldet: true, name: 'Kim Beispiel', einwuerfe: FUND, besuch: NEUES });
+      expect(blase().classList).toContain('mit-zeile');
+      expect(blase().classList).not.toContain('nur-breit');
+      expect(el.querySelector('.gruss-schmal')).toBeNull();
+      expect(blase().querySelectorAll('a').length).toBe(1);
+      expect(zeile().textContent!.replace(/\s+/g, ' ')).toContain('Neu: 1 neue Antwort · 3× gepostet');
+      expect(zeile().getAttribute('href')).toBe('/contributions?tab=aussagen');
+      expect(zeile().closest('section')!.classList).toContain('nur-schmal');
+      expect(unterDerSuche().classList).toContain('nur-breit');
+      expect(unterDerSuche().textContent).toContain('Neu:');
+      expect(el.querySelector('[data-testid="suche-karte"]')!.classList).toContain('such-band');
+      expect(gefuellt()).toBe(1);
+      expect(el.querySelector('[data-testid="ueben-knopf"]')).toBeNull();
     });
-    const zeile = el.querySelector<HTMLAnchorElement>('app-start-blase [data-testid="deins-blase-neues"]')!;
-    expect(zeile.textContent).toContain('Seit deinem letzten Besuch:');
-    expect(zeile.textContent).toContain('1 neue Antwort');
-    const karten = Array.from(el.querySelectorAll('[data-testid="neues-zeile"]'));
-    expect(karten.length).toBe(1);
-    expect(karten[0].classList).toContain('nur-breit');
-  });
 
-  it('nur ein wartendes Fundstück: die Blase nennt es und führt zum Ausformulieren, ohne Zahlen', () => {
-    starten({
-      angemeldet: true,
-      name: 'Kim Beispiel',
-      beitraege: [],
-      einwuerfe: [{ id: 'alt', content: 'Lastenräder sind nur was für Reiche.', status: 'open', created_at: '2026-12-01T00:00:00Z' }],
-      besuch: { erster_besuch: false },
+    it('der Tipp auf das Neue erledigt es; dann rückt „Üben“ nach', () => {
+      starten({ angemeldet: true, name: 'Kim', besuch: NEUES });
+      zeile().click();
+      fixture.detectChanges();
+      expect(blase().querySelector('[data-testid="deins-blase-zeile"]')).toBeNull();
+      expect(blase().querySelector('[data-testid="ueben-knopf"]')).not.toBeNull();
     });
-    const inBlase = el.querySelector('app-start-blase [data-testid="deins-blase"]')!;
-    expect(inBlase.querySelector('[data-testid="deins-chip"]')).toBeNull();
-    expect(text(inBlase, '[data-testid="deins-blase-einwurf"]')).toBe('Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet.');
-    const knopf = inBlase.querySelector('[data-testid="deins-blase-knopf"]')!;
-    expect(knopf.getAttribute('href')).toBe('/destillieren/alt');
-    expect(knopf.textContent?.replace(/\s+/g, ' ').trim()).toBe('Antwort schreiben');
+
+    it('nichts Neues, aber ein offenes Fundstück: Die Zeile nennt es und führt zum Schreiben der Antwort', () => {
+      starten({ angemeldet: true, name: 'Kim', einwuerfe: FUND, besuch: { erster_besuch: false } });
+      expect(zeile().textContent).toContain('Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet.');
+      expect(zeile().getAttribute('href')).toBe('/destillieren/alt');
+      expect(gefuellt()).toBe(1);
+    });
+
+    it('nur die Nutzung der Woche: „Üben“ in der Blase, sonst „Deins ansehen“', () => {
+      const lage: Lage = { angemeldet: true, name: 'Kim', beitraege: [{ id: 'b1', title: 'Tempolimit hilft', nutzung_letzte_7_tage: 3 }], besuch: { erster_besuch: false } };
+      starten(lage);
+      expect(blase().querySelector('[data-testid="ueben-knopf"]')).not.toBeNull();
+      expect(unterDerSuche().textContent).toContain('Deins ansehen');
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      starten({ ...lage, geuebt: true });
+      expect(zeile().textContent).toContain('Deins ansehen');
+      expect(zeile().getAttribute('href')).toBe('/contributions');
+    });
+
+    it('nichts davon: keine Zeile, am Handy nur der Gruß', () => {
+      starten({ angemeldet: true, name: 'Kim', geuebt: true, besuch: { erster_besuch: false } });
+      expect(blase().querySelector('a')).toBeNull();
+      expect(blase().classList).toContain('nur-breit');
+      expect(text(el, '.gruss-schmal .slogan')).toBe('Hallo Kim!');
+      expect(el.querySelector('[data-testid="eigene-zeile"]')).toBeNull();
+    });
+
+    it('wer nach dem Aufbau ins Suchfeld tippt, dem springt die Zeile nicht weg', () => {
+      starten({ angemeldet: true, name: 'Kim', besuch: NEUES });
+      el.querySelector('#suche')!.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      expect(zeile()).not.toBeNull();
+    });
   });
 
   it('ohne Konto trägt die Blase kein „Deins“', () => {
     starten();
-    expect(el.querySelector('app-start-blase')?.classList).not.toContain('mit-deins');
+    expect(el.querySelector('app-start-blase')?.classList).not.toContain('mit-zeile');
     expect(el.querySelector('[data-testid="deins-blase"]')).toBeNull();
   });
 
@@ -521,54 +538,6 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.textContent).not.toMatch(/in Folge|Spickzettel|Saisonziel|Level|Punkte/);
   });
 
-  it('mit Konto: Karte „Deins“ mit Lohn und ältestem offenen Einwurf ist das Ziel', () => {
-    starten({
-      angemeldet: true,
-      zuletzt: true,
-      beitraege: [{ id: 'b1', title: 'Tempolimit hilft', nutzung_letzte_7_tage: 3, usage_count: 5 }],
-      einwuerfe: [
-        { id: 'neu', content: 'Neuer Satz', status: 'open', created_at: new Date().toISOString() },
-        { id: 'alt', content: 'Lastenräder sind nur was für Reiche.', status: 'open', created_at: '2026-12-01T00:00:00Z' },
-      ],
-      besuch: { nutzung_seit_letztem_besuch: 2, neu_oeffentlich_gepostet: 2, antworten_auf_eigene_aussagen: 1, neue_einwuerfe: 6, neue_beitraege: 9, erster_besuch: false },
-    });
-    expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
-    // Wirkung nach außen zuerst (Wirkungs-Echo), dann die Nutzung
-    const lohn = Array.from(el.querySelectorAll('[data-testid="deins-lohn"]')).map((p) => p.textContent?.trim());
-    expect(lohn[0]).toBe('Deine Antwort wurde 2-mal öffentlich gepostet.');
-    expect(lohn[1]).toContain('„Tempolimit hilft“ wurde diese Woche 3-mal genutzt');
-    expect(text(el, '[data-testid="deins-einwurf"]')).toContain('Lastenräder');
-    expect(el.querySelector('[data-testid="deins-knopf"]')?.getAttribute('href')).toBe('/destillieren/alt');
-    // Mit Neuem spricht „Deins“ als Eigenes: Einladungen warten
-    expect(TestBed.inject(BuehneService).frei('app-installieren', 'einladung')).toBeFalse();
-    // Echo und Nutzung stehen schon in „Deins“; Fundstücke und Beiträge anderer sind kein Lohn
-    expect(text(el, '[data-testid="neues-zeile"]')).toContain('Seit deinem letzten Besuch: 1 neue Antwort');
-    expect(text(el, '[data-testid="neues-zeile"]')).not.toMatch(/Fundstück|Beitr|Nutzung|gepostet/);
-    expect(gefuellt()).toBe(1);
-  });
-
-  it('mit Konto nur ein wartender Einwurf: „Deins“ ist das Ziel mit Ring, ohne Ruf auf der Bühne', () => {
-    starten({
-      angemeldet: true,
-      zuletzt: true,
-      beitraege: [],
-      einwuerfe: [{ id: 'alt', content: 'Lastenräder sind nur was für Reiche.', status: 'open', created_at: '2026-12-01T00:00:00Z' }],
-      besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 },
-    });
-    expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
-    expect(el.querySelector('[data-testid="deins-lohn"]')).toBeNull();
-    expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
-    expect(TestBed.inject(BuehneService).frei('app-installieren', 'einladung')).toBeTrue();
-    // Ohne Lohn zeigt „Deins“ keine Nutzung: die Zeile nennt sie
-    expect(text(el, '[data-testid="neues-zeile"]')).toContain('2 Nutzungen');
-  });
-
-  it('mit Konto ohne Eigenes schweigt „Seit deinem letzten Besuch“ ganz, auch bei neuen Fundstücken', () => {
-    starten({ angemeldet: true, zuletzt: true, beitraege: [], einwuerfe: [], besuch: { erster_besuch: false, neue_einwuerfe: 6, neue_beitraege: 9 } });
-    expect(el.querySelector('[data-testid="neues-zeile"]')).toBeNull();
-    expect(el.querySelector('[data-testid="deins"]')).toBeNull();
-  });
-
   it('mit Team der laufenden Saison steht die stille Team-Zeile unter der Suche', () => {
     starten({
       angemeldet: true,
@@ -587,12 +556,15 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('[data-testid="team-zeile"]')).toBeNull();
   });
 
-  it('mit Konto ohne eigene Einwürfe und ohne Wirkung keine Karte „Deins“', () => {
-    starten({ angemeldet: true, beitraege: [{ id: 'b1', title: 'x', nutzung_letzte_7_tage: 0 }], einwuerfe: [] });
-    expect(el.querySelector('[data-testid="deins"]')).toBeNull();
+  it('mit Konto ohne eigene Einwürfe, ohne Wirkung und ohne Neues keine eigene Zeile, auch bei neuen Fundstücken anderer', () => {
+    starten({ angemeldet: true, beitraege: [{ id: 'b1', title: 'x', nutzung_letzte_7_tage: 0 }], einwuerfe: [], besuch: { erster_besuch: false, neue_einwuerfe: 6, neue_beitraege: 9 } });
+    expect(el.querySelector('[data-testid="eigene-zeile"]')).toBeNull();
+    expect(el.querySelector('[data-testid="deins-blase"]')).toBeNull();
   });
 
   const antwort = (id: string) => ({ id, result_type: 'commentary', title: `Titel ${id}`, text: `Antwort ${id}`, aussage: { text: `Aussage ${id}` } });
+  /** Mit Nummer der Aussage: nur dann hat das Netz unten einen Anfang. */
+  const mitId = (id: string) => ({ ...antwort(id), aussage: { id: `x-${id}`, text: `Aussage ${id}` } });
 
   it('Community: Aussage und Antwort als Gespräch, am Handy nur das erste; der Link nennt den Titel', () => {
     starten({ frisch: [antwort('a'), antwort('b'), antwort('c')] });
@@ -611,8 +583,13 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(stil.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
     expect(stil.paddingLeft).toBe('12px');
     expect(g[0].contains(g[0].querySelector('a'))).toBeTrue();
-    // Ist die Suche das Ziel, stehen die Beispiele ganz unten, solange das Raster dünn ist
-    expect(el.querySelector('.inhalt > :last-child [data-testid="beispiele"]')).not.toBeNull();
+    // Zwei ganze Gespräche: keine Beispiele; kein Kopf neben den Blasen
+    expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
+    expect(g[0].querySelector('.wer, app-profilbild-bild')).toBeNull();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten({ frisch: [antwort('a')] });
+    expect(el.querySelector('[data-testid="beispiele"]')).not.toBeNull();
     // Nackte Reihe, keine Karte: Karte heißt „hier tust du etwas“
     expect(el.querySelector('[data-testid="beispiele"]')!.classList).not.toContain('karte');
     // Die Kacheln tragen Grund und Schatten wie die Themen, sonst verschwinden sie auf dem Seitengrund
@@ -630,7 +607,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     const links = el.querySelectorAll<HTMLAnchorElement>('[data-testid="beispiele"] a');
     expect(links.length).toBe(3);
     expect(new URL(links[0].href).searchParams.get('searchQuery')).toContain('Heizung');
-    expect(text(el, '[data-testid="deins-einwurf"]')).toContain('Dein Fundstück von Instagram wartet.');
+    expect(text(el, '[data-testid="eigene-zeile"]')).toContain('Dein Fundstück von Instagram wartet.');
   });
 
   it('keine Beispiele, wenn ein anderes Ziel dran ist und zwei ganze Gespräche da sind', () => {
@@ -638,59 +615,37 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
   });
 
-  it('genug Antworten: Das Raster ersetzt „Zum Ausprobieren“ und wiederholt nichts von oben', () => {
-    starten({ frisch: Array.from('abcdefghijklmn', (id) => antwort(id)) });
-    expect(el.querySelectorAll('.kachel').length).toBe(3);
+  it('unten steht kein Raster und kein Link zur Suche mehr, nur der Weg zu den Anregungen', () => {
+    starten({ frisch: Array.from('abcdefghijklmn', (id) => antwort(id)), anregungen: 1 });
+    expect(el.querySelector('app-start-raster, .kachel, .raster')).toBeNull();
     expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
-    const oben = Array.from(el.querySelectorAll('[data-testid="gespraech"] a')).map((a) => a.getAttribute('href'));
-    const raster = Array.from(el.querySelectorAll('.kachel a')).map((a) => a.getAttribute('href'));
-    expect(oben).toEqual(['/beitrag/a', '/beitrag/b']);
-    expect(raster.filter((h) => oben.includes(h))).toEqual([]);
+    expect(el.textContent).not.toContain('Mehr Antworten über die Suche finden');
+    const link = el.querySelector('[data-testid="zu-anregungen"]')!;
+    expect(link.textContent?.trim()).toBe('Alle Anregungen ansehen');
+    expect(link.getAttribute('href')).toBe('/anregungen');
     expect(gefuellt()).toBe(1);
-  });
-
-  it('auch eine lange, oben gekürzte Aussage steht nicht noch einmal im Raster', () => {
-    const lang = { text: 'Sehr lange Aussage '.repeat(12) };
-    starten({ frisch: [{ ...antwort('a'), aussage: lang }, antwort('b'), { ...antwort('c'), aussage: lang }, ...Array.from('defgh', (id) => antwort(id))] });
-    const raster = Array.from(el.querySelectorAll('.kachel a')).map((a) => a.getAttribute('href'));
-    expect(raster).toContain('/beitrag/d');
-    expect(raster).not.toContain('/beitrag/c');
-  });
-
-  it('sind alle Beispiele schon beantwortet, bleibt keine leere Karte „Zum Ausprobieren“', () => {
-    starten({ frisch: HOT_TAKES.map((h, i) => ({ ...antwort(`h${i}`), aussage: { text: h.aussage } })) });
-    expect(el.querySelector('.raster')).not.toBeNull();
-    expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
-  });
-
-  it('zu späte Beiträge neben der Aussage der Woche: kein Gespräch mehr, aber das Raster', fakeAsync(() => {
-    const spaet = new Subject<object>();
-    starten({ frisch$: spaet, spruch$: of({ spruch: 'Da', antworten: true, anlass_titel: null }) });
-    tick(START_WARTEZEIT_MS);
-    fixture.detectChanges();
-    spaet.next({ results_count: 5, results: Array.from('abcde', (id) => antwort(id)) });
-    fixture.detectChanges();
-    fixture.detectChanges();
-    expect(el.querySelector('[data-testid="gespraech"]')).toBeNull();
-    expect(el.querySelectorAll('.kachel').length).toBe(3);
     fixture.destroy();
-  }));
-
-  it('Die Gespräche wählen nur aus den zehn neuesten, auch wenn die Seite mehr lädt', () => {
-    starten({ frisch: [...Array.from({ length: 10 }, (_, i) => ({ ...antwort(`p${i}`), result_type: 'post' })), antwort('a'), antwort('b')] });
-    expect(el.querySelector('[data-testid="community"]')?.textContent ?? '').not.toContain('Aussage a');
+    TestBed.resetTestingModule();
+    starten({ frisch: [antwort('a')] });
+    expect(el.querySelector('[data-testid="zu-anregungen"]')).toBeNull();
   });
 
-  // Themen-Reihe (Entwurf start-karten V1, 17.12.2026): drei Kacheln, Üben steht nur noch im Wegweiser
-  it('Üben steht nicht mehr im Raster', () => {
-    starten({ frisch: Array.from('abcdefghijk', (id) => antwort(id)) });
-    expect(el.querySelectorAll('.kachel').length).toBe(3);
-    expect(el.querySelector('[data-testid="kachel-ueben"]')).toBeNull();
+  it('das Netz ganz unten steht auch ohne Raster', () => {
+    starten({ frisch: [mitId('a'), mitId('b')] });
+    expect(el.querySelector('app-start-netz')).not.toBeNull();
   });
 
-  it('das Raster steht auch mit Konto da', () => {
-    starten({ angemeldet: true, besuch: { erster_besuch: false }, frisch: Array.from('abcdefghijk', (id) => antwort(id)) });
-    expect(el.querySelectorAll('.kachel').length).toBe(3);
+  it('„Gemerkt“ steht vor den Gesprächen; ohne Konto lässt es keine Lücke', () => {
+    starten({ frisch: [antwort('a')] });
+    const gemerkt = el.querySelector('app-start-gemerkt')!;
+    const community = el.querySelector('[data-testid="community"]')!;
+    expect(gemerkt.compareDocumentPosition(community) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(getComputedStyle(gemerkt).display).toBe('none');
+  });
+
+  it('Alle Beispiele schon beantwortet: keine leere Reihe „Zum Ausprobieren“', () => {
+    starten({ frisch: [{ ...antwort('h'), aussage: undefined }, ...HOT_TAKES.map((h, i) => ({ ...antwort(`h${i}`), result_type: 'post', aussage: { text: h.aussage } }))] });
+    expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
   });
 
   it('„Frisch“ heißt es nur mit einem Beitrag der letzten 7 Tage, sonst „Zuletzt ergänzt“', () => {
@@ -714,8 +669,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   describe('nach einem Ausfall lädt die Seite von selbst nach', () => {
     const AUSFALL = throwError(() => ({ status: 503 }));
 
-    it('Community: Gespräche und Raster erscheinen, danach fragt sie nicht weiter', fakeAsync(() => {
-      const antworten: Observable<object>[] = [AUSFALL, AUSFALL, of({ results: ['a', 'b', 'c', 'd', 'e'].map(antwort) })];
+    it('Community: Gespräche erscheinen, danach fragt sie nicht weiter', fakeAsync(() => {
+      const antworten: Observable<object>[] = [AUSFALL, AUSFALL, of({ results: ['a', 'b', 'c', 'd', 'e'].map(mitId) })];
       let abrufe = 0;
       // Wie übers Netz: Die Antwort kommt erst nach dem Aufbau der Seite
       starten({ frisch$: defer(() => { const antwort$ = antworten[abrufe++]; return timer(1).pipe(switchMap(() => antwort$)); }) });
@@ -731,8 +686,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       tick();
       fixture.detectChanges();
       expect(el.querySelectorAll('[data-testid="gespraech"]').length).toBe(2);
-      // Das Raster darunter füllt sich mit, ohne die zwei Gespräche
-      expect(el.querySelectorAll('app-start-raster .kachel').length).toBeGreaterThanOrEqual(3);
+      expect(el.querySelector('app-start-netz')).not.toBeNull();
 
       tick(WIEDERHOLUNG_MS[4] * 1.3);
       expect(abrufe).toBe(3);
@@ -740,27 +694,29 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       discardPeriodicTasks();
     }));
 
-    it('„Deins“ erscheint unter der Suche, nicht über dem Feld, in das schon jemand tippt', fakeAsync(() => {
+    it('das Eigene erscheint unter der Suche, nicht über dem Feld, in das schon jemand tippt', fakeAsync(() => {
       const eigene = [{ id: 'b1', title: 'Wärmepumpe', nutzung_letzte_7_tage: 3 }];
       const antworten: Observable<object>[] = [AUSFALL, of({ results: eigene })];
       let abrufe = 0;
-      starten({ angemeldet: true, besuch: { erster_besuch: false }, eigene$: defer(() => antworten[abrufe++]) });
+      starten({ angemeldet: true, geuebt: true, besuch: { erster_besuch: false }, eigene$: defer(() => antworten[abrufe++]) });
       expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
-      expect(el.querySelector('[data-testid="deins"]')).toBeNull();
+      expect(el.querySelector('[data-testid="eigene-zeile"]')).toBeNull();
 
       tick(WIEDERHOLUNG_MS[0] * 1.3);
       fixture.detectChanges();
 
-      const deins = el.querySelector('[data-testid="deins"]')!;
+      const deins = el.querySelector('[data-testid="eigene-zeile"]')!;
       const suche = el.querySelector('[data-testid="suche-karte"]')!;
-      expect(text(deins, '[data-testid="deins-lohn"]')).toContain('Wärmepumpe');
+      expect(text(deins, '.eigen-text')).toBe('Deins ansehen');
+      expect(el.querySelector('[data-testid="deins-blase"]')).toBeNull();
+      expect(deins.classList).not.toContain('nur-breit');
       expect(suche.classList).toContain('ziel');
       expect(suche.compareDocumentPosition(deins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       fixture.destroy();
       discardPeriodicTasks();
     }));
 
-    it('Häppchen der Woche: kommt es nach, schiebt sich kein Üben-Knopf in die Blase, die Suche bleibt, wo sie ist', fakeAsync(() => {
+    it('Häppchen der Woche: kommt es nach, schiebt sich keine Üben-Zeile in die Blase, die Suche bleibt, wo sie ist', fakeAsync(() => {
       const antworten: Observable<object>[] = [AUSFALL, of(woche())];
       let abrufe = 0;
       starten({ angemeldet: true, besuch: { erster_besuch: false }, frisch: [antwort('a')], woche$: defer(() => antworten[abrufe++]) });
@@ -797,8 +753,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       discardPeriodicTasks();
     }));
 
-    it('Besuch: kommt die Antwort erst nach der Wartezeit, steht „Deins“ mit ihr unter der Suche', fakeAsync(() => {
-      starten({ angemeldet: true, beitraege: [{ id: 'b1', title: 'Wärmepumpe', nutzung_letzte_7_tage: 3 }] });
+    it('Besuch: kommt die Antwort erst nach der Wartezeit, steht das Eigene mit ihr unter der Suche', fakeAsync(() => {
+      starten({ angemeldet: true, geuebt: true, beitraege: [{ id: 'b1', title: 'Wärmepumpe', nutzung_letzte_7_tage: 3 }] });
       tick(START_WARTEZEIT_MS);
       fixture.detectChanges();
       expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
@@ -806,9 +762,9 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       TestBed.inject(UsageTrackingService).besuchStand$.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false, neu_oeffentlich_gepostet: 2 } as BesuchResponse);
       fixture.detectChanges();
 
-      const deins = el.querySelector('[data-testid="deins"]')!;
+      const deins = el.querySelector('[data-testid="eigene-zeile"]')!;
       const suche = el.querySelector('[data-testid="suche-karte"]')!;
-      expect(text(deins, '[data-testid="deins-lohn"]')).toContain('2-mal öffentlich gepostet');
+      expect(text(deins, '.eigen-text')).toBe('Neu: 2× gepostet');
       expect(suche.classList).toContain('ziel');
       expect(suche.compareDocumentPosition(deins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       fixture.destroy();
@@ -875,22 +831,18 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(g[0].classList).not.toContain('nur-breit');
   });
 
-  it('Aktionstag mit Konto: „Deins“ und „Seit deinem letzten Besuch“ stehen leise unter der Suche', () => {
+  it('Aktionstag mit Konto: das Eigene steht als eine leise Zeile unter der Suche', () => {
     starten({
       angemeldet: true,
-      zuletzt: true,
       einwuerfe: [{ id: 'alt', content: 'Lastenräder', status: 'open', created_at: '2026-12-01T00:00:00Z' }],
       besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 },
       spruch$: of(AKTION),
     });
-    const reihe = Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
-    expect(reihe.slice(0, 4)).toEqual(['aktion-karte', 'suche-karte', 'deins', 'neues-zeile']);
-    expect(el.querySelectorAll('[data-testid="neues-zeile"]').length).toBe(1);
-    expect(el.querySelector('[data-testid="deins"]')?.classList).not.toContain('ziel');
-    // Nicht das Ziel: „Deins“ bleibt Karte, die Blase am Handy aus
+    const reihe = Array.from(el.querySelectorAll('.inhalt .karte')).map((k) => k.getAttribute('data-testid'));
+    expect(reihe.slice(0, 3)).toEqual(['aktion-karte', 'suche-karte', 'eigene-zeile']);
     expect(el.querySelector('app-start-blase')?.classList).toContain('nur-breit');
     expect(el.querySelector('[data-testid="deins-blase"]')).toBeNull();
-    expect(el.querySelector('[data-testid="deins"]')?.classList).not.toContain('nur-breit');
+    expect(el.querySelector('[data-testid="eigene-zeile"]')?.classList).not.toContain('nur-breit');
     expect(gefuellt()).toBe(1);
   });
 
@@ -937,19 +889,20 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('[data-testid="heute-im-netz"]')).not.toBeNull();
   });
 
-  it('wer vor den eigenen Daten schon tippt, bekommt keine Karte mehr darüber; „Deins“ steht dann unter der Suche', () => {
+  it('wer vor den eigenen Daten schon tippt, bekommt keine Karte mehr darüber; das Eigene steht dann unter der Suche', () => {
     const eigene = new Subject<object>();
     starten({ angemeldet: true, zuletzt: true, eigene$: eigene, einwuerfe: [{ id: 'alt', content: 'Lastenräder', status: 'open', created_at: '2026-12-01T00:00:00Z' }], besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 }, spruch$: of(AKTION) });
     expect(el.querySelector('[data-testid="suche-karte"]')?.classList).not.toContain('knapp');
     el.querySelector('#suche')!.dispatchEvent(new Event('input', { bubbles: true }));
     eigene.next({ results: [], results_count: 0, total_records_count: 0 });
     fixture.detectChanges();
-    const reihe = Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
-    expect(reihe.slice(0, 3)).toEqual(['suche-karte', 'deins', 'neues-zeile']);
+    const reihe = Array.from(el.querySelectorAll('.inhalt .karte')).map((k) => k.getAttribute('data-testid'));
+    expect(reihe.slice(0, 2)).toEqual(['suche-karte', 'eigene-zeile']);
+    expect(el.querySelector('[data-testid="deins-blase"]')).toBeNull();
     expect(gefuellt()).toBe(1);
   });
 
-  it('mit Konto wartet die Blase auf das Häppchen, der Üben-Knopf springt nicht dazu', fakeAsync(() => {
+  it('mit Konto wartet die Blase auf das Häppchen, die Üben-Zeile springt nicht dazu', fakeAsync(() => {
     const laedt = new Subject<object>();
     const lage: Lage = { angemeldet: true, besuch: { erster_besuch: false }, spruch$: of({ spruch: 'Neu im Netz.', antworten: false }) };
     starten({ ...lage, woche$: laedt });
@@ -1020,7 +973,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     };
     const suche = () => el.querySelector<HTMLElement>('[data-testid="suche-karte"]')!;
     const wartet = () => getComputedStyle(suche()).opacity === '0';
-    const reihe = () => Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
+    const reihe = () => Array.from(el.querySelectorAll('.inhalt .karte')).map((k) => k.getAttribute('data-testid'));
+    const oben = () => el.querySelector('[data-testid="deins-blase-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
     const zurueck = () => {
       fixture.destroy();
       fixture = TestBed.createComponent(StartEinfachComponent);
@@ -1030,25 +984,25 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     };
     const eigeneDa = { results: DEINS.beitraege!, results_count: 1, total_records_count: 1 };
 
-    it('mit Konto hält die Suchkarte nur ihren Platz, bis das Ziel feststeht', () => {
+    it('mit Konto hält die Suchkarte nur ihren Platz, bis alles feststeht', () => {
       const eigene = new Subject<object>();
       starten({ ...DEINS, eigene$: eigene });
       expect(wartet()).toBeTrue();
       eigene.next(eigeneDa);
       fixture.detectChanges();
       expect(wartet()).toBeFalse();
-      expect(reihe()[0]).toBe('deins');
+      expect(oben()).toContain('Neu: 2 Nutzungen');
     });
 
     it('oben erscheint alles zusammen: Die Sprechblase wartet mit der Suche, und nichts steht vorher darunter', () => {
       const spruch = new Subject<object | null>();
       starten({ ...DEINS, spruch$: spruch, frisch: [antwort('a')] });
       const blase = () => el.querySelector('app-start-blase')!.classList.contains('wartet');
-      expect([blase(), wartet(), !!el.querySelector('[data-testid="deins"], [data-testid="community"]')]).toEqual([true, true, false]);
+      expect([blase(), wartet(), !!el.querySelector('[data-testid="eigene-zeile"], [data-testid="community"]')]).toEqual([true, true, false]);
       spruch.next(null);
       fixture.detectChanges();
       expect([blase(), wartet()]).toEqual([false, false]);
-      expect(reihe()[0]).toBe('deins');
+      expect(oben()).toContain('Neu:');
       expect(el.querySelector('[data-testid="community"]')).not.toBeNull();
     });
 
@@ -1056,7 +1010,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       const antworten: Observable<object>[] = [new Subject<object>(), NEVER];
       const erste = antworten[0] as Subject<object>;
       starten({ ...DEINS, eigene$: defer(() => antworten.shift()!) });
-      const blende = () => getComputedStyle(el.querySelector('[data-testid="deins"]')!).animationDuration;
+      const blende = () => getComputedStyle(el.querySelector('[data-testid="eigene-zeile"]')!).animationDuration;
       erste.next(eigeneDa);
       fixture.detectChanges();
       const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1064,11 +1018,11 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       zurueck();
       expect(antworten.length).toBe(0);
       expect(wartet()).toBeFalse();
-      expect(reihe()[0]).toBe('deins');
+      expect(oben()).toContain('Neu:');
       expect(blende()).toBe('0s');
     });
 
-    it('steht das Ziel nach START_WARTEZEIT_MS noch nicht fest, ist es die Suche und bleibt oben', fakeAsync(() => {
+    it('steht das Ziel nach START_WARTEZEIT_MS noch nicht fest, bleibt die Suche oben, das Eigene steht darunter', fakeAsync(() => {
       const eigene = new Subject<object>();
       starten({ ...DEINS, eigene$: eigene });
       tick(START_WARTEZEIT_MS);
@@ -1077,7 +1031,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       expect(suche().classList).toContain('ziel');
       eigene.next(eigeneDa);
       fixture.detectChanges();
-      expect(reihe().slice(0, 2)).toEqual(['suche-karte', 'deins']);
+      expect(reihe().slice(0, 2)).toEqual(['suche-karte', 'eigene-zeile']);
+      expect(oben()).toBeNull();
       expect(gefuellt()).toBe(1);
       fixture.destroy();
     }));
@@ -1087,8 +1042,24 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       expect(wartet()).toBeTrue();
       tick(START_WARTEZEIT_MS);
       fixture.detectChanges();
-      expect(reihe().slice(0, 2)).toEqual(['suche-karte', 'deins']);
+      expect(reihe().slice(0, 2)).toEqual(['suche-karte', 'eigene-zeile']);
+      expect(oben()).toBeNull();
       fixture.destroy();
+    }));
+
+    it('kommt Eigenes erst, als die Blase schon „Üben“ zeigt, bleibt die Zeile, und das Eigene steht unter der Suche', fakeAsync(() => {
+      const antworten: Observable<object>[] = [throwError(() => ({ status: 503 })), of({ results: DEINS.beitraege! })];
+      let abrufe = 0;
+      starten({ angemeldet: true, besuch: { erster_besuch: false }, eigene$: defer(() => antworten[abrufe++]) });
+      expect(el.querySelector('[data-testid="ueben-knopf"]')).not.toBeNull();
+      tick(WIEDERHOLUNG_MS[0] * 1.3);
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="ueben-knopf"]')).not.toBeNull();
+      expect(oben()).toBeNull();
+      expect(el.querySelector('[data-testid="eigene-zeile"]')?.classList).not.toContain('nur-breit');
+      fixture.destroy();
+      discardPeriodicTasks();
+      flush();
     }));
 
     it('zu spät da: die Begrüßung steht trotzdem', fakeAsync(() => {
@@ -1136,7 +1107,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       fixture.destroy();
     }));
 
-    it('mit Konto warten die Gespräche auf das Häppchen der Woche, damit der Üben-Knopf nichts verschiebt', () => {
+    it('mit Konto warten die Gespräche auf das Häppchen der Woche, damit die Üben-Zeile nichts verschiebt', () => {
       const laedt = new Subject<object>();
       starten({ angemeldet: true, besuch: { erster_besuch: false }, woche$: laedt, frisch: [antwort('a')] });
       expect(el.querySelector('[data-testid="community"]')).toBeNull();
@@ -1146,7 +1117,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       expect(el.querySelector('[data-testid="community"]')).not.toBeNull();
       fixture.destroy();
       TestBed.resetTestingModule();
-      // Ohne Konto gibt es den Knopf nicht: nichts wartet
+      // Ohne Konto gibt es die Zeile nicht: nichts wartet
       starten({ woche$: NEVER, frisch: [antwort('a')] });
       expect(el.querySelector('[data-testid="community"]')).not.toBeNull();
     });
@@ -1199,32 +1170,21 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       expect(el.querySelector('[data-testid="heute-im-netz"]')).not.toBeNull();
     });
 
-    it('nach „Ansehen“ steht „Deins“ in diesem App-Start unter der Suche, sie ist das Ziel', () => {
+    it('nach dem Tipp auf das Neue ist es auch bei der Rückkehr erledigt; ein anderes Konto sieht es wieder', () => {
       const speicher = JSON.stringify(localStorage);
       starten(DEINS);
-      expect(reihe()[0]).toBe('deins');
-      el.querySelector<HTMLElement>('[data-testid="deins-knopf"]')!.click();
+      el.querySelector<HTMLElement>('[data-testid="deins-blase-zeile"]')!.click();
       fixture.detectChanges();
-      expect(reihe()[0]).withContext('bis zum Verlassen der Seite').toBe('deins');
       zurueck();
-      expect(reihe().slice(0, 2)).toEqual(['suche-karte', 'deins']);
-      expect(suche().classList).toContain('ziel');
-      expect(gefuellt()).toBe(1);
+      expect(oben()).toBeNull();
+      expect(el.querySelector('[data-testid="ueben-knopf"]')).not.toBeNull();
+      expect(text(el, '[data-testid="eigene-zeile"]')).toContain('Deins ansehen');
       expect(JSON.stringify(localStorage)).toBe(speicher);
-      // Unter der Suche ist „Deins“ wieder Karte; oben trägt die Blase am Handy Üben, die nächste Aktion
-      expect(el.querySelector('[data-testid="deins-blase"]')).toBeNull();
-      expect(el.querySelector('[data-testid="ueben-blase"]')).not.toBeNull();
-      expect(el.querySelector('.gruss-schmal')).toBeNull();
-    });
-
-    it('mit einem anderen Konto steht „Deins“ wieder oben, auch ohne Neuladen', () => {
-      starten(DEINS);
-      el.querySelector<HTMLElement>('[data-testid="deins-knopf"]')!.click();
       const konto = TestBed.inject(AuthService).userInfo$ as BehaviorSubject<UserInfo | null>;
       fixture.destroy();
       konto.next({ isAuthenticated: true, userId: 'robin', userName: null, claims: null });
       zurueck();
-      expect(reihe()[0]).toBe('deins');
+      expect(oben()).toContain('Neu:');
     });
 
     it('blieb der Besuch ohne Antwort, wartet die Rückkehr nicht noch einmal darauf', fakeAsync(() => {
@@ -1234,26 +1194,16 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       tick(0);
       fixture.detectChanges();
       expect(wartet()).toBeFalse();
-      expect(reihe()[0]).toBe('deins');
+      expect(text(el, '[data-testid="eigene-zeile"]')).toContain('Deins ansehen');
       fixture.destroy();
       flush();
     }));
 
-    it('zu spät da: „Deins“ steht unter der Suche', fakeAsync(() => {
-      const eigene = new Subject<object>();
-      starten({ ...DEINS, eigene$: eigene, beitraege: [] });
-      tick(START_WARTEZEIT_MS);
-      eigene.next(eigeneDa);
-      fixture.detectChanges();
-      expect(el.querySelector('[data-testid="deins"]')).not.toBeNull();
-      fixture.destroy();
-    }));
-
-    it('am Aktionstag bleibt die Aussage des Tages das Ziel, auch nach „Ansehen“', () => {
+    it('am Aktionstag bleibt die Aussage des Tages das Ziel, auch nach dem Tipp auf das Neue', () => {
       starten({ ...DEINS, spruch$: of(AKTION) });
-      el.querySelector<HTMLElement>('[data-testid="deins-knopf"]')!.click();
+      el.querySelector<HTMLElement>('[data-testid="eigene-zeile"]')!.click();
       zurueck();
-      expect(reihe().slice(0, 3)).toEqual(['aktion-karte', 'suche-karte', 'deins']);
+      expect(reihe().slice(0, 3)).toEqual(['aktion-karte', 'suche-karte', 'eigene-zeile']);
     });
   });
 
@@ -1321,11 +1271,11 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(text(el, '[data-testid="heute-im-netz"] a')).toBe('Antwort beitragen: Neu›');
   });
 
-  it('die Ziel-Karte ist ab 900 px die erste, „Seit deinem letzten Besuch“ steht dort unter der Suche', () => {
+  it('ab 900 px steht die Suche zuerst, das Eigene in der Reihe darunter neben dem Team', () => {
     starten({ angemeldet: true, besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 } });
-    const breit = Array.from(el.querySelectorAll('.inhalt > .karte:not(.nur-schmal)'));
-    expect(breit[0].classList).toContain('ziel');
-    expect(breit.map((k) => k.getAttribute('data-testid')).slice(0, 2)).toEqual(['neues-zeile', 'suche-karte']);
+    const breit = Array.from(el.querySelectorAll('.inhalt .karte:not(.nur-schmal)'));
+    expect(breit.map((k) => k.getAttribute('data-testid')).slice(0, 2)).toEqual(['suche-karte', 'eigene-zeile']);
+    expect(el.querySelector('.eigene-reihe > app-team-zeile')).not.toBeNull();
   });
 
   it('solange das Konto offen ist, hält die Begrüßung nur ihren Platz', () => {

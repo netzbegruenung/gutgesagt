@@ -12,9 +12,6 @@ export const FUND_ZUERST = 'fundZuerst';
 /** Wohin der Pfeil faellt, wenn eine Route kein Elternziel nennt. */
 const STANDARD_ZIEL = '/search';
 
-/** `info` der Navigation ueber den Zurueck-Pfeil: So unterscheidet der Uebergang ihn von einem Link (netz/uebergang.ts). */
-export const PFEIL_ZURUECK = 'pfeil-zurueck';
-
 @Injectable({
   providedIn: 'root'
 })
@@ -119,10 +116,10 @@ export class NavigationService {
 
       const ziel = this.elternZiel();
       if (Array.isArray(ziel)) {
-        this.router.navigate(ziel, { info: PFEIL_ZURUECK });
+        this.router.navigate(ziel);
         return;
       }
-      this.router.navigateByUrl(ziel, { info: PFEIL_ZURUECK });
+      this.router.navigateByUrl(ziel);
     });
   }
 

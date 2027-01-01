@@ -68,11 +68,6 @@
   .inhalt > :nth-child(1 of .karte:not(.nur-schmal)) {
     margin-top: calc(-1 * var(--e-auflage));
   }
-
-  /* Als Ziel nur eine Zeile hoch: halb auf dem Band */
-  .inhalt > .karte.zeile.neues.ziel {
-    margin-top: -26px;
-  }
 }
 
 /* Was nur am Desktop steht; am Handy bleibt die Seite so kurz wie zuvor */
@@ -84,7 +79,7 @@
   /* Die Hüllen der Desktop-Ansicht fallen weg, alles liegt im Raster von .einfach */
   .oeffnung,
   .inhalt,
-  .saetze {
+  .eigene-reihe {
     display: contents;
   }
 }
@@ -206,7 +201,7 @@
     background: var(--start-schein);
   }
 
-  /* Mit Konto endet das Band neben „Deins“ frei auf der Seite: Sterne laufen nach unten aus */
+  /* Mit Konto endet das Band neben der flachen Blase frei auf der Seite: Sterne laufen nach unten aus */
   :host-context(html[data-theme='dark']) .oeffnung.neben::before {
     mask-image: linear-gradient(#000 60%, transparent);
   }
@@ -232,39 +227,13 @@ b {
   font-weight: 700;
 }
 
-/* --- „Deins“ und Üben in der Sprechblase (am Handy mit Konto). Beide Knöpfe sind hell (#fff auf Tanne
-   #00422a, 10,8:1): Neongelb trägt nur das Band der Suche, eine gelbe Fläche je Bildschirm (Meister 20.12.2026).
-   Der Lohn ist Auskunft: weißer Text mit fetter Zahl, ohne Rand und Fläche (sähe sonst antippbar aus). --- */
-.deins-in-blase {
-  display: grid;
-  gap: 12px;
-  margin-top: 12px;
+/* --- Die eine Zeile in der Sprechblase (Startseite ruhiger, 01.01.2027): ein unterstrichener Link in
+   Weiß auf Tanne (10,8:1), ohne Fläche und ohne zweiten gefüllten Knopf --- */
+.zeile-in-blase {
+  margin-top: 4px;
 }
 
-.lohn-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lohn-chips li {
-  color: #fff;
-  font-size: var(--e-klein);
-  line-height: 1.3;
-  /* Nach dem Daumen tauchen die Zahlen nacheinander auf; bei der Rückkehr und mit weniger Bewegung stehen sie da */
-  animation: deins-auftauchen 0.4s ease-out backwards;
-  animation-delay: calc(0.7s + var(--i) * 0.15s);
-}
-
-.lohn-chips b {
-  font-weight: 700;
-}
-
-/* „Seit deinem letzten Besuch“ als Zeile in der Blase: ein Link mit Pfeil (weitere Handlung), kein Kasten */
-.blase-neues {
+.blase-zeile-link {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -276,71 +245,26 @@ b {
   text-underline-offset: 3px;
 }
 
-.blase-neues .pfeil-klein {
+/* Ein langes Fundstück schiebt die Suche nicht aus dem Bild: höchstens zwei Zeilen */
+.blase-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.blase-zeile-link .pfeil-klein {
   flex: none;
   font-size: 22px;
   line-height: 1;
   text-decoration: none;
 }
 
-.blase-neues:focus-visible {
+.blase-zeile-link:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
-}
-
-.blase-einwurf {
-  font-size: var(--e-klein);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-  /* Ein langes Fundstück schiebt die Suche nicht aus dem Bild: höchstens zwei Zeilen */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-
-/* Der Ziel-Schein (--e-schein, Tanne) verschwände auf der dunkelgrünen Blase: Hier trägt der helle Knopf das Ziel */
-.blase-knopf {
-  position: relative;
-  justify-self: start;
-  min-height: 36px;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-block: 4px;
-  padding: 4px 14px;
-  border-radius: 10px;
-  background: #fff;
-  font-size: 15px;
-  color: #00422a;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-/* Kleiner Knopf, Tippfläche weiter 44 px hoch (Maintainer 22.12.2026) */
-.blase-knopf::after {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
-}
-
-.blase-knopf.ueben .klein {
-  color: inherit;
-  font-weight: 400;
-}
-
-/* Der globale Ring in Tanne hebt sich auf der Blase nicht ab */
-.blase-knopf:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
-}
-
-@media (forced-colors: active) {
-  .blase-knopf {
-    border: 1px solid;
-  }
 }
 
 /* --- Karten: eine Ebene --- */
@@ -384,9 +308,16 @@ b {
     grid-column: 1 / -1;
   }
 
-  .saetze {
+  /* Das Eigene und das Team nebeneinander; steht nur eines da, füllt es die Zeile */
+  .eigene-reihe {
     display: grid;
-    gap: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .eigene-reihe:not(:has(.karte, .team-zeile)) {
+    display: none;
   }
 
   .inhalt .knopf {
@@ -422,6 +353,15 @@ a.zeile > span:nth-child(2) {
   flex: 1;
 }
 
+/* Ein langes Fundstück bleibt bei zwei Zeilen */
+a.zeile > .eigen-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
 .pfeil {
   font-size: var(--e-titel);
   color: var(--akzent-schrift);
@@ -449,21 +389,13 @@ a.zeile > span:nth-child(2) {
   color: var(--knopf-auf-band-schrift);
 }
 
-.knopf.leer {
-  background: transparent;
-  color: var(--akzent-klee);
-  border: 2px solid currentColor;
-}
-
-.mit-ring .ziel .knopf.voll,
-.mit-ring a.zeile.ziel {
+.mit-ring .ziel .knopf.voll {
   box-shadow: var(--e-schein);
   animation: ring-puls 1.4s ease-in-out 3;
 }
 
 /* Im Dunkeln leuchtet kein Knopf (Maintainer 22.12.2026) */
-:host-context(html[data-theme='dark']) .mit-ring .ziel .knopf.voll,
-:host-context(html[data-theme='dark']) .mit-ring a.zeile.ziel {
+:host-context(html[data-theme='dark']) .mit-ring .ziel .knopf.voll {
   animation: none;
 }
 
@@ -681,7 +613,7 @@ a.zeile:focus-visible,
   }
 }
 
-/* --- Gespräche und Raster: weiße Karten auf Sand (.sandgrund in styles.css) --- */
+/* --- Gespräche: weiße Karten auf Sand (.sandgrund in styles.css) --- */
 .sandgrund {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -690,6 +622,11 @@ a.zeile:focus-visible,
 }
 
 /* --- Gespräche: links die Aussage, rechts die Antwort (Muster der Häppchen) --- */
+/* Der Weg zu den Anregungen steht mittig unter allem */
+.zu-anregungen {
+  justify-self: center;
+}
+
 .community {
   display: grid;
   gap: var(--abstand-titel);
@@ -723,32 +660,10 @@ a.zeile:focus-visible,
 .blase-zeile {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
 }
 
 .blase-zeile.antwort {
   justify-content: flex-end;
-}
-
-.wer {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--blasen-grund, var(--mulde));
-  box-shadow: var(--ebene-0-schatten);
-  font-size: 18px;
-}
-
-/* Hell: auf der weissen Gespraech-Karte leicht getoent, sonst verschwindet der Kreis; dunkel bleibt */
-.gespraech .wer {
-  background: var(--mulde);
-}
-
-:host-context(html[data-theme='dark']) .gespraech .wer {
-  background: var(--blasen-grund, var(--mulde));
 }
 
 .blase:not(.aussage-blase) {
@@ -767,10 +682,18 @@ a.zeile:focus-visible,
   min-width: 0;
 }
 
+/* Die Form trägt die Bedeutung, auch ohne Köpfe und ohne Farbe: Aussage nach links, Antwort nach rechts versetzt */
+.blase-zeile:not(.antwort) {
+  margin-right: 24px;
+}
+
+.blase-zeile.antwort {
+  margin-left: 24px;
+}
+
 .antwort .blase {
-  border-color: var(--akzent-tanne);
   border-radius: 18px 18px 4px 18px;
-  background: var(--primaer-tint);
+  background: var(--blase-antwort);
 }
 
 .antwort-text {
@@ -803,7 +726,7 @@ p + .antwort-text {
 /* „Antwort ansehen“ 8 px unter der eigenen Blase (Abstands-Review 20.12.2026) */
 .gespraech .link {
   justify-self: end;
-  margin: 2px 44px 0 0;
+  margin: 2px 8px 0 0;
 }
 
 /* Aussage des Tages: Der Link steht als Antwort-Blase da */
@@ -853,7 +776,7 @@ p + .antwort-text {
   }
 
   .gespraech > .link {
-    margin: 0 32px 0 0;
+    margin: 0 8px 0 0;
   }
 
   .blase:not(.aussage-blase),
@@ -864,7 +787,6 @@ p + .antwort-text {
 
   .antwort .blase {
     flex: 1;
-    border-color: transparent;
   }
 
   /* Beitrag ohne Aussage: Auch ein sehr langer Titel bleibt kurz */
@@ -884,12 +806,13 @@ p + .antwort-text {
 }
 
 /* Was nach dem ersten Bild dazukommt, erscheint weich an seinem Platz, alles in derselben kurzen
-   Blende (--e-blende): oben Sprechblase, Ziel und Suche zusammen, dann Gespräche und Raster. Nur
+   Blende (--e-blende): oben Sprechblase, Ziel und Suche zusammen, dann die Gespräche. Nur
    Deckkraft, keine Bewegung. Nicht in @media verschachteln: Dort trägt Angular im Produktions-Build
    den Namen der Keyframes nicht nach, und nichts bewegt sich. */
 app-start-blase:not(.wartet),
 .gruss-schmal:not(.wartet),
 .inhalt > .karte:not(.wartet-noch),
+.eigene-reihe > .karte,
 .community,
 .beispiele {
   animation: einblenden var(--e-blende) ease-out;
@@ -900,21 +823,12 @@ app-start-blase:not(.wartet),
   --e-blende: 0s;
 }
 
-:host(.zurueck) .lohn-chips li {
-  animation: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   :host {
     --e-blende: 0s;
   }
 
-  .mit-ring .ziel .knopf.voll,
-  .mit-ring a.zeile.ziel {
-    animation: none;
-  }
-
-  .lohn-chips li {
+  .mit-ring .ziel .knopf.voll {
     animation: none;
   }
 }
@@ -923,13 +837,6 @@ app-start-blase:not(.wartet),
 @keyframes einblenden {
   from {
     opacity: 0.01;
-  }
-}
-
-@keyframes deins-auftauchen {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.92);
   }
 }
 
@@ -1037,22 +944,41 @@ app-start-blase:not(.wartet),
   border-radius: 4px;
 }
 
-/* Nachtbild (23.12.2026): das Band als Leuchtröhre, eine Linie oben und unten, Schein nur nach innen.
-   --gg-oben und --gg-unten lassen sie beim Wechsel nacheinander angehen (styles/sonne.css) */
+/* Nachtbild, mit wenig Schein (Startseite ruhiger, 01.01.2027): das Band mit einer hellen Linie oben und
+   einer leisen unten, ohne Schein. --gg-oben und --gg-unten lassen sie beim Wechsel nacheinander angehen (styles/sonne.css) */
 :host-context(html[data-theme='dark']) .suche::before {
   --an-oben: color-mix(in srgb, #f6ff7c calc(var(--gg-oben) * 100%), #4a4e36);
-  --an-unten: color-mix(in srgb, #f6ff7c calc(var(--gg-unten) * 100%), #4a4e36);
-  border-image-source: linear-gradient(
-    var(--an-oben) 0 2px,
-    color-mix(in srgb, #f6ff7c calc(var(--gg-oben) * 42%), var(--e-band)) 2px,
-    var(--e-band) 26px calc(100% - 26px),
-    color-mix(in srgb, #f6ff7c calc(var(--gg-unten) * 42%), var(--e-band)) calc(100% - 2px),
-    var(--an-unten) calc(100% - 2px)
-  );
+  --an-unten: color-mix(in srgb, #f6ff7c calc(var(--gg-unten) * 20%), #4a4e36);
+  border-image-source: linear-gradient(var(--an-oben) 0 2px, var(--e-band) 2px calc(100% - 2px), var(--an-unten) calc(100% - 2px));
 }
 
 :host-context(html[data-theme='dark']) .suche ::ng-deep .mdc-floating-label--float-above {
   background: transparent;
+}
+
+/* Am Handy das Band flacher und das Feld einzeilig (Startseite ruhiger, 01.01.2027): Leer ist es eine
+   Zeile hoch, auch mit dem vorgetippten Beispiel, das dafür klein und ohne Umbruch steht; so springt
+   darunter nichts. Beim Tippen wächst es wie überall (search.component.css) */
+@media (max-width: 899px) {
+  .suche {
+    padding-block: 0;
+  }
+
+  .suche ::ng-deep textarea.suchfeld-mehrzeilig.mat-mdc-input-element {
+    min-height: var(--zeile);
+  }
+
+  .suche ::ng-deep textarea.suchfeld-mehrzeilig.mat-mdc-input-element:placeholder-shown {
+    max-height: var(--zeile);
+    overflow: hidden;
+  }
+
+  .suche ::ng-deep textarea.suchfeld-mehrzeilig::placeholder {
+    font-size: var(--e-klein);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 /* Kontrastmodus: das System setzt die Farben, das Band fällt weg */
@@ -1062,7 +988,7 @@ app-start-blase:not(.wartet),
   }
 }
 
-/* Nachtbild (23.12.2026): Karten und Kacheln sind von hinten beleuchtet, das Gegenstück zum Schatten am Tag */
+/* Nachtbild: Karten und Kacheln mit leiser Kante, das Gegenstück zum Schatten am Tag (Startseite ruhiger, 01.01.2027) */
 :host-context(html[data-theme='dark']) :is(.karte, .karte.ziel, .thema:not(.alle .thema), .beispiel) {
   box-shadow: var(--nacht-rand);
 }

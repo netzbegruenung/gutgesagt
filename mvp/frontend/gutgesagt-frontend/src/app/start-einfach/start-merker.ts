@@ -4,7 +4,9 @@ import { catchError, ignoreElements, tap } from 'rxjs/operators';
 
 import { inhaltsStand } from '../auth/cache.interceptor';
 import { AuthService } from '../auth/auth.service';
-import { MERKER_GILT_MS } from '../start-raster/raster-merker';
+
+/** So lange gilt der gemerkte Stand; danach lädt die Startseite auch bei der Rückkehr neu. */
+export const MERKER_GILT_MS = 10 * 60 * 1000;
 
 interface Eintrag {
   wert: unknown;
