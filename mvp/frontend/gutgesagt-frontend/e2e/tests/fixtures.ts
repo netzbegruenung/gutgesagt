@@ -97,7 +97,7 @@ export function lauf(): string {
 /**
  * Ein Formular ueber „Direkt verfassen“ auf der Fund-Seite oeffnen. /contribute ist deren alte
  * Adresse. Nur „Antwort“ steht offen da, der Rest hinter „Weitere Formen“. Mit dem Schalter
- * nach_und_nach kann beim ersten Mitschreiben alles zugeklappt sein.
+ * nach_und_nach ist „Direkt verfassen“ beim ersten Mitschreiben zugeklappt.
  */
 export async function direktVerfassen(page: Page, typ: 'commentary' | 'generictext' | 'post'): Promise<void> {
   await page.goto('/contribute');
