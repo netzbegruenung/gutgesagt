@@ -996,7 +996,7 @@ its sentence. Today: five release switches, six options.
 
 Rows below for the basic functions keep their legal state as history.
 
-Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 10 single switches and no
+Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 11 single switches and no
 package (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
 upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry). A package keeps the name, field and variable of its former main switch; the
