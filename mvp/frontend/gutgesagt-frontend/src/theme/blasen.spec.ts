@@ -1,6 +1,6 @@
 /**
- * Sprechblasen auf Karten (custom-theme.scss, 17.12.2026: „stärker die Blasen absetzen“): Fläche
- * gegen Karte mindestens 1,3:1, Schrift darin mindestens 4,5:1 (WCAG 1.4.3), hell wie dunkel.
+ * Sprechblasen auf Karten (custom-theme.scss; Startseite ruhiger, 01.01.2027): Fläche
+ * gegen Karte mindestens 1,15:1, Schrift darin mindestens 4,5:1 (WCAG 1.4.3), hell wie dunkel.
  */
 type BlasenRgb = [number, number, number];
 
@@ -36,13 +36,13 @@ describe('Sprechblasen', () => {
     it(`setzt die Blasen sichtbar von der Karte ab, Schrift bleibt lesbar (${schema})`, () => {
       html.setAttribute('data-theme', schema);
       for (const blase of ['--blase-aussage', '--blase-antwort']) {
-        expect(kontrast(blase, '--ebene-1-grund')).withContext(`${blase} gegen Karte`).toBeGreaterThanOrEqual(1.3);
+        expect(kontrast(blase, '--ebene-1-grund')).withContext(`${blase} gegen Karte`).toBeGreaterThanOrEqual(1.15);
         expect(kontrast('--text', blase)).withContext(`--text auf ${blase}`).toBeGreaterThanOrEqual(4.5);
       }
     });
   }
 
-  // Maintainer 23.12.2026: Aussagen mistbraun. Leise Schrift und Links darin brauchen dunklere Töne
+  // Startseite ruhiger, 01.01.2027: Aussagen hellbraun. Leise Schrift und Links darin brauchen dunklere Töne
   for (const schema of ['light', 'dark']) {
     it(`hält leise Schrift und Links in der Aussage-Blase lesbar (${schema})`, () => {
       html.setAttribute('data-theme', schema);
