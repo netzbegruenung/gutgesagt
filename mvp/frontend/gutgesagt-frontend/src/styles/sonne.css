@@ -21,6 +21,19 @@
 @property --gg-unten { syntax: '<number>'; inherits: true; initial-value: 1; }
 @property --gg-ring { syntax: '<number>'; inherits: true; initial-value: 1; }
 
+/*
+ * Stärke des Scheins um den Umschalter in Ruhe (Maintainer 01.01.2027: subtiler, v. a. beim Mond).
+ * Nur hier nachstellen: 1 = Stand bis v1.10, 0.5 = halb so kräftig. Gilt für den Hof und die
+ * Strahlen auf dem Seitengrund (unten) und für das Glühen am Knopf (farbschema-schalter).
+ * Reichweite und Ring folgen gedämpft, damit der Knopf auch bei kleinen Werten zu sehen bleibt.
+ */
+:root {
+    --gg-schein-tag: 0.5;
+    --gg-schein-nacht: 0.4;
+    --gg-schein-tag-weite: calc(0.4 + 0.6 * var(--gg-schein-tag));
+    --gg-schein-nacht-weite: calc(0.4 + 0.6 * var(--gg-schein-nacht));
+}
+
 /* Ausgangswerte; was je Lauf anders ist, setzen der SonnenlaufService und seine Animationen */
 :root {
     --gg-kx: 100%; --gg-ky: 0px;
@@ -87,8 +100,8 @@ app-himmel > .gg-mond {
 
 app-himmel .strahlen {
     background:
-        radial-gradient(circle at var(--gg-kx) var(--gg-ky), rgb(255 232 90 / 0.34) 0, rgb(255 244 150 / 0.16) 110px, transparent 300px),
-        repeating-conic-gradient(from 7deg at var(--gg-kx) var(--gg-ky), rgb(255 255 255 / 0.55) 0deg 4deg, rgb(255 255 255 / 0) 8deg 15deg);
+        radial-gradient(circle at var(--gg-kx) var(--gg-ky), rgb(255 232 90 / calc(0.34 * var(--gg-schein-tag))) 0, rgb(255 244 150 / calc(0.16 * var(--gg-schein-tag))) calc(110px * var(--gg-schein-tag-weite)), transparent calc(300px * var(--gg-schein-tag-weite))),
+        repeating-conic-gradient(from 7deg at var(--gg-kx) var(--gg-ky), rgb(255 255 255 / calc(0.55 * var(--gg-schein-tag))) 0deg 4deg, rgb(255 255 255 / 0) 8deg 15deg);
     --form: radial-gradient(circle at var(--gg-kx) var(--gg-ky), #000 0, transparent 500px);
     mask-image: var(--form);
 }
@@ -106,8 +119,8 @@ app-himmel .abendrot {
 app-himmel .mondschein {
     opacity: 0;
     background:
-        radial-gradient(circle at var(--gg-kx) var(--gg-ky), rgb(225 228 240 / 0.22) 0, rgb(220 222 235 / 0.08) 60px, rgb(220 222 235 / 0.03) 140px, transparent 240px),
-        repeating-conic-gradient(from 7deg at var(--gg-kx) var(--gg-ky), rgb(222 228 240 / 0.05) 0deg 4deg, rgb(222 228 240 / 0) 8deg 15deg);
+        radial-gradient(circle at var(--gg-kx) var(--gg-ky), rgb(225 228 240 / calc(0.22 * var(--gg-schein-nacht))) 0, rgb(220 222 235 / calc(0.08 * var(--gg-schein-nacht))) calc(60px * var(--gg-schein-nacht-weite)), rgb(220 222 235 / calc(0.03 * var(--gg-schein-nacht))) calc(140px * var(--gg-schein-nacht-weite)), transparent calc(240px * var(--gg-schein-nacht-weite))),
+        repeating-conic-gradient(from 7deg at var(--gg-kx) var(--gg-ky), rgb(222 228 240 / calc(0.05 * var(--gg-schein-nacht))) 0deg 4deg, rgb(222 228 240 / 0) 8deg 15deg);
     --form: radial-gradient(circle at var(--gg-kx) var(--gg-ky), #000 0, transparent 430px);
     mask-image: var(--form);
 }
