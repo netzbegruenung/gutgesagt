@@ -183,6 +183,12 @@ export class StartEinfachComponent {
       }
     });
   private readonly besuchStand$ = inject(UsageTrackingService).besuchStand$;
+  /** Die Antwort auf den Besuch kam nicht rechtzeitig (etwa nach einem Ausfall, RueckmeldungService fragt nach). */
+  private besuchUeberfaellig = false;
+  /** Vor `besuch`: `spaet()` muss noch sehen, was ohne diese Antwort in der Blase steht. */
+  private readonly besuchSpaet = this.besuchStand$
+    .pipe(filter((b) => b !== null && this.besuchUeberfaellig), take(1), takeUntilDestroyed())
+    .subscribe(() => this.spaet());
   private readonly besuch = toSignal(this.besuchStand$, { initialValue: null });
   /**
    * Ob die Antwort auf den Besuch da ist (oder START_WARTEZEIT_MS um sind): Erst dann stehen
@@ -195,11 +201,6 @@ export class StartEinfachComponent {
     ).pipe(map(() => true)),
     { initialValue: false },
   );
-  /** Die Antwort auf den Besuch kam nicht rechtzeitig (etwa nach einem Ausfall, RueckmeldungService fragt nach). */
-  private besuchUeberfaellig = false;
-  private readonly besuchSpaet = this.besuchStand$
-    .pipe(filter((b) => b !== null && this.besuchUeberfaellig), take(1), takeUntilDestroyed())
-    .subscribe(() => this.spaet());
   private readonly erledigt = toSignal(this.neuesDienst.erledigt$, { initialValue: new Set<NeuesArt>() });
 
   /**
@@ -330,7 +331,11 @@ export class StartEinfachComponent {
     const ziel = zielWaehlen({
       aktion: this.aktionstag(),
       heute:
-        this.angemeldet() === true && !this.vorUeben() && !!this.spruch() && this.spruch()?.antworten !== false && !this.spruchSpaet(),
+        this.angemeldet() === true &&
+        (this.gehalten()?.heute || !this.vorUeben()) &&
+        !!this.spruch() &&
+        this.spruch()?.antworten !== false &&
+        !this.spruchSpaet(),
     });
     // Solange die Aussage des Tages lädt, steht die Suche schon als Ziel da, wenn sie es ohne sie wäre:
     // Dann ändert sich nur am Aktionstag noch etwas
@@ -343,12 +348,23 @@ export class StartEinfachComponent {
    */
   readonly zielSichtbar = computed<Ziel | null>(() => (this.begruessung() ? 'suche' : this.ziel()));
 
-  /** Das Eigene kam erst, als die Blase schon „Üben“ zeigte. */
-  private readonly eigenesSpaet = signal(false);
-  /** Das Eigene steht auch am Handy unter der Suche: am Aktionstag, wenn jemand schon sucht und wenn es zu spät kam. */
-  readonly eigeneUnten = computed(
-    () => !this.begruessung() && (this.ziel() === 'aktion' || this.schonGesucht() || this.eigenesSpaet()),
-  );
+  /**
+   * Was beim ersten zu späten Wert oben stand: die Zeile der Blase (auch keine) und ob die Aussage
+   * des Tages das Ziel war. Bleibt für diesen Besuch (spaet()); null, solange alles rechtzeitig kam.
+   */
+  private readonly gehalten = signal<{ zeile: BlasenZeile | null; heute: boolean } | null>(null);
+  /**
+   * Das Eigene steht auch am Handy unter der Suche: am Aktionstag, wenn jemand schon sucht und wenn
+   * es zu spät kam, um noch in die Blase zu dürfen.
+   */
+  readonly eigeneUnten = computed(() => {
+    const oben = this.gehalten();
+    const eigene = this.eigene();
+    return (
+      !this.begruessung() &&
+      (this.ziel() === 'aktion' || this.schonGesucht() || (!!oben && !!eigene && eigene.text !== oben.zeile?.text))
+    );
+  });
   /**
    * Die eine Zeile der Gruß-Blase: das Neue oder das Fundstück, sonst „Üben“ (das Häppchen der Woche
    * ist noch nicht geschafft, weder Aktionstag noch jemand, der schon sucht), sonst „Deins ansehen“.
@@ -357,6 +373,10 @@ export class StartEinfachComponent {
     const z = this.zielSichtbar();
     if (this.angemeldet() !== true || z === null) {
       return null;
+    }
+    const gehalten = this.gehalten();
+    if (gehalten) {
+      return gehalten.zeile;
     }
     const eigene = this.eigeneUnten() ? null : this.eigene();
     if (eigene && eigene.art !== 'deins') {
@@ -528,6 +548,15 @@ export class StartEinfachComponent {
         takeUntilDestroyed(),
       )
       .subscribe((kennung) => this.neuesDienst.fuer(kennung));
+    // Was oben gehalten wird, galt dem bisherigen Konto
+    inject(AuthService)
+      .userInfo$.pipe(
+        map((info) => (info?.isAuthenticated ? info.userId : null)),
+        distinctUntilChanged(),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.gehalten.set(null));
     // „Zur Suche“, „Antwort finden“: Wer das antippt, will suchen; den Fokus setzt SearchViewComponent
     inject(ActivatedRoute)
       .fragment.pipe(
@@ -594,20 +623,21 @@ export class StartEinfachComponent {
   }
 
   /**
-   * Kommt etwas erst nach einem Ausfall und ist die Suche schon das Ziel, behält sie ihren Platz: In
-   * eine leere Blase kommt nichts mehr nach, und eine Zeile, die schon steht, geht nicht wieder weg;
-   * neues Eigenes steht dann unter der Suche.
+   * Kommt etwas erst nach einem Ausfall, bleibt für diesen Besuch, was oben schon steht: In eine
+   * leere Blase kommt nichts mehr nach, eine Zeile wird weder getauscht noch entfernt, und die
+   * Aussage-Karte über der Suche (`heute`) bleibt. Neues Eigenes steht dann unter der Suche. Muss
+   * laufen, bevor der späte Wert ankommt.
    */
   private spaet(): void {
-    if (this.zielSichtbar() !== 'suche') {
+    const ziel = this.zielSichtbar();
+    if (ziel !== 'suche' && ziel !== 'heute') {
       return;
     }
-    const oben = this.zeileInBlase();
-    if (!oben) {
+    const zeile = this.zeileInBlase();
+    if (!zeile && ziel === 'suche') {
       this.sucheHalten();
-    } else if (oben.art === 'ueben') {
-      this.eigenesSpaet.set(true);
     }
+    this.gehalten.set({ zeile, heute: ziel === 'heute' });
   }
 
   private sucheHalten(): void {
@@ -619,8 +649,9 @@ export class StartEinfachComponent {
   private anregungen(): Observable<boolean> {
     const funktionen = inject(FunktionenService);
     const dienst = inject(AnregungenService);
-    return toObservable(this.untenBereit).pipe(
-      filter((bereit) => bereit && !this.begruessung()),
+    // Ein Signal aus beidem: Nach der Begrüßung (Kontowechsel) ändert sich `untenBereit` nicht mehr
+    return toObservable(computed(() => this.untenBereit() && !this.begruessung())).pipe(
+      filter(Boolean),
       take(1),
       switchMap(() =>
         this.merker
@@ -653,8 +684,14 @@ export class StartEinfachComponent {
         });
   }
 
-  /** Tipp auf das Neue: Seine Zahlen gelten als gesehen. */
-  neuesGesehen(arten: NeuesArt[]): void {
+  /**
+   * Tipp auf das Neue: Seine Zahlen gelten als gesehen. Nicht beim Öffnen in einem neuen Tab oder
+   * Fenster (Strg, Cmd, Umschalt): Dann bleibt diese Seite, wie sie ist.
+   */
+  neuesGesehen(arten: NeuesArt[], klick: MouseEvent): void {
+    if (klick.ctrlKey || klick.metaKey || klick.shiftKey) {
+      return;
+    }
     arten.forEach((a) => this.neuesDienst.erledigen(a));
   }
 

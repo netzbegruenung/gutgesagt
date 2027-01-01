@@ -241,8 +241,14 @@ b {
   color: #fff;
   font-size: var(--e-klein);
   line-height: 1.35;
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 3px;
+}
+
+/* Unterstrichen ist nur der Text, nicht der Pfeil: Eine Linie am Link selbst liefe auch unter ihm durch */
+.blase-zeile-link > b,
+.blase-zeile-link > span:not(.pfeil-klein) {
+  text-decoration: underline;
 }
 
 /* Ein langes Fundstück schiebt die Suche nicht aus dem Bild: höchstens zwei Zeilen */
@@ -259,7 +265,6 @@ b {
   flex: none;
   font-size: 22px;
   line-height: 1;
-  text-decoration: none;
 }
 
 .blase-zeile-link:focus-visible {

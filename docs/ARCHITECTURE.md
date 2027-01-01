@@ -188,7 +188,9 @@ goal is known; when the time is up it appears as the goal and stays on top. Sign
 conversation. It waits longer, the same way as signed in, only when another Richtung is chosen (Üben, Mitschreiben). A link to
 `#suchen` makes the search the goal. When „Üben“ is next, it also waits
 for the Häppchen of the week, equally long; a later one is ignored. Whoever touches the search while nothing
-is settled keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation. A line already shown in the bubble never disappears because something came late; the own line then stands below the search.
+is settled keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation. What
+already stands stays for the visit when something comes only after an outage (`spaet()`): the line in the bubble is neither
+replaced nor removed, an empty bubble stays empty, and the Aussage card above the search stays; own news then stand below the search.
 On return the last answer of the day (`saalSpruchGemerkt`, memory only) holds at once, and so do own Beiträge and
 Einwürfe, teams, Häppchen and newest Beiträge (`StartMerker`, memory only, at most 10 minutes, per account, not after an own
 change to content): the page stands in the first frame and refreshes silently for the next time. Otherwise what arrives after the

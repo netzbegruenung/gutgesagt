@@ -23,7 +23,7 @@
                     <section class="zeile-in-blase nur-schmal" aria-labelledby="deins-blase-titel" data-testid="deins-blase">
                         <h2 id="deins-blase-titel" class="visually-hidden">{{ T.DEINS }}</h2>
                         <a class="blase-zeile-link" [routerLink]="z.ziel" [queryParams]="z.queryParams" [fragment]="z.fragment"
-                           (click)="neuesGesehen(z.arten)" data-testid="deins-blase-zeile">
+                           (click)="neuesGesehen(z.arten, $event)" data-testid="deins-blase-zeile">
                             <span class="blase-text">{{ ohneUmbruch(z.text) }}</span>
                             <span class="pfeil-klein" aria-hidden="true">›</span>
                         </a>
@@ -77,7 +77,7 @@
         <div class="eigene-reihe">
             @if (zielBereit() && eigene(); as e) {
                 <a class="karte zeile eigenes hover-karte" [class.nur-breit]="!eigeneUnten()" [routerLink]="e.ziel"
-                   [queryParams]="e.queryParams" [fragment]="e.fragment" (click)="neuesGesehen(e.arten)" data-testid="eigene-zeile">
+                   [queryParams]="e.queryParams" [fragment]="e.fragment" (click)="neuesGesehen(e.arten, $event)" data-testid="eigene-zeile">
                     <app-zeichen class="ico" z="fund" />
                     <span class="eigen-text">{{ ohneUmbruch(e.text) }}</span>
                     <span class="pfeil" aria-hidden="true">›</span>
