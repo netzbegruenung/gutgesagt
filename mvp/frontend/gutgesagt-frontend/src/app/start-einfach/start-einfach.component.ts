@@ -96,7 +96,8 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
  *
  * Gleich nach der ersten Einwilligung (Schalter nach_und_nach, ErsteBegruessung) steht für diesen
  * einen Besuch ein Begrüßungssatz in der Such-Karte, und unter der Themen-Reihe kommt nichts. Die
- * Blase trägt dann keinen Satz, und statt der Aussage des Tages ist die Suche das Ziel (zielSichtbar).
+ * Blase trägt dann keinen Satz, immer ist die Suche das Ziel (zielSichtbar), und Aussage des Tages,
+ * „Deins“, „Seit deinem letzten Besuch“ und die Team-Zeile fehlen. Wechselt das Konto, endet das.
  */
 @Component({
   selector: 'app-start-einfach',
@@ -112,7 +113,7 @@ export class StartEinfachComponent {
   readonly autofokus = input(false);
   private readonly erste = inject(ErsteBegruessung);
   /** Besuch gleich nach der ersten Einwilligung; beim Aufbau einmal gelesen und festgehalten. */
-  protected readonly begruessung = this.erste.anstehend();
+  protected readonly begruessung = signal(this.erste.anstehend());
   protected readonly keineSaetze: readonly string[] = [];
   readonly T = T;
   readonly uebenZiel = UEBEN_PFAD;
@@ -170,7 +171,7 @@ export class StartEinfachComponent {
    * Am Handy steht „Deins“ in der Sprechblase statt als eigene Karte unter einer Gruß-Zeile, solange
    * es das Ziel ist (Entscheidung Maintainer 16.12.2026, Variante A). Ab 900 px bleibt die Karte.
    */
-  readonly deinsInBlase = computed(() => this.angemeldet() === true && this.ziel() === 'deins' && !!this.deins());
+  readonly deinsInBlase = computed(() => this.angemeldet() === true && this.zielSichtbar() === 'deins' && !!this.deins());
   private readonly frist = timer(START_WARTEZEIT_MS)
     .pipe(takeUntilDestroyed())
     .subscribe(() => {
@@ -273,7 +274,7 @@ export class StartEinfachComponent {
    * auf und schöbe die Suche nach unten. Höchstens START_WARTEZEIT_MS (nachAusfall).
    */
   private readonly wartetAufWoche = computed(
-    () => this.angemeldet() === true && this.woche() === undefined && (this.begruessung || !this.aktionstag()) && !this.deins(),
+    () => this.angemeldet() === true && this.woche() === undefined && (this.begruessung() || (!this.aktionstag() && !this.deins())),
   );
   /** Dazu die Aussage des Tages (höchstens START_WARTEZEIT_MS): Dann steht das Ziel fest und springt nicht mehr. */
   readonly zielBereit = computed(() => this.bereit() && this.spruch() !== undefined && !this.wartetAufWoche());
@@ -282,6 +283,7 @@ export class StartEinfachComponent {
    * lange, höchstens AKTION_WARTEZEIT_MS, hält die ganze Öffnung ihren Platz: Am Aktionstag ist sie flacher.
    */
   readonly wartetAufAktion = computed(
+    // Roh: nur ohne Konto, und ohne Konto gibt es keine Begrüßung
     () => this.angemeldet() === false && this.spruch() === undefined && this.ziel() === 'suche' && !this.schonGesucht(),
   );
   /**
@@ -290,6 +292,7 @@ export class StartEinfachComponent {
    * nach dem Kopieren), und höchstens AKTION_WARTEZEIT_MS auf die Aussage des Tages. Sie bleibt fokussierbar; wer schon tippt, sieht sie sofort.
    */
   readonly sucheWartet = computed(
+    // Roh (ziel() === null): ob die Wahl schon gefallen ist, auch beim Begrüßungs-Besuch
     () => !this.zielBereit() && !this.sucheSteht() && (this.angemeldet() !== false || this.ziel() === null || this.wartetAufAktion()),
   );
 
@@ -312,7 +315,7 @@ export class StartEinfachComponent {
   });
 
   readonly neues = computed(() =>
-    this.angemeldet() === true && this.bereit()
+    this.angemeldet() === true && this.bereit() && !this.begruessung()
       ? neuesZeile(this.besuch(), this.erledigt(), new Set<NeuesArt>(this.deins()?.zeigt ?? []))
       : null,
   );
@@ -352,13 +355,10 @@ export class StartEinfachComponent {
   });
 
   /**
-   * Das Ziel, wie die Vorlage es zeigt. Beim Begrüßungs-Besuch fällt die Karte mit der Aussage des
-   * Tages weg; an ihrer Stelle ist die Suche das Ziel. Die Wahl selbst (weg.ts) bleibt.
+   * Das Ziel, wie die Seite es zeigt: Beim Begrüßungs-Besuch ist es immer die Suche. Die Wahl
+   * selbst (ziel, weg.ts) bleibt.
    */
-  readonly zielSichtbar = computed<Ziel | null>(() => {
-    const ziel = this.ziel();
-    return this.begruessung && (ziel === 'aktion' || ziel === 'heute') ? 'suche' : ziel;
-  });
+  readonly zielSichtbar = computed<Ziel | null>(() => (this.begruessung() ? 'suche' : this.ziel()));
 
   /**
    * Üben als Primärknopf der Gruß-Blase, wenn es die nächste Aktion ist (Navigation v1.9.0): mit Konto, das
@@ -389,7 +389,7 @@ export class StartEinfachComponent {
   /** Stand beim Öffnen der Seite: Der Tipp auf „Ansehen“ ordnet sie nicht um, bevor sie verlassen ist. */
   private readonly deinsSchonGesehen = signal(false);
   /** Eigenes steht unter der Suche: am Aktionstag, wenn jemand schon sucht und nach „Ansehen“. */
-  readonly eigenesUnten = computed(() => this.ziel() === 'aktion' || this.schonGesucht() || this.deinsUnten());
+  readonly eigenesUnten = computed(() => !this.begruessung() && (this.ziel() === 'aktion' || this.schonGesucht() || this.deinsUnten()));
   readonly heute = computed(() => {
     const s = this.spruch();
     return s
@@ -404,7 +404,7 @@ export class StartEinfachComponent {
       : null;
   });
 
-  /** Sonst ist sie das erste Gespräch; als Ziel-Karte steht sie nicht noch einmal darunter. */
+  /** Sonst ist sie das erste Gespräch; als Ziel-Karte steht sie nicht noch einmal darunter (roh: Gespräche gibt es bei der Begrüßung nicht). */
   readonly heuteGespraech = computed(() => (this.aktionstag() || this.ziel() === 'heute' ? null : this.heute()));
 
   /**
@@ -457,6 +457,7 @@ export class StartEinfachComponent {
       this.untenBereit() &&
       this.bereit() &&
       this.beispiele().length > 0 &&
+      // Roh: Beispiele gibt es bei der Begrüßung nicht
       (this.ziel() === 'suche' ||
         this.community().filter(ganz).length + (this.heuteGespraech() ? 1 : 0) < GESPRAECHE_HOECHSTENS),
   );
@@ -505,12 +506,13 @@ export class StartEinfachComponent {
    */
   private readonly ring = stimme(
     'start-ziel',
-    () => (this.ziel() === 'deins' && this.deinsNeu() ? 'eigenes' : null),
+    () => (this.zielSichtbar() === 'deins' && this.deinsNeu() ? 'eigenes' : null),
+    // Roh: Die Stimme steht erst, wenn die Wahl gefallen ist
     () => this.ziel() !== null,
     { imInhalt: true },
   );
   /** Ring am Knopf des Ziels, wenn das Ziel auf der Bühne das Wort hat (oder gar nicht rufen muss). */
-  readonly ringAn = computed(() => this.ring() || this.ziel() !== 'deins' || !this.deinsNeu());
+  readonly ringAn = computed(() => this.ring() || this.zielSichtbar() !== 'deins' || !this.deinsNeu());
 
   private readonly ringMerker = inject(RingMerker);
   /** Der Ring ruft nur einmal je App-Start: einmal Puls, dann ruhiger Schein, nach RING_DAUER_MS oder erster Berührung weg. */
@@ -520,8 +522,18 @@ export class StartEinfachComponent {
   protected readonly sofort: boolean;
 
   constructor() {
-    if (this.begruessung) {
+    if (this.begruessung()) {
       inject(DestroyRef).onDestroy(() => this.erste.anstehend.set(false));
+      // Anderes Konto oder abgemeldet, während die Seite offen ist: Die Begrüßung galt nicht ihm
+      inject(AuthService)
+        .userInfo$.pipe(
+          filter((info) => typeof info?.isAuthenticated === 'boolean'),
+          map((info) => (info?.isAuthenticated ? info.userId : null)),
+          distinctUntilChanged(),
+          skip(1),
+          takeUntilDestroyed(),
+        )
+        .subscribe(() => this.begruessung.set(false));
     }
     effect((onCleanup) => {
       if (!this.ringZeigen()) return;
@@ -558,7 +570,7 @@ export class StartEinfachComponent {
 
   /** Tipp oder Eingabe im Suchfeld: Solange nichts über der Suche steht, schiebt sich danach auch keine Karte mehr darüber. */
   sucheBeruehrt(): void {
-    if (!this.zielBereit() || (this.ziel() === 'suche' && !this.neues())) {
+    if (!this.zielBereit() || (this.zielSichtbar() === 'suche' && !this.neues())) {
       this.sucheHalten();
     }
   }
@@ -614,7 +626,7 @@ export class StartEinfachComponent {
 
   /** Kommt etwas erst nach einem Ausfall und ist die Suche schon das Ziel, behält sie ihren Platz; das Neue steht darunter. */
   private spaet(): void {
-    if (this.ziel() === 'suche') {
+    if (this.zielSichtbar() === 'suche') {
       this.sucheHalten();
     }
   }

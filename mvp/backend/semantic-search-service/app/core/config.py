@@ -342,9 +342,10 @@ class Settings(BaseSettings):
     # (Maintainer 23.12.2026): nur ein Link zur Spielgefuehl-Frage, speichert nichts. Jura
     # 23.12.2026: ok mit Wortlaut spielgefuehl-2026-12-23 und dem Satz in der DSE.
     fortschritt_zeile_aktiv: bool = False
-    # "Nach und nach entdecken" (kleine Fassung, Maintainer 23.12.2026): ein naechster
-    # Schritt nach der ersten Einwilligung, "Direkt verfassen" beim ersten Mal eingeklappt,
-    # Punkte erst nach der ersten Uebung; speichert nichts.
+    # "Nach und nach entdecken" (kleine Fassung, Maintainer 23.12.2026): Begruessungssatz auf
+    # der Startseite nach der ersten Einwilligung (gekuerzt fuer einen Besuch), beim ersten
+    # Mitschreiben "Direkt verfassen" eingeklappt und ohne "Deine Funde", Punkte erst nach der
+    # ersten Uebung; speichert nichts.
     nach_und_nach_aktiv: bool = False
     # Reiter im Beitragsformular statt der Seite zur Typwahl, samt Typ-Vorschlag und
     # eingeklappten Themen (Entscheidung Maintainer 23.12.2026); speichert nichts Neues.

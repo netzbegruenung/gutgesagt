@@ -157,7 +157,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       besuch: { erster_besuch: true },
       frisch: [{ id: 'b1', title: 'Titel', type: 'commentary', created: '2026-12-30', aussage: { text: 'Eine Aussage.' }, text: 'Eine Antwort.' }],
     };
-    const unten = ['app-start-gemerkt', 'app-start-raster', 'app-start-netz', '[data-testid="community"]', '[data-testid="beispiele"]'];
+    const unten = ['app-team-zeile', 'app-start-gemerkt', 'app-start-raster', 'app-start-netz', '[data-testid="community"]', '[data-testid="beispiele"]'];
 
     it('ohne Merker kein Satz, und unter den Themen steht alles', () => {
       starten(lage);
@@ -209,6 +209,88 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       TestBed.resetTestingModule();
       starten(lage);
       expect(text(el, 'app-start-blase .satz')).toBe('Schön, dass du da bist.');
+    });
+
+    const AM_TAG = { spruch: 'Neu im Netz.', antworten: true, anlass_titel: 'Eis am Windrad' };
+    const sucheIstZiel = () => {
+      const suche = el.querySelector('[data-testid="suche-karte"]')!;
+      expect(suche.classList).toContain('ziel');
+      expect(suche.classList).toContain('such-band');
+      expect(suche.classList).not.toContain('wartet-noch');
+    };
+
+    it('am Aktionstag ohne Antwort zum Häppchen steht die Suche nach der Wartezeit als Ziel', fakeAsync(() => {
+      starten({ ...lage, begruessung: true, spruch$: of(AM_TAG), woche$: NEVER });
+      expect(el.querySelector('[data-testid="suche-karte"]')!.classList).toContain('wartet-noch');
+      tick(START_WARTEZEIT_MS);
+      fixture.detectChanges();
+      sucheIstZiel();
+      expect(el.querySelector('[data-testid="ueben-knopf"]')).toBeNull();
+      fixture.destroy();
+      discardPeriodicTasks();
+    }));
+
+    it('am Aktionstag mit gescheiterter Häppchen-Abfrage steht die Suche als Ziel', fakeAsync(() => {
+      starten({ ...lage, begruessung: true, spruch$: of(AM_TAG), woche$: throwError(() => ({ status: 503 })) });
+      tick(START_WARTEZEIT_MS);
+      fixture.detectChanges();
+      sucheIstZiel();
+      expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+      fixture.destroy();
+      discardPeriodicTasks();
+    }));
+
+    const eigene: Lage = {
+      ...lage,
+      besuch: { erster_besuch: false, neu_oeffentlich_gepostet: 1, antworten_auf_eigene_aussagen: 1 },
+      teams: [{ id: 't1', team_name: 'Lindenblatt', motiv: null, motiv_name: null, saison: '2026', nummer: 13, eingetreten_am: '2026-12-01', aktuelle_saison: true }],
+    };
+
+    it('Konto mit eigenen Beiträgen (Ziel „Deins“): Suchband ist das Ziel, Satz da, kein „Deins“', () => {
+      starten({ ...eigene, begruessung: true });
+      sucheIstZiel();
+      expect(el.querySelector('[data-testid="erste-begruessung"]')).not.toBeNull();
+      for (const testid of ['deins', 'deins-blase', 'neues-zeile', 'deins-blase-neues', 'team-zeile']) {
+        expect(el.querySelector(`[data-testid="${testid}"]`)).withContext(testid).toBeNull();
+      }
+      expect(gefuellt()).toBe(1);
+    });
+
+    it('dasselbe Konto ohne Begrüßung zeigt „Deins“ wie bisher', () => {
+      starten(eigene);
+      expect(el.querySelector('[data-testid="deins-blase"]')).not.toBeNull();
+    });
+
+    for (const [was, info] of [
+      ['ein anderes Konto', { isAuthenticated: true, userId: 'alex', userName: 'Alex', claims: null }],
+      ['abgemeldet', { isAuthenticated: false, userId: null, userName: null, claims: null }],
+    ] as const) {
+      it(`${was} bei offener Seite: Satz weg, Seite voll`, () => {
+        starten({ ...lage, begruessung: true });
+        (TestBed.inject(AuthService).userInfo$ as BehaviorSubject<UserInfo | null>).next(info);
+        fixture.detectChanges();
+        fixture.detectChanges();
+        expect(el.querySelector('[data-testid="erste-begruessung"]')).toBeNull();
+        expect(el.querySelector('app-start-raster')).not.toBeNull();
+        expect(el.querySelector('#suche')!.getAttribute('aria-describedby')).not.toContain('erste-begruessung');
+      });
+    }
+
+    it('der Satz beschreibt das Suchfeld, zusätzlich zu den Hinweisen', () => {
+      starten({ ...lage, begruessung: true });
+      const ids = el.querySelector('#suche')!.getAttribute('aria-describedby')!.split(' ');
+      expect(ids[0]).toBe('erste-begruessung');
+      expect(ids.length).toBe(3);
+      expect(el.querySelector('#erste-begruessung')!.textContent!.trim()).toBe(ERSTE_BEGRUESSUNG);
+    });
+
+    it('speichert dabei nichts im Browser', () => {
+      sessionStorage.removeItem('gutgesagt-besuch-gezaehlt-gesehen');
+      const geraet = () => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]);
+      const vorher = geraet();
+      starten({ ...lage, begruessung: true });
+      fixture.destroy();
+      expect(geraet()).toBe(vorher);
     });
 
     it('beim Verlassen setzt sie den Merker zurück: Der nächste Besuch ist wieder voll', () => {

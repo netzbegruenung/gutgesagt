@@ -516,10 +516,12 @@ EINZEL_SCHALTER = (
         umgebungsvariable="SEMANTIC_SEARCH_NACH_UND_NACH_AKTIV",
         erklaerung=(
             "Nach und nach entdecken: Nach der ersten Einwilligung begrüßt die einfache "
-            "Startseite, einmal nur mit Suche und Themen, auch am Aktionstag. Wer noch nichts beigetragen und "
-            "nichts abgelegt hat, sieht bei Mitschreiben oben Fundstück und Themen-Runde, "
-            "„Direkt verfassen“ ist eingeklappt. Punkte werden erst nach der ersten geschafften Übung angeboten "
-            "(die stille Zeile wie bei „fortschritt_zeile“). Gespeichert wird nichts."
+            "Startseite, einmal nur mit Suche und Themen, auch am Aktionstag. Wer noch "
+            "nichts beigetragen und nichts abgelegt hat, sieht bei Mitschreiben oben "
+            "Fundstück und Themen-Runde, „Direkt verfassen“ ist eingeklappt, „Deine "
+            "Funde“ fehlt. Punkte werden erst nach der ersten geschafften Übung "
+            "angeboten (die stille Zeile wie bei „fortschritt_zeile“). Gespeichert wird "
+            "nichts."
         ),
         # Einwilligung, Fund, „Meine Antworten“ und Übung fragen ihn ueber /api/v1/funktionen
         oeffentlich=True,

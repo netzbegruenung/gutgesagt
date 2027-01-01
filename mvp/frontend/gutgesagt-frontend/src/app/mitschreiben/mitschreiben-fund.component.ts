@@ -166,7 +166,6 @@ const BESTAND_WARTEN_MS = 4000;
     .weitere .typ-liste { margin-top: 8px; }
     /* Abstand wie zwischen den Kacheln statt wie zwischen Abschnitten (gap der Seite) */
     .runde { margin-top: calc(var(--spacing-sm, 8px) - var(--spacing-lg, 24px)); }
-    /* Nicht .weitere: deren Abstand zur Liste gälte auch für „Antwort“ darin */
     /* Luft für den Fokusrahmen, ohne die Überschrift aus der Flucht zu rücken */
     .rest > summary { padding-inline: 8px; margin-inline: -8px; }
     .rest-inhalt { margin-top: var(--spacing-sm, 8px); }
